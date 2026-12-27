@@ -1,7 +1,7 @@
 // Turns a figure into flat shapes, furthest first. No React here, so it can be tested on its own.
 import { bandWay, beltAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
 import type { PoseFile, View } from './schema.ts'
-import { across, add, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
+import { across, add, armFront, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
 export type P2 = [number, number]
 export type Tone = 'near' | 'far' | 'head' | 'main' | 'helping' | 'pad' | 'steel' | 'plate' | 'floor' | 'wall' | 'strap' | 'ring'
@@ -61,15 +61,6 @@ export function tube(name: string, stops: V[], w: number[], d: number[], front: 
 /** Points spread along a straight line. */
 const spread = (a: V, b: V, count: number) => Array.from({ length: count }, (_, i) => lerp(a, b, i / (count - 1)))
 
-/** The front of an arm pointing along `d`: the front it has when hanging, carried along as the arm is raised. */
-function armFront(chest: ReturnType<typeof chestFrame>, d: V): V {
-  const high = dot(d, chest.up)
-  if (high > 0.7) return cross(chest.right, d)
-  // Shortest turn from "down" to `d`, applied to "forward".
-  const k = dot(d, chest.forward) / (1 - high)
-  return add(chest.forward, mul(sub(chest.up, d), k))
-}
-
 function bodyParts(j: Joints, grip: 'fist' | 'flat', square = false): Part[] {
   const chest = chestFrame(j, square), hips = unit(sub(j.hipR, j.hipL)), low = unit(sub(j.waist, j.pelvis))
   const pelvisFront = cross(low, across(hips, low))
@@ -94,8 +85,8 @@ function bodyParts(j: Joints, grip: 'fist' | 'flat', square = false): Part[] {
   for (const s of ['L', 'R'] as const) {
     const upper = unit(sub(j[`elbow${s}`], j[`shoulder${s}`])), fore = unit(sub(j[`wrist${s}`], j[`elbow${s}`]))
     const thigh = unit(sub(j[`knee${s}`], j[`hip${s}`])), shin = unit(sub(j[`ankle${s}`], j[`knee${s}`]))
-    parts.push(tube('upper arm', spread(j[`shoulder${s}`], j[`elbow${s}`], 5), [0.062, 0.058, 0.05, 0.043, 0.037], [0.064, 0.06, 0.053, 0.045, 0.038], armFront(chest, upper), s))
-    parts.push(tube('forearm', spread(j[`elbow${s}`], j[`wrist${s}`], 5), [0.038, 0.043, 0.039, 0.031, 0.025], [0.038, 0.043, 0.037, 0.028, 0.022], armFront(chest, fore), s))
+    parts.push(tube('upper arm', spread(j[`shoulder${s}`], j[`elbow${s}`], 5), [0.062, 0.058, 0.05, 0.043, 0.037], [0.064, 0.06, 0.053, 0.045, 0.038], armFront(chest.up, chest.forward, chest.right, upper, s === 'R' ? 1 : -1), s))
+    parts.push(tube('forearm', spread(j[`elbow${s}`], j[`wrist${s}`], 5), [0.038, 0.043, 0.039, 0.031, 0.025], [0.038, 0.043, 0.037, 0.028, 0.022], armFront(chest.up, chest.forward, chest.right, fore, s === 'R' ? 1 : -1), s))
     const palm = sub(j[`hand${s}`], j[`wrist${s}`]), reachOut = unit(palm)
     // The flat of the hand faces the way the forearm bends.
     const flatSide = across(grip === 'flat' ? [0, 1, 0] : chest.right, reachOut)

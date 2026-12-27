@@ -29,6 +29,10 @@
 - 2026-12-27: Friday's eight and Monday's four other movements drawn (`scripts/make-poses.ts`, section "Monday and Friday"). New in the body: toes with their own hinge, a straight Achilles tendon (`scripts/anatomy/feet.py` patches `body.bin`), a bent knee that shows which way the leg is turned; machine pads that travel with the body. New check of hip, knee and ankle range; it caught the leg press (ankle bent 49 degrees) and the tibialis raise, both corrected. 518 unit and 32 browser tests pass. The older pictures were looked at again by me. 
 - 2026-12-27: two fresh reviews of the leg days. Pictures: five serious faults (bent knees at the wall, tendon marks beside the tendons, kneecap standing off, machine arms without a frame, one hand missing the chop handle); second look: three gone, two better, nothing new that is serious. Code: nothing serious; hands were 3 cm beside the handles, one machine arm changed length, a foot dipped 1 cm into the floor: corrected, with checks for the hands and arms. The tendon marks moved in the older pictures too. 526 unit and 32 browser tests pass on the build that is published.
 - Small points left: the kneecap stands off a little in deep bends (leg press most); the hamstring tendon mark lies over the glute in the back extension; tendon scraps behind the far knee in the leg curl; the older pictures were not re-reviewed by a fresh reader. Not checked: a real iPhone.
+- 2026-12-27: Decided by Boris: leg-day pictures not looked at yet; adding weight to ring dips decided later.
+- 2026-12-27: Saturday's six and Sunday's three drawn (`scripts/make-poses.ts`, section "Saturday, the mixed day, and Sunday"): every exercise of the week now has a moving picture, 42 in all. Kneecap sinks into the groove (gap at most 5 mm, was 14.5 mm). The rectus runs straight from pubic bone to ribs (`scripts/anatomy/belly.py`); it kinked in the crunch. The front of a straight arm raised past about 45 degrees no longer jumps by 90 degrees (`armFront` in `rig.ts`). New checks: elbow and shoulder range, one per movement, kneecap, rectus. Reviews: next line.
+- 2026-12-27: three fresh reviews. New pictures: one serious fault (crunch rope through the skull half way). Code: one serious fault that stills cannot show (hands through each other in the Y-raise). Both corrected, each with a check; the collision measurement repeated on the new path finds nothing; the pictures were looked at again by me, not by the reviewer. Older pictures (32, first fresh read after three changes to the body): nothing serious. The rule for the front of a raised arm is now shared by the 3D body and the drawing (`armFront` in `skeleton.ts`). 660 unit and 32 browser tests pass on the published build.
+- Small points left: angular bend of the upper triceps at the armpit with the arm overhead (overhead extension, handstand, shoulder press); rings end at the upper rather than lower ribs in the ring row; belt plate slants with the body instead of hanging; blue sliver below the knee in the split squat; small holes in the oblique in the side bend; trapezius and latissimus cut through each other in the row; thigh pad of the leg curl floats. Not checked: rectus in the side bend and chop (hidden there), a real iPhone.
 
 ## Decided by default (change in the file named)
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
@@ -71,36 +75,38 @@
 
 - Leg press: seat 18 degrees from flat, feet high on the plate, knees to about 85 degrees. Hip thrust: pad on two arms pivoting behind the bench. Calf raises: 2 s in the stretch. Other timings chosen here where the texts give none.
 - Chop: cable on the right counts as the app's "right side" and marks the right external oblique. Split squat and knee drive: the "right side" is the working leg.
+- Saturday and Sunday: dip on two parallel bars 50 cm apart; bench 14 degrees from upright (shoulder press), 30 degrees from flat (incline press), 58 degrees from flat (Zottman curl). Overhead extension from a pulley at head height. Crunch: thighs stay upright, trunk curls. Y-raise facing the pulleys, right hand in front. Ring row: heels on a bench at about half a metre. Timings chosen here where the texts give none.
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Monday, Wednesday, Thursday, Friday and the wrist-light session are complete and published: every exercise moves on the 3D body. Without a picture: Saturday 6, Sunday 3, most warm-up steps, and the other stages of the skills.
-- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded.
+- Every exercise of the present week moves on the 3D body and is published (the finger band as a drawing of the hand). Without a picture: three exercises that come in later blocks or as options (ring push-up, tuck front lever, pistol squat to a box), stages 1 and 3 of the three skills, and eight warm-up steps.
+- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. The owner has not yet looked at the leg-day pictures or at the nine new ones.
 
 ## Work planned (plan not written yet)
-1. **Saturday's six**: `weighted-dip`, `seated-shoulder-press`, `incline-press`, `overhead-triceps-extension`, `cable-crunch`, `cable-external-rotation`. Angles in `scripts/make-poses.ts`; texts and tempos from `exercises.yaml`. New: dip bars, a bench with a tilting back, a trunk that curls. Pass: the existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, leg range), plus shoulder and elbow range, handles within 2 cm of the grip.
-2. **Sunday's three**: `ring-row`, `incline-zottman-curl`, `cable-y-raise`. Same checks.
-3. **Kneecap in deep bends**, seen in the leg press: closer to the thigh bone (`feet.py`, `rig.ts`). Pass: a fresh reader calls it gone.
-4. **Two fresh reviews** (stills, code), corrections, publish.
-- Likely fault: the shoulder with the arms overhead under load, and the belly muscles in the crunch.
+1. **Three exercises of later blocks**: `tuck-front-lever`, `pistol-squat-box`, `ring-push-up`. Angles in `scripts/make-poses.ts`; texts and tempos from `exercises.yaml` (ring push-up 2 s down, 1 s up, 1 s top). Pass: existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, leg, elbow and shoulder range), centre of mass within 4 cm of the rings (front lever) or over the foot (pistol).
+2. **Skill stages 1 and 3**: `handstand-practice`, `ring-support-hold`, `muscle-up-transition`; start from the stage 2 poses. Same checks.
+3. **Upper triceps with the arm overhead**: angular bend at the armpit (overhead extension, handstand, shoulder press); weights in `body.bin`. Pass: a fresh reader calls it gone.
+4. **Fresh reviews** (stills, code), corrections, publish. Then the eight warm-up steps, if there is room.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Time and cost | Main risk |
 |---|---|---|---|---|---|
-| Step by step (A, normal) | the dip and the shoulder press | 1: after them | none | no paid compute | slow |
-| Standard (B, normal) | Saturday's six, review, publish | none expected, then the end | 2 | no paid compute | a movement looks wrong although tests pass |
-| **Long run (C, long)** | steps 1-4 | only if the shoulder cannot be made right overhead | 2-4 reviewers | about the same as the leg days | a shoulder fault copied into several pictures; the reviews would catch it |
-- Recommendation: long run; the last two needed no stop, and it completes the week.
-- I would decide on my own: bench angles, viewing angles, timings; all reversible.
-- Not forecast: the Achilles tendon and the kneecap needed parts of their own; the tendon marks were beside the tendons, also in the older pictures.
+| Step by step (A, normal) | the front lever and the pistol squat | 1: after them | none | no paid compute | slow |
+| Standard (B, normal) | step 1, review, publish | none expected, then the end | 2 | no paid compute | a movement looks wrong although tests pass |
+| **Long run (C, long)** | steps 1-4 | only if the free handstand cannot be balanced over the hands | 3 reviewers | about the same as this session | your corrections to the pictures already published come late |
+- Recommendation: long run, after a look at the pictures on the phone during a real session.
+- I would decide on my own: box height, viewing angles, timings; all reversible.
+- Not forecast: the belly muscle needed a segment of its own; the arm's front jumped when a straight arm was raised past 45 degrees; a browser test could fail during the 2 s pause of the calf raises.
 
 ## Next session prompt
 /resume
-do:     draw Saturday's six and Sunday's three on the 3D body, fix the kneecap, review, publish
-why:    every exercise of the week then shows how it is done
+do:     steps 1-4: three later exercises, skill stages 1 and 3, triceps overhead, review, publish
+why:    pictures are then ready before the blocks and stages that need them
 level:  C        <- A checkpoint | B gated | C autonomous
 run:    long     <- normal | long
-- the leg-day pictures .......... c   <- a fine | b corrections in notes | c not looked
+- Saturday/Sunday pictures ...... c   <- a fine | b corrections in notes | c not looked
+- leg-day pictures .............. c   <- a fine | b corrections in notes | c not looked
+- full session on the phone ..... c   <- a went well | b problems in notes | c not tried
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
-Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles, section "Monday and Friday")
+Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles, section "Saturday, the mixed day, and Sunday")

@@ -49,6 +49,16 @@ export function chestFrame(j: Joints, square = false) {
   return { up, right, forward: cross(up, right) }
 }
 
+/** The front of an arm pointing along `d`: the front it has when hanging, carried along as the arm is raised. Overhead that has
+ *  no answer, so there it is taken from the line through the shoulders; in between, one turns over into the other, always the same way
+ *  round (`side`: 1 for a right arm, -1 for a left one), because for an arm raised straight sideways both ways are equally long. */
+export function armFront(up: V, forward: V, right: V, d: V, side: 1 | -1 = 1): V {
+  const high = dot(d, up), s = Math.min(1, Math.max(0, (high - 0.5) / 0.4)); if (s === 1) return cross(right, d)
+  const carried = add(forward, mul(sub(up, d), dot(d, forward) / (1 - high))); if (s === 0) return carried
+  const a = across(carried, d), b = across(cross(right, d), d), angle = side * Math.atan2(dot(cross(a, b), d), dot(a, b)), t = side * (angle < -Math.PI / 2 ? angle + 2 * Math.PI : angle) * s * s * (3 - 2 * s)
+  return add(mul(a, Math.cos(t)), mul(cross(d, a), Math.sin(t)))
+}
+
 /** Bends a two-bone limb so that its end lands on `target`; the middle joint stays on the side it was. */
 export function reach(j: Joints, [root, mid, end]: [Joint, Joint, Joint], target: V, a: number, b: number) {
   const line = sub(target, j[root]), axis = unit(line)

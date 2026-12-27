@@ -193,7 +193,7 @@ export class Scene {
   private aim() {
     const f = this.file, drawn = this.flip ? mirrored(f) : f, view = f.views[0], c = cameraOf(drawn, view), [x, y, w, h] = flatFrame(drawn, view).map(v => v / 100), middle = figureAt(drawn, 0).joints.pelvis, z = (v: V): V => [v[0], v[1], this.flip ? -v[2] : v[2]]
     const depth = middle[0] * c.look[0] + middle[1] * c.look[1] + middle[2] * c.look[2], at = add(add(mul(c.right, x + w / 2), mul(c.up, -(y + h / 2))), mul(c.look, depth))
-    this.aims.whole = { at: z(at), from: z(mul(c.look, -1)), high: h * 1.04, wide: w * 1.04 }
+    this.aims.whole = { at: z(at), from: z(mul(c.look, -1)), high: h * 1.08, wide: w * 1.08 }
 
     this.aims.close = this.closeOn(this.marks.main.length ? this.marks.main : this.marks.helping); this.aims.cuff = this.closeOn(CUFF)
   }
@@ -207,7 +207,7 @@ export class Scene {
       if (!lead) pts.push(joints.wristL, joints.wristR, joints.elbowR, joints.elbowL, joints.handL, joints.handR)
       for (const p of body.parts) if (groups.includes(p.group ?? '')) for (const s of sides === 'both' && !only ? SIDES : [side]) for (let i = p.first; i < p.first + p.verts; i += 9) pts.push(this.skin(i, s))
     }
-    let from = unit(f.seen_from && groups !== CUFF ? f.seen_from : way); if (f.props.some(p => p.kind === 'floor') && from[1] < 0.06) from = unit([from[0], 0.06, from[2]])
+    let from = unit(f.seen_from && groups !== CUFF ? f.seen_from : way); if (f.props.some(p => p.kind === 'floor') && from[1] < (f.seen_from ? -0.4 : 0.06)) from = unit([from[0], 0.06, from[2]])
     // Straight from above there is no telling which way is up, so stay a little to the side.
     if (Math.abs(from[1]) > 0.9) from = unit([from[0], Math.sign(from[1]) * 0.9 * Math.hypot(from[0], from[2]) / 0.436, from[2]])
     const right = unit([from[2], 0, -from[0]]), up: V = [from[1] * right[2] - from[2] * right[1], from[2] * right[0] - from[0] * right[2], from[0] * right[1] - from[1] * right[0]]

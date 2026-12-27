@@ -1,7 +1,7 @@
 // Where every piece of the 3D anatomy goes for a pose. No WebGL here, so it can be tested on its own.
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { PoseFile } from './schema.ts'
-import { across, add, chestFrame, cross, dot, len, mul, slerp, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
+import { across, add, armFront, chestFrame, cross, dot, len, mul, slerp, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
 export interface Part { id: string; group?: string | null; kind: 'bone' | 'muscle'; side: 'mid' | 'right'; start: number; count: number; first: number; verts: number; fibres?: boolean }
 export interface Body { vertices: number; indices: number; lo: V; hi: V; segments: string[]; joints: Record<string, V>; parts: Part[] }
@@ -15,11 +15,6 @@ const frame = (at: V, along: V, front: V): Matrix4 => {
 }
 /** From the frame at rest to the frame in the pose, stretched along the bone so both ends land on their joints. */
 const carry = (rest: Matrix4, pose: Matrix4, stretch = 1) => pose.clone().multiply(new Matrix4().makeScale(1, stretch, 1)).multiply(rest.clone().invert())
-/** The front of an arm pointing along d: the front it has when hanging, carried along as the arm is raised. */
-const armFront = (up: V, forward: V, right: V, d: V): V => {
-  const high = dot(d, up); if (high > 0.7) return cross(right, d)
-  return add(forward, mul(sub(up, d), dot(d, forward) / (1 - high)))
-}
 const turn = (v: V, axis: V, a: number): V => add(add(mul(v, Math.cos(a)), mul(cross(axis, v), Math.sin(a))), mul(axis, dot(axis, v) * (1 - Math.cos(a))))
 /** Turns `v` by the shortest rotation that takes direction `a` to direction `b`. */
 const follow = (v: V, a: V, b: V): V => {
@@ -119,8 +114,12 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   const top = across(ahead_(an, toe), unit(sub(toe, an))), outward = cross(unit(sub(toe, an)), top), sky: V = [0, 1, 0]
   out.toes = toesFlat ? carry(frame(R.toe, sky, sub(R.toe, R.ankle)), frame(toe, sky, cross(sky, outward))) : out.foot
   // The kneecap glides round the end of the thigh bone, turning about 0.7 times as far as the shin.
-  const cap = slerp(unit(sub(kn, hip)), unit(sub(an, kn)), 0.7); out.kneecap = carry(frame(R.knee, sub(R.ankle, R.knee), X), frame(kn, cap, cross(axis, cap)))
+  // It also sinks into the groove between the two knuckles of the bone: 12 mm by 80 degrees, measured on this body.
+  const cap = slerp(unit(sub(kn, hip)), unit(sub(an, kn)), 0.7), capFront = cross(axis, cap), bentKnee = Math.atan2(len(hinge), dot(unit(sub(an, kn)), unit(sub(kn, hip)))) / rad
+  out.kneecap = carry(frame(R.knee, sub(R.ankle, R.knee), X), frame(add(kn, mul(capFront, -0.012 * Math.min(1, bentKnee / 80))), cap, capFront))
   // The Achilles tendon runs straight from the back of the shin to the heel.
   const cord = at(out.shin, R.cordTop), heel = at(out.foot, R.heel); out.cord = limb(cord, heel, R.cordTop, R.heel, ahead_(cord, heel))
+  // The rectus runs straight from the pubic bone to the edge of the ribs, and shortens as the trunk curls.
+  const low_ = at(out.pelvis, R.pubis), edge = at(out.thorax, R.ribEdge); out.belly = limb(low_, edge, R.pubis, R.ribEdge, add(forward, cross(low, across(hips, low))))
   return body.segments.map(k => out[k])
 }

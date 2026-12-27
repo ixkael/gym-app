@@ -5,7 +5,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import { describe, expect, test } from 'vitest'
 import { loadFromDisk } from '../../src/data/load-node.ts'
 import { mirrored } from '../../src/motion/mirror.ts'
-import { cuffAt, riderAt, rollerAt } from '../../src/motion/kit.ts'
+import { cuffAt, riderAt, rollerAt, ropeDepth } from '../../src/motion/kit.ts'
 import { gripAxis, gripPoint, palm, segments, type Body, type Limb } from '../../src/motion/rig.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
 import { duration, figureAt, momentAt, timeOf, type Joint, type V } from '../../src/motion/skeleton.ts'
@@ -35,7 +35,7 @@ describe.each(poses)('%s in 3D', (_, f) => {
   test('no part spins from one picture to the next', () => {
     expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, f.toes_flat?.includes(s)))).toBeLessThan(20)
   })
-  test('nothing is turned inside out', () => { for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) rig(f, t, s).M.forEach((m, i) => expect(m.determinant()).toBeGreaterThan(body.segments[i] === 'cord' ? 0.3 : 0.5)) }) // the Achilles tendon shortens most, with the foot pointed
+  test('nothing is turned inside out', () => { for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) rig(f, t, s).M.forEach((m, i) => expect(m.determinant()).toBeGreaterThan(/cord|belly/.test(body.segments[i]) ? 0.3 : 0.5)) }) // the Achilles tendon shortens with the foot pointed, the rectus in the crunch
   test('the inner edge of the shoulder blade stays within 15 mm of its place on the ribs', () => {
     const [cx, deep, broad] = body.joints.cage, lift = (v: Vector3) => Math.hypot((v.x - cx) / deep, v.z / broad), rest = lift(new Vector3(...body.joints.edge))
     for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) {
@@ -66,11 +66,26 @@ test('the other side: every travelling pad, cuff, leg and camera is the mirror i
         if (p.kind === 'rider' && q.kind === 'rider') expect(apart(riderAt(a, p), back(riderAt(b, q)))).toBeLessThan(1e-6)
         if (p.kind === 'cable' && p.grip === 'ankle' && q.kind === 'cable') expect(apart(cuffAt(a, p.to as Limb)[0], back(cuffAt(b, q.to as Limb)[0]))).toBeLessThan(1e-6) }) } }
 })
-test.each(['adductor-machine', 'leg-press-45', 'seated-leg-curl', 'leg-extension', 'cable-knee-drive'])('%s: the handles lie in the closed hands', id => {
+test.each(['adductor-machine', 'leg-press-45', 'seated-leg-curl', 'leg-extension', 'cable-knee-drive', 'weighted-dip'])('%s: the handles lie in the closed hands', id => {
   const f = data.poses[id] as PoseFile, bars = f.props.filter(p => p.kind === 'bar')
   for (const t of moments(f)) for (const s of bars.length === 1 ? ['L'] as const : ['L', 'R'] as const) { const g = gripPoint(body, rig(f, t, s).M[body.segments.indexOf('hand')], s)
     expect(Math.min(...bars.map(p => { const d = new Vector3(...p.to).sub(new Vector3(...p.from)).normalize(); return new Vector3(...g).sub(new Vector3(...p.from)).cross(d).length() }))).toBeLessThan(0.02) }
 })
+test('the kneecap stays within 6 mm of the thigh bone at every bend, and the check fails when it does not sink in', () => {
+  const buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), q = new Uint16Array(buf as ArrayBuffer, body.indices * 4, body.vertices * 3), part = (id: string) => { const p = body.parts.find(p => p.id === id)!; return Array.from({ length: p.verts }, (_, i) => new Vector3(...([0, 1, 2].map(a => body.lo[a] + q[3 * (p.first + i) + a] / 65535 * (body.hi[a] - body.lo[a])) as V))) }
+  const cap = part('patella'), bone = part('femur'), f = data.poses['leg-extension'] as PoseFile, T = body.segments.indexOf('thigh'), K = body.segments.indexOf('kneecap')
+  const gap = (t: number, off = 0) => { const { M } = rig(f, t, 'R'), m = M[T].clone().invert().multiply(M[K]); return Math.min(...cap.map(v => { const p = v.clone().add(new Vector3(off, 0, 0)).applyMatrix4(m); return Math.min(...bone.map(b => b.distanceTo(p))) })) }
+  for (const t of moments(f).filter((_, i) => i % 4 === 0)) expect(gap(t)).toBeLessThan(0.006)
+  expect(gap(0, 0.012)).toBeGreaterThan(0.01)
+})
+test('crunch: both halves of the rope pass beside the head', () => {
+  const f = data.poses['cable-crunch'] as PoseFile, c = f.props.find(p => p.kind === 'cable')!, H = body.segments.indexOf('hand'); if (c.kind !== 'cable') throw new Error('no cable')
+  for (let t = 0; t < duration(f); t += 0.05) { const j = figureAt(f, t).joints, [l, r] = (['L', 'R'] as const).map(s => new Vector3(...gripPoint(body, rig(f, t, s).M[H], s))), mid = l.clone().lerp(r, 0.5), knot = mid.clone().addScaledVector(new Vector3(...c.from).sub(mid).normalize(), ropeDepth(c.rope, l.toArray() as V, r.toArray() as V))
+    const up = new Vector3(...j.head).sub(new Vector3(...j.neck)).normalize(), front = new Vector3(up.y, -up.x, 0), head = new Vector3(...j.head)
+    // The skull as an egg: 8 cm to each side, 10 cm to front and back, 12.5 cm up and down.
+    for (const end of [l, r]) for (let i = 0; i <= 20; i++) { const d = end.clone().lerp(knot, i / 20).sub(head); expect(Math.hypot(d.z / 0.08, d.dot(front) / 0.1, d.dot(up) / 0.125), `at ${t.toFixed(2)} s`).toBeGreaterThan(1) } }
+})
+test('crunch: the rectus joins the pubic bone and the ribs', () => { const f = data.poses['cable-crunch'] as PoseFile, R = body.joints; for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) { const { M } = rig(f, t, s); expect(apart(at(M, 'belly', R.pubis, s), at(M, 'pelvis', R.pubis, s))).toBeLessThan(0.001); expect(apart(at(M, 'belly', R.ribEdge, s), at(M, 'thorax', R.ribEdge, s))).toBeLessThan(0.001) } })
 test('chop: both hands close on the same handle', () => { const f = data.poses['cable-chop'] as PoseFile, H = body.segments.indexOf('hand'); for (const t of moments(f)) { const [a, b] = (['L', 'R'] as const).map(s => gripPoint(body, rig(f, t, s).M[H], s)); expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeLessThan(0.03) } })
 test('machine arms on travelling pads keep their length within 2 cm', () => { for (const [id, f] of poses) for (const p of f.props) if (p.kind === 'roller' && p.pivot) { const d = Array.from({ length: 60 }, (_, i) => { const [a, b] = rollerAt(figureAt(f, duration(f) * i / 60).joints, p).arms[0]; return apart(a, b) }); expect(Math.max(...d) - Math.min(...d), id).toBeLessThan(0.02) } })
 test('wrist curl: the forearm rolls from palm up to palm down, thumb side up on the way', () => {
