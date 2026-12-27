@@ -6,7 +6,7 @@ import about from './body.json'
 import { mirrored } from './mirror.ts'
 import { bandWay, beltAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
 import { cameraOf, frame as flatFrame, TENDONS, type Marks } from './draw.ts'
-import { flatHand, gripAxis, gripPoint, palm, segments, type Body, type Limb, type Part } from './rig.ts'
+import { flatHand, gripAxis, gripPoint, palm, segments, toesDown, type Body, type Limb, type Part } from './rig.ts'
 import type { PoseFile } from './schema.ts'
 import { add, chestFrame, duration, figureAt, lerp, mul, sub, unit, type Figure, type Joints, type V } from './skeleton.ts'
 
@@ -19,6 +19,8 @@ const BLADE = body.segments.indexOf('scapula'), HUMERUS = body.segments.indexOf(
 const CUFF = ['rotator-cuff']
 /** The deltoid lies between two extremes: straight fibres (1) cut into the joint, turning with the joint (0) sags. */
 const STRAIGHT = 0.5
+/** How solid the skull is, 0 to 1: see-through, so that it never hides the neck, the shoulders or the arms behind it. */
+const SKULL = 0.22
 /** The rings lean outwards, so that the straps pass outside the arms. */
 const LEAN = 0.32
 
@@ -154,7 +156,7 @@ export class Scene {
     for (const { part, side, mesh, u } of this.meshes) {
       const r = this.role(part, side); u.colour.value.set(LOOK[r]); u.stripes.value = r === 'helping' ? 1 : 0
       const cuffPart = part.group === 'rotator-cuff'
-      const a = r === 'bone' ? 1 : this.peel === 'all' || !marked ? 1 : this.peel === 'working' ? (r === 'other' ? 0.16 : 1) : cuffPart ? 1 : r === 'other' ? 0 : 0.16
+      const a = part.id === 'skull' ? SKULL : r === 'bone' ? 1 : this.peel === 'all' || !marked ? 1 : this.peel === 'working' ? (r === 'other' ? 0.16 : 1) : cuffPart ? 1 : r === 'other' ? 0 : 0.16
       u.alpha.value = a; const m = mesh.material as THREE.ShaderMaterial; m.transparent = a < 1; m.depthWrite = a === 1; mesh.renderOrder = a < 1 ? 2 : 0
       mesh.visible = a > 0 && !((part.id === 'hand' && flatHand(this.file, side)) || (part.id === 'open hand' && !flatHand(this.file, side)))
     }
@@ -184,7 +186,7 @@ export class Scene {
   }
   private pose(t: number): Figure {
     const g = figureAt(this.file, t)
-    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g, s), this.file.square_chest, this.file.toes_flat?.includes(s)).forEach((M, i) => this.seg[s][i].copy(M))
+    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g, s), this.file.square_chest, toesDown(this.file, g.joints, s)).forEach((M, i) => this.seg[s][i].copy(M))
     return g
   }
 

@@ -6,23 +6,23 @@ import { describe, expect, test } from 'vitest'
 import { loadFromDisk } from '../../src/data/load-node.ts'
 import { mirrored } from '../../src/motion/mirror.ts'
 import { cuffAt, riderAt, rollerAt, ropeDepth } from '../../src/motion/kit.ts'
-import { gripAxis, gripPoint, palm, segments, type Body, type Limb } from '../../src/motion/rig.ts'
+import { gripAxis, gripPoint, palm, segments, toesDown, type Body, type Limb } from '../../src/motion/rig.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
 import { duration, figureAt, momentAt, timeOf, type Joint, type V } from '../../src/motion/skeleton.ts'
 
 const root = join(import.meta.dirname, '../..'), { data } = loadFromDisk(root), poses = Object.entries(data.poses) as [string, PoseFile][]
 const body = JSON.parse(readFileSync(join(root, 'src/motion/body.json'), 'utf8')) as Body, bin = readFileSync(join(root, 'src/motion/body.bin'))
-const rig = (f: PoseFile, t: number, s: Limb) => { const g = figureAt(f, t); return { g, M: segments(body, g.joints, s, palm(f, g, s), f.square_chest, f.toes_flat?.includes(s)) } }
+const rig = (f: PoseFile, t: number, s: Limb) => { const g = figureAt(f, t); return { g, M: segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)) } }
 const at = (M: ReturnType<typeof rig>['M'], seg: string, p: V, s: Limb): V => { const v = new Vector3(...p).applyMatrix4(M[body.segments.indexOf(seg)]); return [v.x, v.y, s === 'R' ? v.z : -v.z] }
 const apart = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const moments = (f: PoseFile) => Array.from({ length: 25 }, (_, i) => duration(f) * i / 25)
 /** Fastest turn of any part, in degrees per sixtieth of a second. */
-const spin = (f: PoseFile, place: (g: ReturnType<typeof figureAt>, s: Limb) => Matrix4[]) => {
+const spin = (f: PoseFile, place: (g: ReturnType<typeof figureAt>, s: Limb) => Matrix4[], which = (k: string) => k !== 'sling1') => {
   let worst = 0
   for (const s of ['L', 'R'] as Limb[]) { let last: Quaternion[] | null = null
     for (let t = 0; t <= duration(f); t += 1 / 60) {
       const now = place(figureAt(f, t), s).map(M => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(M)).normalize())
-      if (last) now.forEach((q, i) => { worst = Math.max(worst, q.angleTo(last![i]) * 180 / Math.PI) }); last = now
+      if (last) now.forEach((q, i) => { if (which(body.segments[i])) worst = Math.max(worst, q.angleTo(last![i]) * 180 / Math.PI) }); last = now
     } }
   return worst
 }
@@ -33,9 +33,17 @@ describe.each(poses)('%s in 3D', (_, f) => {
     for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) { const { g, M } = rig(f, t, s); for (const [seg, rest, j] of LANDS) expect(apart(at(M, seg, body.joints[rest], s), g.joints[(j + s) as Joint])).toBeLessThan(0.001) }
   })
   test('no part spins from one picture to the next', () => {
-    expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, f.toes_flat?.includes(s)))).toBeLessThan(20)
+    expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)))).toBeLessThan(20)
   })
-  test('nothing is turned inside out', () => { for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) rig(f, t, s).M.forEach((m, i) => expect(m.determinant()).toBeGreaterThan(/cord|belly/.test(body.segments[i]) ? 0.3 : 0.5)) }) // the Achilles tendon shortens with the foot pointed, the rectus in the crunch
+  // 4 cm of muscle, 1 cm thick, between shoulder blade and arm: it takes up in one place what the arm turns, so it may roll faster.
+  test('the upper end of the triceps does not snap round', () => { expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)), k => k === 'sling1')).toBeLessThan(35) })
+  test('the triceps keeps clear of the middle of the shoulder joint, by 35 mm, and is joined up', () => {
+    const R = body.joints
+    for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) { const { g, M } = rig(f, t, s), w = at(M, 'sling1', R.triSide, s)
+      expect(apart(w, g.joints[`shoulder${s}`])).toBeGreaterThan(0.035); expect(apart(w, at(M, 'sling2', R.triSide, s))).toBeLessThan(0.001)
+      expect(apart(at(M, 'sling1', R.triTop, s), at(M, 'scapula', R.triTop, s))).toBeLessThan(0.001); expect(apart(at(M, 'sling2', R.triArm, s), at(M, 'humerus', R.triArm, s))).toBeLessThan(0.001) }
+  })
+  test('nothing is turned inside out', () => { for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) rig(f, t, s).M.forEach((m, i) => expect(m.determinant()).toBeGreaterThan(/cord|belly|sling/.test(body.segments[i]) ? 0.3 : 0.5)) }) // the Achilles tendon shortens with the foot pointed, the rectus in the crunch
   test('the inner edge of the shoulder blade stays within 15 mm of its place on the ribs', () => {
     const [cx, deep, broad] = body.joints.cage, lift = (v: Vector3) => Math.hypot((v.x - cx) / deep, v.z / broad), rest = lift(new Vector3(...body.joints.edge))
     for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) {
@@ -94,7 +102,7 @@ test('wrist curl: the forearm rolls from palm up to palm down, thumb side up on 
 })
 test.each(poses.filter(([, f]) => f.toes_flat))('%s: the toes stay flat while the heel moves', (_, f) => {
   const { toe, ankle } = body.joints, ahead = Math.hypot(toe[0] - ankle[0], toe[2] - ankle[2]), tip: V = [toe[0] + 0.05 * (toe[0] - ankle[0]) / ahead, toe[1], toe[2] + 0.05 * (toe[2] - ankle[2]) / ahead]
-  for (const t of moments(f)) for (const s of f.toes_flat!) { const { g, M } = rig(f, t, s), end = at(M, 'toes', tip, s), ball = g.joints[`toe${s}`]; expect(Math.abs(end[1] - ball[1])).toBeLessThan(0.001); expect(end[0] - ball[0]).toBeGreaterThan(0.045) }
+  for (const t of moments(f)) for (const s of f.toes_flat!) { const { g, M } = rig(f, t, s), end = at(M, 'toes', tip, s), ball = g.joints[`toe${s}`], ahead = Math.sign(g.joints.hipR[2] - g.joints.hipL[2]); if (toesDown(f, g.joints, s) < 1) continue; expect(Math.abs(end[1] - ball[1])).toBeLessThan(0.001); expect(ahead * (end[0] - ball[0])).toBeGreaterThan(0.045) }
 })
 test('the check on spinning fails when the forearm is put on back to front for one picture', () => {
   const f = data.poses['ring-dip'] as PoseFile; let n = 0

@@ -12,7 +12,7 @@
 ## To rebuild
 Not needed for a normal build. The sources (about 200 MB) are not kept here.
 1. Download `isa_BP3D_4.0_obj_99.zip`, `partof_BP3D_4.0_obj_99.zip` and the two `*_element_parts.txt` tables into one folder and unpack; download `model/ecorche.glb`.
-2. `python -I build.py <folder> <ecorche.glb> <output>` (numpy, scipy, trimesh, fast-simplification), then `python -I feet.py <output>` (gives the toes a hinge at the ball of the foot and keeps the Achilles tendon straight), then `python -I belly.py <output>` (keeps the rectus straight between pubic bone and ribs), then copy both files to `src/motion/`.
+2. `python -I build.py <folder> <ecorche.glb> <output>` (numpy, scipy, trimesh, fast-simplification), then `python -I feet.py <output>` (gives the toes a hinge at the ball of the foot and keeps the Achilles tendon straight), then `python -I belly.py <output>` (keeps the rectus straight between pubic bone and ribs), then `python -I triceps.py <output>` (leads the long head of the triceps round the shoulder joint), then copy both files to `src/motion/`.
 
 It stops if the two models do not line up within 1 mm, or if an added muscle ends more than 1 cm from its bone (now: 1.1 mm at most).
 

@@ -55,8 +55,14 @@ export function gripAxis(body: Body, hand: Matrix4, s: Limb): V {
   return [v.x, v.y, s === 'R' ? v.z : -v.z]
 }
 
+/** How flat the toes lie, 0 to 1: flat where the ball of the foot stands, in line with the foot once it is 12 cm up. */
+export function toesDown(f: PoseFile, j: Joints, s: Limb): number {
+  if (!f.toes_flat?.includes(s)) return 0
+  const ground = Math.min(...f.poses.map(p => p.joints[`toe${s}`][1])), up = Math.min(1, Math.max(0, (j[`toe${s}`][1] - ground - 0.01) / 0.11)); return 1 - up * up * (3 - 2 * up)
+}
+
 /** One matrix per segment, for one side. The left side is worked out in a mirror (z reversed), so the same mesh serves both. */
-export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false, toesFlat = false): Matrix4[] {
+export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false, toesFlat = 0): Matrix4[] {
   const m = (v: V): V => s === 'R' ? v : [v[0], v[1], -v[2]], R = body.joints, side = (v: V): V => s === 'R' ? m(v) : mul(m(v), -1)
   const g = (k: string) => m(j[(k + s) as Joint]), chest = chestFrame(j, square), up = m(chest.up), forward = m(chest.forward), right = side(chest.right)
   const neck = m(j.neck), waist = m(j.waist), pelvis = m(j.pelvis), out: Record<string, Matrix4> = {}
@@ -103,6 +109,15 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   for (const [k, t] of [['arm1', 1 / 3], ['arm2', 2 / 3]] as const)
     out[k] = new Matrix4().compose(new Vector3(...sh), part(t), new Vector3(1, 1 + (long - 1) * t, 1)).multiply(back)
   const at = (M: Matrix4, v: V) => new Vector3(...v).applyMatrix4(M).toArray() as V
+  // The long head of the triceps runs straight from the shoulder blade to the arm, unless the head of the arm bone is in
+  // the way: then it passes beside it, `CLEAR` from the middle of the joint, on the side half way round.
+  const CLEAR = 0.042, short = (v: number) => (v + Math.hypot(v, 0.012)) / 2, half = part(0.5), aim = (v: V) => new Vector3(...v).applyQuaternion(half.clone().multiply(new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(back)))).toArray() as V
+  const from = at(out.scapula, R.triTop), to = at(out.humerus, R.triArm), beside = add(from, mul(sub(to, from), len(sub(R.triSide, R.triTop)) / (len(sub(R.triSide, R.triTop)) + len(sub(R.triArm, R.triSide))))), way = unit(aim(sub(R.triSide, R.shoulder)))
+  const past = add(beside, mul(way, short(CLEAR - dot(sub(beside, sh), way))))
+  // Each piece turns the shortest way from how the skin there would be carried, so that it never rolls about itself.
+  const restTurn = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(back)), carried = (share: number, v: V) => new Vector3(...v).applyQuaternion(part(share).multiply(restTurn)).toArray() as V
+  const sling = (share: number, a: V, b: V, ra: V, rb: V) => limb(a, b, ra, rb, follow(carried(share, X), unit(carried(share, sub(rb, ra))), unit(sub(b, a))))
+  out.sling1 = sling(0.5, from, past, R.triTop, R.triSide); out.sling2 = sling(0.8, past, to, R.triSide, R.triArm)
   out.clavicle = limb(at(out.thorax, R.sc), at(out.scapula, R.ac), R.sc, R.ac, up, [0, 1, 0])
 
   // Legs. A bent knee is a hinge, which shows where the leg is turned; a straight leg faces the way the hips do.
@@ -112,7 +127,11 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   out.thigh = limb(hip, kn, R.hip, R.knee, ahead_(hip, kn)); out.shin = limb(kn, an, R.knee, R.ankle, ahead_(kn, an)); out.foot = limb(an, toe, R.ankle, R.toe, ahead_(an, toe), [0, 1, 0])
   // The toes go on in line with the foot, or lie flat while the heel moves.
   const top = across(ahead_(an, toe), unit(sub(toe, an))), outward = cross(unit(sub(toe, an)), top), sky: V = [0, 1, 0]
-  out.toes = toesFlat ? carry(frame(R.toe, sky, sub(R.toe, R.ankle)), frame(toe, sky, cross(sky, outward))) : out.foot
+  out.toes = out.foot
+  if (toesFlat > 0) {
+    const level = carry(frame(R.toe, sky, sub(R.toe, R.ankle)), frame(toe, sky, cross(sky, outward))), spin_ = (M: Matrix4) => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(M))
+    out.toes = toesFlat >= 1 ? level : new Matrix4().compose(new Vector3(...toe), spin_(out.foot).slerp(spin_(level), toesFlat), new Vector3(1, 1, 1)).multiply(new Matrix4().makeTranslation(-R.toe[0], -R.toe[1], -R.toe[2]))
+  }
   // The kneecap glides round the end of the thigh bone, turning about 0.7 times as far as the shin.
   // It also sinks into the groove between the two knuckles of the bone: 12 mm by 80 degrees, measured on this body.
   const cap = slerp(unit(sub(kn, hip)), unit(sub(an, kn)), 0.7), capFront = cross(axis, cap), bentKnee = Math.atan2(len(hinge), dot(unit(sub(an, kn)), unit(sub(kn, hip)))) / rad
