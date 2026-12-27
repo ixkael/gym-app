@@ -5,7 +5,7 @@
 
 - 2026-12-27: published at https://ixkael.github.io/gym-app/ (branch `gh-pages` holds the built files, `main` the source). Real-phone checks still to do.
 - 2026-12-27: owner confirmed the current PDF and its data export as the source. The whole week is now in the YAML (version 2.1), with free choice of workout, silks weeks, block pause and a too-close warning. 55 rule/log and 16 browser tests pass. Published 2026-12-27. The rule table in `BUILD_BRIEF.md` describes the older version; `tests/unit/rules.test.ts` has the current cases.
-- 2026-12-27: added text logging of other workouts, scale explanations and Full on every day. 58 rule/log and 19 browser tests pass. Committed locally, not yet published.
+- 2026-12-27: added text logging of other workouts, scale explanations and Full on every day. 58 rule/log and 19 browser tests pass. Published 2026-12-27. Owner allows later updates to this app to be published without asking, as long as they contain nothing personal.
 - NEXT: three test animations as in the brief, plus one warm-up movement (owner wants warm-up illustrations). Each warm-up step has a permanent `id` for its pose file. Owner judges the style before the rest are made.
 
 ## Decided by default (change in the file named)
