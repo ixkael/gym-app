@@ -13,8 +13,8 @@ a = next(x for x in b['parts'] if x['id'] == 'triceps, long head'); r = np.arang
 middle = lambda h: p[r][np.abs(y - h) < 0.012].mean(0)
 top = p[r][y > y.max() - 0.012].mean(0); side = middle(1.248); arm = middle(1.185)  # origin; beside the joint; on the arm
 step = lambda v: (lambda t: t * t * (3 - 2 * t))(np.clip(v, 0, 1))
-on = [step((h + g - y) / (2 * g)) for h, g in ((top[1] - 0.004, 0.006), (side[1], 0.022), (arm[1], 0.025))]  # share that is past each of the three points
-fore = ((k[r] == S('fore0')) * w[r].astype(int)).sum(1) * (y < arm[1] - 0.025)
+on = [step((h + g - y) / (2 * g)) for h, g in ((top[1] - 0.004, 0.006), (side[1], 0.038), (arm[1], 0.032))]  # share that is past each of the three points
+fore = ((k[r] == S('fore0')) * w[r].astype(int)).sum(1) * (y < arm[1] - 0.032)
 W = np.c_[1 - on[0], on[0] * (1 - on[1]), on[1] * (1 - on[2]), on[2]]; W = np.round(W * (255 - fore)[:, None]).astype(int); i = W.argmax(1); W[np.arange(len(r)), i] += 255 - fore - W.sum(1)
 K = np.tile([S('scapula'), len(b['segments']), len(b['segments']) + 1, S('humerus')], (len(r), 1)); low = fore > 0; assert (W[low, 0] == 0).all(); W[low, 0] = fore[low]; K[low, 0] = S('fore0')
 w[r] = W; k[r] = np.where(W > 0, K, 0); assert (w.astype(int).sum(1) == 255).all()

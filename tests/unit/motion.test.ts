@@ -6,7 +6,7 @@ import { draw, MUSCLES, TENDON_NAMES } from '../../src/motion/draw.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
 import { bandPoints, handAt } from '../../src/motion/hand.ts'
 import { exerciseMovement } from '../../src/ui/Motion.tsx'
-import { armFront, BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, lerp, momentAt, sub, timeOf, type Joints, type V } from '../../src/motion/skeleton.ts'
+import { armFront, BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, lerp, momentAt, sub, timeOf, unit, type Joints, type V } from '../../src/motion/skeleton.ts'
 
 const { data } = loadFromDisk(process.cwd())
 const files = Object.entries(data.poses)
@@ -276,15 +276,24 @@ describe('later blocks and the other stages', () => {
     for (const j of all('ring-push-up')) { expect(bend(j, 'neck', 'pelvis', 'waist')).toBeLessThan(1); expect(bend(j, 'waist', 'pelvis', 'neck')).toBeLessThan(1); expect(bend(j, 'hipR', 'kneeR', 'ankleR')).toBeGreaterThan(178) }
     const c = chestFrame(low.joints), d = sub(low.joints.elbowR, low.joints.shoulderR), out = Math.atan2(dot(d, c.right), -dot(d, c.up)) * 180 / Math.PI
     expect(out).toBeGreaterThan(30); expect(out).toBeLessThan(55); expect(elbow(top.joints)).toBeGreaterThan(165); expect(elbow(low.joints)).toBeLessThan(100); expect([top.turn_out, low.turn_out]).toEqual([45, 0])
+    expect(Math.abs(top.joints.shoulderR[0] - top.joints.handR[0])).toBeLessThan(0.06); expect(Math.abs(low.joints.elbowR[0] - low.joints.wristR[0])).toBeLessThan(0.08)
     expect([a.move + low.move, low.hold, b.move + top.move, top.hold]).toEqual([T.down, T.bottom, T.up, T.top])
   })
+  it('no foot is flicked round: it never turns sharply while it moves fast', () => {
+    for (const [id, f] of Object.entries(data.poses)) for (const k of ['toeL', 'toeR', 'ankleL', 'ankleR'] as const) {
+      const p = Array.from({ length: Math.ceil(duration(f) * 60) + 2 }, (_, n) => figureAt(f, n / 60).joints[k]), v = p.slice(1).map((x, n) => len(sub(x, p[n])) * 60 > 1.5 ? unit(sub(x, p[n])) : null)
+      v.slice(1).forEach((x, n) => { const y = v[n]; if (x && y) expect(Math.acos(Math.min(1, dot(x, y))) * 180 / Math.PI, `${id} ${k} at ${(n / 60).toFixed(2)} s`).toBeLessThan(40) })
+    }
+  })
   it('chest to wall: the toes leave the wall by 2-3 cm, and then the body balances over the hands', () => {
-    const f = data.poses['handstand-practice.1'], wall = f.props.find(p => p.kind === 'wall')!, tip = (j: Joints) => j.toeR[0] + 0.05 / 0.17 * (j.toeR[0] - j.ankleR[0]); if (wall.kind !== 'wall') throw new Error('no wall')
+    const f = data.poses['handstand-practice.1'], wall = f.props.find(p => p.kind === 'wall')!, tip = (j: Joints) => j.toeR[0] + 0.098 / 0.17 * (j.toeR[0] - j.ankleR[0]); if (wall.kind !== 'wall') throw new Error('no wall')
     const [on, off] = f.poses.map(p => p.joints); expect(Math.abs(tip(on) - wall.x)).toBeLessThan(0.005); expect(tip(off) - wall.x).toBeGreaterThan(0.02); expect(tip(off) - wall.x).toBeLessThan(0.03)
     const x = centreOfMass(off)[0]; expect(x).toBeGreaterThan(off.wristR[0]); expect(x).toBeLessThan(off.handR[0] + 0.09); expect(chestFrame(on).forward[0]).toBeLessThan(-0.9)
   })
   it('free handstand: from a lunge to balance over the hands, straight arms all the way', () => {
-    const f = data.poses['handstand-practice.3'], j = f.poses[2].joints, x = centreOfMass(j)[0]; expect(x).toBeLessThan(j.wristR[0]); expect(x).toBeGreaterThan(j.handR[0] - 0.09); expect(f.poses[2].hold).toBeGreaterThan(2)
+    const f = data.poses['handstand-practice.3'], j = f.poses[3].joints, x = centreOfMass(j)[0]; expect(x).toBeLessThan(j.wristR[0]); expect(x).toBeGreaterThan(j.handR[0] - 0.09); expect(f.poses[3].hold).toBeGreaterThan(2)
+    // A foot stays down until the other leg is higher than the hips.
+    for (const p of all('handstand-practice.3')) if (Math.min(p.toeL[1], p.toeR[1]) > 0.04) expect(Math.max(p.ankleL[1], p.ankleR[1])).toBeGreaterThan(p.pelvis[1] + 0.3)
     for (const p of all('handstand-practice.3')) expect(elbow(p)).toBeGreaterThan(165)
   })
   it.each(['ring-support-hold.1', 'ring-support-hold.3'])('%s: over the rings, elbows locked', id => { for (const j of all(id)) { expect(Math.abs(centreOfMass(j)[0] - mid(j, 'hand'))).toBeLessThan(0.04); expect(elbow(j)).toBeGreaterThan(165) } })

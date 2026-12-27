@@ -161,7 +161,7 @@ function save(name: string, file: { poses: { joints: Joints; [key: string]: unkn
   // ---------- Stage 1, chest to the wall: the figure is turned round, so that the wall is again on the left ----------
   const about = (j: Joints) => { for (const k of Object.keys(j) as Joint[]) j[k] = [-j[k][0], j[k][1], -j[k][2]]; return j }
   /** The body leans on the wall as one line; `TIP` is how far the toes reach beyond the ball of the foot. */
-  const TIP = 0.05, NEAR = 0.17, tip = (j: Joints) => j.toeL[0] + TIP * (j.toeL[0] - j.ankleL[0]) / L.foot
+  const TIP = 0.098, NEAR = 0.17, tip = (j: Joints) => j.toeL[0] + TIP * (j.toeL[0] - j.ankleL[0]) / L.foot
   const line = (arms: number, gap: number) => {
     const at = (b: number) => upside(arms, b, b - 6, { thigh: () => dir(b), shin: () => dir(b), foot: () => dir(b + 28) })
     let lo = -10, hi = 30; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (tip(at(mid)) > NEAR - gap) hi = mid; else lo = mid }
@@ -186,14 +186,21 @@ function save(name: string, file: { poses: { joints: Joints; [key: string]: unkn
   }
   /** One leg up, the other on its way: each leg is given as [thigh, shin]. */
   const kick = (arms: number, trunk: number, R: [number, number], l: [number, number], shrug: number) => upside(arms, trunk, trunk - 14, { thigh: s => dir((s === 'R' ? R : l)[0]), shin: s => dir((s === 'R' ? R : l)[1]), foot: s => dir((s === 'R' ? R : l)[1] + 24) }, shrug)
+  /** The back leg is up; the front foot still stands on its ball and carries the body until then. */
+  const tiptoe = () => {
+    const j = upside(2, 50, 34, { thigh: () => dir(42), shin: () => dir(40), foot: () => dir(62) }, 18), [ankle, f] = heelUp(48, FRONT, j.hipL[2])
+    leg(j, 'L', ankle, f, [-0.6, -0.3, 0]); return j
+  }
   const free = stand(-4.2, { L: up, R: up }), balls = [...hands, 'toeL', 'toeR']
   save('handstand-practice.3', {
     views: ['side'], anchor: ['wristL', 'wristR'], toes_flat: ['L', 'R'], props: [{ kind: 'floor', from: -0.45, to: 1.45 }],
     poses: [
-      { move: 1.7, hold: 0.8, contacts: balls, joints: lunge() },
-      { move: 1.5, hold: 0, through: true, says: 1, contacts: hands, joints: kick(0, 24, [20, 19], [104, 82], 22) },
+      { move: 1.1, hold: 0.8, contacts: balls, joints: lunge() },
+      { move: 1, hold: 0, through: true, says: 1, contacts: [...hands, 'toeL'], joints: tiptoe() },
+      { move: 0.8, hold: 0, through: true, says: 1, contacts: hands, joints: kick(0, 24, [20, 19], [104, 82], 22) },
       { move: 1.2, hold: 3, says: 2, contacts: hands, joints: free },
       { move: 1.5, hold: 0, through: true, says: 3, contacts: hands, joints: kick(0, 24, [20, 19], [104, 82], 22) },
+      { move: 0.8, hold: 0, through: true, says: 3, contacts: [...hands, 'toeL'], joints: tiptoe() },
     ],
   })
 }
@@ -561,7 +568,7 @@ function reachForward(j: Joints, deg: number) {
     ],
   })
   // Stage 3: the same without the band, ending in a straight-arm support.
-  const top = at(0.571, { lean: 4, thigh: 172, shin: 176, shrug: -9, head: 6, elbow: [-0.3, -1, 0.1], hand: [0.35, -0.95, -0.1] }), topPalms = pair([-0.1, -0.1, -1])
+  const top = at(0.5745, { lean: 4, thigh: 172, shin: 176, shrug: -9, head: 6, elbow: [-0.3, -1, 0.1], hand: [0.35, -0.95, -0.1] }), topPalms = pair([-0.1, -0.1, -1])
   save('muscle-up-transition.3', {
     views: ['side'], anchor: contacts, false_grip: true, props: [{ kind: 'rings', strap: 1.0 }],
     poses: [
@@ -1134,7 +1141,7 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
     for (const s of S) arm(j, s, [0, 0, side(s) * HAND], sub([0, 0, side(s) * HAND], j[`shoulder${s}`]), [0, 0, side(s)])
     return j
   }, 0)
-  const contacts = ['handL', 'handR'], half = lever(-45, 85, 215, 4, -38), palms = INWARD
+  const contacts = ['handL', 'handR'], half = lever(-45, 85, 178, 4, -38), palms = INWARD
   save('tuck-front-lever', {
     views: ['side'], anchor: contacts, props: [{ kind: 'rings', strap: 0.9 }],
     poses: [
@@ -1157,7 +1164,7 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
   }
   /** Leans the chest until the centre of mass is over the middle of the foot. */
   const poised = (f: (lean: number) => Joints) => { let lo = 0, hi = 60; for (let n = 0; n < 40; n++) { const mid = (lo + hi) / 2; if (centreOfMass(f(mid))[0] > OVER) hi = mid; else lo = mid } console.log('pistol squat: chest leans', lo.toFixed(0)); return f((lo + hi) / 2) }
-  const contacts = ['ankleR', 'toeR'], palms = pair([0, -1, 0]), low = poised(a => pose([-0.235, SEAT, 0], a * 0.7, a, [97, 98], 92)), stood = poised(a => pose([-0.02, 0.925, 0], a * 0.7, a, [152, 156], 100))
+  const contacts = ['ankleR', 'toeR'], palms = pair([0, -1, 0]), low = poised(a => pose([-0.235, SEAT, 0], a * 0.7, a, [97, 98], 92)), stood = poised(a => pose([-0.01, 0.931, 0], a * 0.7, a, [152, 156], 100))
   save('pistol-squat-box', {
     views: ['side'], drawn_side: 'right', one_side: { quads: 'R', glutes: 'R', 'hip-flexors': 'L' }, seen_from: [0.6, 0.15, 1], anchor: ['pelvis'],
     props: [{ kind: 'floor', from: -0.65, to: 1.0 }, { kind: 'cushion', at: r3([-0.335, (SEAT - 0.095) / 2, 0]), size: [0.36, r3([SEAT - 0.095, 0, 0])[0], 0.45], hard: true }],
@@ -1170,7 +1177,7 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
 
 // ---------- Ring push-up ----------
 {
-  const HAND: V = [0, 0.13, 0.23], LONG = L.thorax + L.lumbar + L.thigh + L.shin, TOE = -1.27
+  const HAND: V = [0, 0.13, 0.32], LONG = L.thorax + L.lumbar + L.thigh + L.shin, TOE = -1.18
   /** One line from the ankles to the neck, at `slope` degrees from level, turning over the balls of the feet. */
   const pose = (slope: number, blades: number, elbow: V, wide: number) => {
     const up = dir(90 - slope), down = mul(up, -1), foot = dir(270 - slope - 90 + 6), ankle = sub([TOE, BALL, 0], mul(foot, L.foot))
@@ -1194,7 +1201,7 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
 
 // ---------- Muscle-up transition, stage 1: low rings, feet on the floor ----------
 {
-  const RING = 0.92, HAND = 0.24, FOOT = 0.47
+  const RING = 0.92, HAND = 0.27, FOOT = 0.47
   const at = (neck: [number, number], o: { lean: number; shrug: number; head: number; elbow: V; hand: V }) => {
     const j = body([0, 0, 0], { lumbar: dir(o.lean * 0.9), thorax: dir(o.lean), head: dir(o.head), shrug: o.shrug, ...straightDown }); move(j, sub([neck[0], RING + neck[1], 0], j.neck))
     for (const s of S) { const d = unit([o.hand[0], o.hand[1], side(s) * o.hand[2]]); arm(j, s, add([0, RING, side(s) * HAND], mul(d, L.palm)), d, [o.elbow[0], o.elbow[1], side(s) * o.elbow[2]]); leg(j, s, [FOOT, FLOOR_ANKLE, side(s) * 0.13], unit([0.94, -0.33, side(s) * 0.12]), [0.5, 0.5, side(s) * 0.08]) }

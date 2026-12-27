@@ -17,7 +17,7 @@ const at = (M: ReturnType<typeof rig>['M'], seg: string, p: V, s: Limb): V => { 
 const apart = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const moments = (f: PoseFile) => Array.from({ length: 25 }, (_, i) => duration(f) * i / 25)
 /** Fastest turn of any part, in degrees per sixtieth of a second. */
-const spin = (f: PoseFile, place: (g: ReturnType<typeof figureAt>, s: Limb) => Matrix4[], which = (k: string) => k !== 'sling1') => {
+const spin = (f: PoseFile, place: (g: ReturnType<typeof figureAt>, s: Limb) => Matrix4[], which = (k: string) => !k.startsWith('sling')) => {
   let worst = 0
   for (const s of ['L', 'R'] as Limb[]) { let last: Quaternion[] | null = null
     for (let t = 0; t <= duration(f); t += 1 / 60) {
@@ -26,6 +26,11 @@ const spin = (f: PoseFile, place: (g: ReturnType<typeof figureAt>, s: Limb) => M
     } }
   return worst
 }
+/** Position, segments and weights of each point of the long head of the triceps. */
+const LONG_HEAD = (() => {
+  const part = body.parts.find(p => p.id === 'triceps, long head')!, n = body.vertices, q = body.indices * 4, w = q + n * 6 + (4 - (q + n * 6) % 4) % 4 + n * 4
+  return Array.from({ length: part.verts }, (_, i) => part.first + i).map(i => [[0, 1, 2].map(a => body.lo[a] + bin.readUInt16LE(q + i * 6 + a * 2) / 65535 * (body.hi[a] - body.lo[a])) as V, [0, 1, 2, 3].map(a => bin[w + n * 4 + i * 4 + a]), [0, 1, 2, 3].map(a => bin[w + i * 4 + a])] as const)
+})()
 const LANDS: [seg: string, rest: string, joint: string][] = [['humerus', 'shoulder', 'shoulder'], ['humerus', 'elbow', 'elbow'], ['fore0', 'elbow', 'elbow'], ['fore3', 'wrist', 'wrist'], ['hand', 'hand', 'hand'], ['thigh', 'hip', 'hip'], ['thigh', 'knee', 'knee'], ['shin', 'ankle', 'ankle'], ['foot', 'toe', 'toe'], ['toes', 'toe', 'toe']]
 
 describe.each(poses)('%s in 3D', (_, f) => {
@@ -36,12 +41,19 @@ describe.each(poses)('%s in 3D', (_, f) => {
     expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)))).toBeLessThan(20)
   })
   // 4 cm of muscle, 1 cm thick, between shoulder blade and arm: it takes up in one place what the arm turns, so it may roll faster.
-  test('the upper end of the triceps does not snap round', () => { expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)), k => k === 'sling1')).toBeLessThan(35) })
+  test('the upper end of the triceps does not snap round', () => { expect(spin(f, (g, s) => segments(body, g.joints, s, palm(f, g, s), f.square_chest, toesDown(f, g.joints, s)), k => k.startsWith('sling'))).toBeLessThan(35) })
   test('the triceps keeps clear of the middle of the shoulder joint, by 35 mm, and is joined up', () => {
     const R = body.joints
     for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) { const { g, M } = rig(f, t, s), w = at(M, 'sling1', R.triSide, s)
       expect(apart(w, g.joints[`shoulder${s}`])).toBeGreaterThan(0.035); expect(apart(w, at(M, 'sling2', R.triSide, s))).toBeLessThan(0.001)
       expect(apart(at(M, 'sling1', R.triTop, s), at(M, 'scapula', R.triTop, s))).toBeLessThan(0.001); expect(apart(at(M, 'sling2', R.triArm, s), at(M, 'humerus', R.triArm, s))).toBeLessThan(0.001) }
+  })
+  test('the surface of the triceps stays out of the head of the arm bone', () => {
+    let near = 1
+    for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) { const { g, M } = rig(f, t, s); for (const [p, k, w] of LONG_HEAD) {
+      const v = [0, 0, 0] as V; k.forEach((n, i) => { if (w[i]) new Vector3(...p).applyMatrix4(M[n]).toArray().forEach((x, a) => { v[a] += x * w[i] / 255 }) })
+      near = Math.min(near, apart([v[0], v[1], s === 'R' ? v[2] : -v[2]], g.joints[`shoulder${s}`])) } }
+    expect(near).toBeGreaterThan(0.016) // 23 mm at rest
   })
   test('nothing is turned inside out', () => { for (const t of moments(f)) for (const s of ['L', 'R'] as Limb[]) rig(f, t, s).M.forEach((m, i) => expect(m.determinant()).toBeGreaterThan(/cord|belly|sling/.test(body.segments[i]) ? 0.3 : 0.5)) }) // the Achilles tendon shortens with the foot pointed, the rectus in the crunch
   test('the inner edge of the shoulder blade stays within 15 mm of its place on the ribs', () => {

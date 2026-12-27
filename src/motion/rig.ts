@@ -110,14 +110,15 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
     out[k] = new Matrix4().compose(new Vector3(...sh), part(t), new Vector3(1, 1 + (long - 1) * t, 1)).multiply(back)
   const at = (M: Matrix4, v: V) => new Vector3(...v).applyMatrix4(M).toArray() as V
   // The long head of the triceps runs straight from the shoulder blade to the arm, unless the head of the arm bone is in
-  // the way: then it passes beside it, `CLEAR` from the middle of the joint, on the side half way round.
-  const CLEAR = 0.042, short = (v: number) => (v + Math.hypot(v, 0.012)) / 2, half = part(0.5), aim = (v: V) => new Vector3(...v).applyQuaternion(half.clone().multiply(new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(back)))).toArray() as V
+  // the way: then it passes beside it, `CLEAR` from the middle of the joint, a fifth of the way round from the
+  // shoulder blade to the arm, so that neither piece cuts through the bone.
+  const CLEAR = 0.042, short = (v: number) => (v + Math.hypot(v, 0.03)) / 2, half = part(0.2), aim = (v: V) => new Vector3(...v).applyQuaternion(half.clone().multiply(new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(back)))).toArray() as V
   const from = at(out.scapula, R.triTop), to = at(out.humerus, R.triArm), beside = add(from, mul(sub(to, from), len(sub(R.triSide, R.triTop)) / (len(sub(R.triSide, R.triTop)) + len(sub(R.triArm, R.triSide))))), way = unit(aim(sub(R.triSide, R.shoulder)))
   const past = add(beside, mul(way, short(CLEAR - dot(sub(beside, sh), way))))
   // Each piece turns the shortest way from how the skin there would be carried, so that it never rolls about itself.
   const restTurn = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(back)), carried = (share: number, v: V) => new Vector3(...v).applyQuaternion(part(share).multiply(restTurn)).toArray() as V
   const sling = (share: number, a: V, b: V, ra: V, rb: V) => limb(a, b, ra, rb, follow(carried(share, X), unit(carried(share, sub(rb, ra))), unit(sub(b, a))))
-  out.sling1 = sling(0.5, from, past, R.triTop, R.triSide); out.sling2 = sling(0.8, past, to, R.triSide, R.triArm)
+  out.sling1 = sling(0.4, from, past, R.triTop, R.triSide); out.sling2 = sling(0.9, past, to, R.triSide, R.triArm)
   out.clavicle = limb(at(out.thorax, R.sc), at(out.scapula, R.ac), R.sc, R.ac, up, [0, 1, 0])
 
   // Legs. A bent knee is a hinge, which shows where the leg is turned; a straight leg faces the way the hips do.
@@ -130,7 +131,10 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   out.toes = out.foot
   if (toesFlat > 0) {
     const level = carry(frame(R.toe, sky, sub(R.toe, R.ankle)), frame(toe, sky, cross(sky, outward))), spin_ = (M: Matrix4) => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(M))
-    out.toes = toesFlat >= 1 ? level : new Matrix4().compose(new Vector3(...toe), spin_(out.foot).slerp(spin_(level), toesFlat), new Vector3(1, 1, 1)).multiply(new Matrix4().makeTranslation(-R.toe[0], -R.toe[1], -R.toe[2]))
+    // The foot is drawn longer than the model's, flat toes are not: the lengthening fades with the bend, so that nothing jumps.
+    const longer = new Matrix4().makeRotationFromQuaternion(spin_(out.foot).invert()).multiply(out.foot).setPosition(0, 0, 0)
+    longer.elements.forEach((v, i) => { longer.elements[i] = v * (1 - toesFlat) + (i % 5 ? 0 : toesFlat) })
+    out.toes = toesFlat >= 1 ? level : new Matrix4().compose(new Vector3(...toe), spin_(out.foot).slerp(spin_(level), toesFlat), new Vector3(1, 1, 1)).multiply(longer).multiply(new Matrix4().makeTranslation(-R.toe[0], -R.toe[1], -R.toe[2]))
   }
   // The kneecap glides round the end of the thigh bone, turning about 0.7 times as far as the shin.
   // It also sinks into the groove between the two knuckles of the bone: 12 mm by 80 degrees, measured on this body.

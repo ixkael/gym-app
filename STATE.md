@@ -34,9 +34,12 @@
 - 2026-12-27: three fresh reviews. New pictures: one serious fault (crunch rope through the skull half way). Code: one serious fault that stills cannot show (hands through each other in the Y-raise). Both corrected, each with a check; the collision measurement repeated on the new path finds nothing; the pictures were looked at again by me, not by the reviewer. Older pictures (32, first fresh read after three changes to the body): nothing serious. The rule for the front of a raised arm is now shared by the 3D body and the drawing (`armFront` in `skeleton.ts`). 660 unit and 32 browser tests pass on the published build.
 - Small points left: angular bend of the upper triceps at the armpit with the arm overhead (overhead extension, handstand, shoulder press); rings end at the upper rather than lower ribs in the ring row; belt plate slants with the body instead of hanging; blue sliver below the knee in the split squat; small holes in the oblique in the side bend; trapezius and latissimus cut through each other in the row; thigh pad of the leg curl floats. Not checked: rectus in the side bend and chop (hidden there), a real iPhone.
 - 2026-12-27: Decided by Boris: Saturday, Sunday and leg-day pictures not looked at yet; full session on the phone not tried; adding weight to ring dips decided later; the skull is see-through in every 3D picture (`SKULL` in `scene.ts`).
-- 2026-12-27: ring push-up, tuck front lever, pistol squat to a box, and stages 1 and 3 of the three skills drawn (`scripts/make-poses.ts`): 51 moving pictures, every exercise and stage. The long head of the triceps now passes round the head of the arm bone (`scripts/anatomy/triceps.py`, `sling1`/`sling2` in `rig.ts`). Toes flatten only near the floor (`toesDown`). 885 unit and 33 browser tests pass. Reviews: next line.
+- 2026-12-27: ring push-up, tuck front lever, pistol squat to a box, and stages 1 and 3 of the three skills drawn (`scripts/make-poses.ts`): 51 moving pictures, every exercise and stage. The long head of the triceps now passes round the head of the arm bone (`scripts/anatomy/triceps.py`, `sling1`/`sling2` in `rig.ts`). Toes flatten only near the floor (`toesDown`). Reviews: next line.
+- 2026-12-27: four fresh reviews. Corrected: triceps surface up to 69 of 552 points inside the head of the arm bone, now about 10 at most (pull-up) when last scanned; free handstand kicked off both feet at once; ring push-up hands 13 cm ahead of the shoulders (now 5) and a strap through the arm; toes 2.6 cm inside the wall (now 0.2); foot flicked round in the front lever; toes jumped 1.7 cm; a low ring inside the ribs' muscle. Last reader: armpit kink gone, a pointed bend is left. 936 unit and 33 browser tests pass on the build.
+- Left as they are (small): ring 3 cm into the outer hip in ring support stage 3 and 4 cm into the side in muscle-up stages 2-3; open-looking fingers on the rings; faint lower jaw; hamstring tendon hook and two small tears in the side muscle (leg curl, side bend).
 
 ## Decided by default (change in the file named)
+- 2026-12-27: Decided by default: a fifth text, "Lower under control.", for muscle-up stage 3 (not a jump back to the hang, because the loop has to come down; `exercises.yaml`). Box about 43 cm high; lean 14 degrees in ring support stage 3; push-up rings 13 cm up and 64 cm apart; kick-up with the front foot down until the back leg is high; the two short upper pieces of the triceps may turn 35 degrees per 1/60 s in the test (not 20, because they take up the arm's turn in 4-7 cm). All reversible in `scripts/make-poses.ts`, `rig.ts`, `body.test.ts`.
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
 - If last night is Yellow, the app asks for the night before; two Yellow nights make today Red.
 - Owner's rule: Full is always offered, also on Yellow and Red days, and is then the whole session unreduced. Core keeps the Yellow limits. Both are recorded as an override where not suggested.
@@ -81,34 +84,33 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Every exercise of the present week moves on the 3D body and is published (the finger band as a drawing of the hand). Without a picture: three exercises that come in later blocks or as options (ring push-up, tuck front lever, pistol squat to a box), stages 1 and 3 of the three skills, and eight warm-up steps.
-- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. The owner has not yet looked at the leg-day pictures or at the nine new ones.
+- Every exercise and every stage of the three skills now has a moving picture. Without one: the warm-up steps listed below.
+- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday and Sunday pictures or at the nine new ones.
 
 ## Work planned (plan not written yet)
-1. **Three exercises of later blocks**: `tuck-front-lever`, `pistol-squat-box`, `ring-push-up`. Angles in `scripts/make-poses.ts`; texts and tempos from `exercises.yaml` (ring push-up 2 s down, 1 s up, 1 s top). Pass: existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, leg, elbow and shoulder range), centre of mass within 4 cm of the rings (front lever) or over the foot (pistol).
-2. **Skill stages 1 and 3**: `handstand-practice`, `ring-support-hold`, `muscle-up-transition`; start from the stage 2 poses. Same checks.
-3. **Upper triceps with the arm overhead**: angular bend at the armpit (overhead extension, handstand, shoulder press); weights in `body.bin`. Pass: a fresh reader calls it gone.
-4. **Fresh reviews** (stills, code), corrections, publish. Then the eight warm-up steps, if there is room.
+1. **Warm-up steps without a picture** (`programme.yaml`, those without a `warmup-*` or exercise picture). Angles in `scripts/make-poses.ts`. Pass: existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, joint ranges). The bike needs a new prop (not in the plan: a plain frame, saddle and pedals).
+2. **Corrections from the phone session**: whatever Boris notes on pictures, battery, heat.
+3. **Small picture faults** listed in the log: pointed triceps bend, rings against hip and side, fingers closed round the rings. Pass: a fresh reader finds nothing serious; ring arc inside the body 0 cm.
+4. **Fresh review, publish.** Unit and browser tests on the build, then the live site compared with the build.
 
 ## Before you pick a level
-| Way to run it | Covers | Stops for you | Subagents | Time and cost | Main risk |
-|---|---|---|---|---|---|
-| Step by step (A, normal) | the front lever and the pistol squat | 1: after them | none | no paid compute | slow |
-| Standard (B, normal) | step 1, review, publish | none expected, then the end | 2 | no paid compute | a movement looks wrong although tests pass |
-| **Long run (C, long)** | steps 1-4 | only if the free handstand cannot be balanced over the hands | 3 reviewers | about the same as this session | your corrections to the pictures already published come late |
-- Recommendation: long run, after a look at the pictures on the phone during a real session.
-- I would decide on my own: box height, viewing angles, timings; all reversible.
-- Not forecast: the belly muscle needed a segment of its own; the arm's front jumped when a straight arm was raised past 45 degrees; a browser test could fail during the 2 s pause of the calf raises.
+| Way to run it | Covers | Stops for you | Subagents | Main risk |
+|---|---|---|---|---|
+| Step by step (A, normal) | warm-up steps, a few at a time | after each group | none | slow |
+| **Standard (B, normal)** | your corrections, then the warm-up steps, review, publish | none expected | 2 reviewers | a movement looks wrong although tests pass |
+| Long run (C, long) | steps 1-4 | none expected | 3 reviewers | work on small faults that a phone session would rank differently |
+- Recommendation: standard, after one real session with the phone, because use will show more than further polishing.
+- Not forecast: the muscle entered the bone although the stills looked right; the first kick-up was unsupported; the push-up rings were too far forward.
 
 ## Next session prompt
 /resume
-do:     steps 1-4: three later exercises, skill stages 1 and 3, triceps overhead, review, publish
-why:    pictures are then ready before the blocks and stages that need them
-level:  C        <- A checkpoint | B gated | C autonomous
-run:    long     <- normal | long
-- Saturday/Sunday pictures ...... c   <- a fine | b corrections in notes | c not looked
-- leg-day pictures .............. c   <- a fine | b corrections in notes | c not looked
+do:     steps 1-2: warm-up pictures and corrections from a real phone session
+why:    completes the pictures and tests the app where it will be used
+level:  B        <- A checkpoint | B gated | C autonomous
+run:    normal   <- normal | long
 - full session on the phone ..... c   <- a went well | b problems in notes | c not tried
+- nine new pictures ............. c   <- a fine | b corrections in notes | c not looked
+- leg, Saturday, Sunday pictures  c   <- a fine | b corrections in notes | c not looked
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
-Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles, section "Saturday, the mixed day, and Sunday")
+Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles)
