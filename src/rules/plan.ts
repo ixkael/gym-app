@@ -21,6 +21,8 @@ export interface PlanInput {
   day: string | null
   secondExtraSet: boolean
   yogaLastNight: boolean
+  /** The person chose the whole session on a Yellow or Red day: nothing is reduced. */
+  asPlanned?: boolean
 }
 
 /** Whole weeks since the block started, counted from 1. */
@@ -47,15 +49,16 @@ export function plannedFor(data: GymData, date: string, silksWeek: boolean) {
   const d = data.programme.week[dayName(date)]
   return { sessionId: silksWeek ? d.silks : d.session, note: d.note ?? null, dependsOnSilks: d.silks !== d.session }
 }
+export interface Past { date: string; name: string; pattern: string | null }
 /** A warning when a session of the same kind (push, pull, legs) was too recent. */
-export function tooClose(data: GymData, sessionId: string, today: string, past: { date: string; sessionId: string }[]): string | null {
+export function tooClose(data: GymData, sessionId: string, today: string, past: Past[]): string | null {
   const { sessions, rules } = data.programme, pattern = sessions[sessionId].pattern, min = rules.spacing.same_pattern_days
-  const last = past.filter(p => sessions[p.sessionId]?.pattern === pattern && daysBetween(p.date, today) >= 0).sort((a, b) => a.date.localeCompare(b.date)).at(-1)
+  const last = past.filter(p => p.pattern === pattern && daysBetween(p.date, today) >= 0).sort((a, b) => a.date.localeCompare(b.date)).at(-1)
   if (!last) return null
   const days = daysBetween(last.date, today)
   if (days >= min) return null
   const when = days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`
-  return `You did ${sessions[last.sessionId].name} ${when}. The plan leaves ${min} days between ${pattern} sessions.`
+  return `You did ${last.name} ${when}. The plan leaves ${min} days between ${pattern} sessions.`
 }
 
 export function suggestSession(data: GymData, sessionId: string, status: Status, flags: { wristsStillSore: boolean; yoga: boolean }):
@@ -68,7 +71,7 @@ export function suggestSession(data: GymData, sessionId: string, status: Status,
     if (flags.wristsStillSore && light.when.includes('wrists-still-sore')) return { sessionId: light.session, reason: 'Your wrists are still sore.' }
     if (flags.yoga && light.when.includes('yoga-same-day')) return { sessionId: light.session, reason: 'Yoga is on the same day.' }
   }
-  return { sessionId, reason: status === 'yellow' ? 'Core only today, with 3 reps in reserve and no skills.' : null }
+  return { sessionId, reason: status === 'yellow' ? 'Suggested: Core, with 3 reps in reserve and no skills.' : null }
 }
 
 /** Does this session have an exercise in the block's focus? Used to ask about the second extra set. */
@@ -80,8 +83,8 @@ export function buildPlan(data: GymData, input: PlanInput): Plan {
   const { programme, exercises } = data
   const session = programme.sessions[input.sessionId]
   const rules = programme.rules
-  // Overriding a Red day still gets the Yellow limits.
-  const limited = input.status !== 'green'
+  // A Red day gets the Yellow limits, unless the person asked for the whole session.
+  const limited = input.status !== 'green' && !input.asPlanned
   const week = rules.weeks[String(input.week)] ?? {}
   const block = rules.blocks.not_in_sessions.includes(input.sessionId) ? null : rules.blocks[input.block]
   const rirOverride = easierRir((week.rir_override as Range) ?? null, limited ? rules.daily_status.effects.yellow.rir_override as Range : null)
@@ -98,8 +101,7 @@ export function buildPlan(data: GymData, input: PlanInput): Plan {
   })
   const wanted = (it: Item) =>
     !(it.only_when?.day && it.only_when.day !== input.day) &&
-    !(it.only_when?.status_not === 'yellow' && limited) &&
-    !(it.only_when?.status_not && it.only_when.status_not === input.status) &&
+    !(limited && (it.only_when?.status_not === 'yellow' || it.only_when?.status_not === input.status)) &&
     !(it.skip_if === 'yoga-last-night' && input.yogaLastNight) &&
     !(limited && it.role === 'skill')
 

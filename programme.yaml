@@ -215,6 +215,24 @@ warmups:
     ramp_up: {sets: 2}
     steps: [*bike, *circles, *hips]
 
+# ---------- Explanations of the scales ----------
+# ADDED for the app, not in the PDF. Edit freely.
+# soreness: "from" is the lowest score each description covers.
+explanations:
+  soreness:
+    - {from: 0, text: "None. The muscles feel normal."}
+    - {from: 1, text: "Slight. You notice it only when you press or stretch the muscle."}
+    - {from: 3, text: "Mild. You feel it when you move, but you move normally."}
+    - {from: 5, text: "Moderate. Stairs, reaching or lifting are uncomfortable. This makes the day Yellow."}
+    - {from: 7, text: "Strong. It limits how far or how hard you can move."}
+    - {from: 9, text: "Severe. Everyday movement hurts."}
+  soreness_note: This is for dull, spread-out muscle soreness. Sharp pain or pain at one exact spot is different, whatever the number.
+  rir: "Reps in reserve is how many more good reps you could have done. 0 means none were left. 3 means you stopped with 3 still possible."
+  status:
+    green: Train as planned.
+    yellow: A lighter day is suggested.
+    red: Rest is suggested.
+
 # ---------- Rules ----------
 rules:
 

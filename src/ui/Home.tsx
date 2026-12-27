@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import * as phone from '../phone.ts'
 import type { GymData } from '../data/schema.ts'
 import { addDays, dayName, daysBetween, mondayOf, plannedFor, tooClose } from '../rules/plan.ts'
-import { blockWeek } from '../store/workout.ts'
-import type { LoggedSet, Settings, Workout } from '../store/types.ts'
+import { blockWeek, history } from '../store/workout.ts'
+import type { Activity, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { Choice, Main, niceDate, today } from './parts.tsx'
 
-export function Home({ data, settings, workouts, sets, start, openSettings, save }: {
-  data: GymData; settings: Settings; workouts: Workout[]; sets: LoggedSet[]; start: (id: string) => void; openSettings: () => void; save: (s: Settings) => void
+export function Home({ data, settings, workouts, sets, activities, start, openSettings, openActivity, save }: {
+  data: GymData; settings: Settings; workouts: Workout[]; sets: LoggedSet[]; activities: Activity[]; openActivity: (a: Activity | null) => void; start: (id: string) => void; openSettings: () => void; save: (s: Settings) => void
 }) {
   const [update, setUpdate] = useState(false)
   const [offline, setOffline] = useState(false)
@@ -20,10 +20,15 @@ export function Home({ data, settings, workouts, sets, start, openSettings, save
   const week = blockWeek(settings, date), block = rules.blocks[settings.block]
   const silks = settings.silks[monday] ?? true
   const plan = plannedFor(data, date, silks), session = plan.sessionId ? sessions[plan.sessionId] : null
-  const past = workouts.filter(w => w.state === 'done').map(w => ({ date: w.date, sessionId: w.plan.sessionId }))
+  const past = history(data, workouts, activities)
   const doneToday = past.filter(p => p.date === date)
   const warning = plan.sessionId && !doneToday.length ? tooClose(data, plan.sessionId, date, past) : null
-  const recent = workouts.filter(w => w.state === 'done').reverse().slice(0, 4)
+  const [all, setAll] = useState(false)
+  const log = [
+    ...workouts.filter(w => w.state === 'done').map(w => ({ id: w.id, date: w.date, at: w.startedAt, name: w.plan.sessionName, detail: `${sets.filter(s => s.workoutId === w.id).length} sets logged`, activity: null })),
+    ...activities.map(a => ({ id: a.id, date: a.date, at: a.at, name: a.title, detail: a.minutes ? `${a.minutes} min` : '', activity: a })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)
+  const recent = all ? log : log.slice(0, 4)
   const free = Object.entries(sessions).filter(([id]) => id !== plan.sessionId)
   const paused = settings.pausedOn
 
@@ -40,7 +45,7 @@ export function Home({ data, settings, workouts, sets, start, openSettings, save
     {plan.dependsOnSilks && <Choice label="Silks (or bouldering) this Sunday?" value={silks} options={[[true, 'Yes'], [false, 'No']]} onChange={v => save({ ...settings, silks: { [monday]: v } })} />}
     <section className="session" aria-label="Today">
       <p className="day">{dayName(date)}</p>
-      {doneToday.length > 0 && <p><b>✓ Done today: {doneToday.map(p => sessions[p.sessionId]?.name ?? 'Session').join(', ')}</b></p>}
+      {doneToday.length > 0 && <p><b>✓ Done today: {doneToday.map(p => p.name).join(', ')}</b></p>}
       {session ? <><h2>{session.name}</h2><p>{session.summary}</p>
         <p className="muted">Full about {session.minutes.full} min, Core about {session.minutes.core} min</p>
         {warning && <p className="warn">⚠ {warning}</p>}
@@ -54,9 +59,13 @@ export function Home({ data, settings, workouts, sets, start, openSettings, save
         {close && <span className="warn">⚠ {close}</span>}</button></li>
     })}</ul>}
 
+    <button className="big" onClick={() => openActivity(null)}>Log something else</button>
+
     {recent.length > 0 && <section><h2 className="small">Recent sessions</h2><ul className="plain">
-      {recent.map(w => <li key={w.id}><span>{niceDate(w.date)}</span><span>{w.plan.sessionName}</span><span className="muted">{sets.filter(s => s.workoutId === w.id).length} sets logged</span></li>)}
-    </ul></section>}
+      {recent.map(r => <li key={r.id}>{r.activity
+        ? <button className="entry" onClick={() => openActivity(r.activity)}><span>{niceDate(r.date)}</span> <b>{r.name}</b> <span className="muted">{r.detail}</span>{r.activity.text && <span className="muted text">{r.activity.text}</span>}</button>
+        : <><span>{niceDate(r.date)}</span><span>{r.name}</span><span className="muted">{r.detail}</span></>}</li>)}
+    </ul>{log.length > 4 && <button className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${log.length}`}</button>}</section>}
     <p className="muted foot">{offline ? 'Saved on this phone. Works without signal.' : 'Not yet saved for use without signal.'}</p>
   </main>
 }

@@ -3,11 +3,11 @@ import * as phone from '../phone.ts'
 import * as db from '../store/db.ts'
 import type { BlockName, GymData } from '../data/schema.ts'
 import { averageReading } from '../store/workout.ts'
-import type { Backup, Settings, Workout } from '../store/types.ts'
+import type { Activity, Backup, Settings, Workout } from '../store/types.ts'
 import { Choice, Confirm, Main, niceDate, Stepper, today } from './parts.tsx'
 
-export function SettingsScreen({ data, settings, first, workouts, save, done, reload }: {
-  data: GymData; settings: Settings; first: boolean; workouts: Workout[]
+export function SettingsScreen({ data, settings, first, workouts, activities, save, done, reload }: {
+  data: GymData; settings: Settings; first: boolean; workouts: Workout[]; activities: Activity[]
   save: (s: Settings) => Promise<void>; done: () => void; reload: () => Promise<void>
 }) {
   const [s, setS] = useState(settings)
@@ -18,7 +18,7 @@ export function SettingsScreen({ data, settings, first, workouts, save, done, re
   const file = useRef<HTMLInputElement>(null)
   const change = (part: Partial<Settings>) => { const next = { ...s, ...part }; setS(next); if (!first) void save(next) }
   // Prepared in advance: the share sheet must open directly from the tap.
-  useEffect(() => { void db.makeBackup(s).then(setBackup) }, [s, workouts])
+  useEffect(() => { void db.makeBackup(s).then(setBackup) }, [s, workouts, activities])
   useEffect(() => { void phone.isPersistent().then(setPersistent) }, [])
   const requires = data.programme.rules.blocks[s.block].start_requires
   const average = averageReading(workouts), block = data.programme.rules.blocks[s.block]
@@ -61,11 +61,11 @@ export function SettingsScreen({ data, settings, first, workouts, save, done, re
       if (!f) return
       try { setIncoming(db.readBackup(await f.text())); setMessage('') } catch (x) { setMessage((x as Error).message) }
     }} />
-    {incoming && <div className="confirm"><p>Backup from {niceDate(incoming.exportedAt.slice(0, 10))} with {incoming.workouts.length} sessions and {incoming.sets.length} sets. It replaces everything now in the app.</p>
+    {incoming && <div className="confirm"><p>Backup from {niceDate(incoming.exportedAt.slice(0, 10))} with {incoming.workouts.length} sessions and {incoming.sets.length} sets{incoming.activities?.length ? `, and ${incoming.activities.length} other entries` : ''}. It replaces everything now in the app.</p>
       <div className="row"><button onClick={async () => {
         try { await db.restore(incoming); setIncoming(null); setS({ ...settings, ...incoming.settings }); await reload(); setMessage('Restored.') } catch { setMessage('The restore failed. Nothing was changed.') }
       }}>Restore</button><button onClick={() => setIncoming(null)}>Cancel</button></div></div>}
     {message && <p role="status" className="note">{message}</p>}
-    {!first && <Confirm sure="This deletes every logged set and all settings from this phone. Save a backup first." onYes={async () => { await db.deleteEverything(); await reload() }}>Delete all data</Confirm>}
+    {!first && <Confirm sure="This deletes every logged set, every other entry and all settings from this phone. Save a backup first." onYes={async () => { await db.deleteEverything(); await reload() }}>Delete all data</Confirm>}
   </main>
 }

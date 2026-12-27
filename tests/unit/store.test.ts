@@ -4,7 +4,7 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { buildPlan } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
 import * as db from '../../src/store/db.ts'
-import { advance, averageReading, blockWeek, current, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import { advance, averageReading, blockWeek, current, history, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
 import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -66,4 +66,13 @@ it('a paused block holds its week; the average needs 7 readings', () => {
   expect(blockWeek(settings, '2027-01-13')).toBe(3); expect(blockWeek({ ...settings, pausedOn: '2027-01-06' }, '2027-02-20')).toBe(2)
   const w = (n: number) => ({ ...workout('r' + n), check: { lastNight: 50 + n } as any })
   expect(averageReading([1, 2, 3].map(w))).toBeNull(); expect(averageReading([1, 2, 3, 4, 5, 6, 7].map(w))).toEqual({ bpm: 54, nights: 7 })
+})
+it('other entries are backed up and restored; older backups still work', async () => {
+  const a = { id: 'x', date: '2027-01-12', at: 1, title: 'Bouldering', text: 'Easy routes', minutes: 60, pattern: 'pull' as const }
+  await db.saveActivity(a); const b = await db.makeBackup(settings)
+  await db.deleteEverything(); expect(await db.allActivities()).toEqual([])
+  await db.restore(db.readBackup(JSON.stringify(b))); expect(await db.allActivities()).toEqual([a])
+  const { activities: _, ...old } = b
+  await db.restore(db.readBackup(JSON.stringify(old))); expect(await db.allActivities()).toEqual([])
+  expect(history(data, [{ ...workout('w'), state: 'done' }], [a]).map(p => p.pattern)).toEqual(['push', 'pull'])
 })

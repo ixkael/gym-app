@@ -48,4 +48,9 @@ export interface Workout {
   substitutes: string[]
   standards: Record<string, StandardAnswer>
 }
-export interface Backup { app: 'gym-session-companion'; version: 1; exportedAt: string; settings: Settings; workouts: Workout[]; sets: LoggedSet[] }
+/** Something done outside the programme, logged as text. */
+export interface Activity {
+  id: string; date: string; at: number; title: string; text: string
+  minutes: number | null; pattern: 'push' | 'pull' | 'legs' | null
+}
+export interface Backup { app: 'gym-session-companion'; version: 1; exportedAt: string; settings: Settings; workouts: Workout[]; sets: LoggedSet[]; /** Missing in backups made before this existed. */ activities?: Activity[] }

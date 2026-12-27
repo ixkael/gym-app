@@ -91,6 +91,11 @@ export const programmeFile = z.strictObject({
     })),
     ramp_up: z.strictObject({ sets: z.number().int().min(1).max(5) }).optional(),
   })),
+  explanations: z.strictObject({
+    soreness: z.array(z.strictObject({ from: z.number().int().min(0).max(10), text })).min(1)
+      .refine(l => l[0].from === 0 && l.every((x, i) => !i || x.from > l[i - 1].from), 'start at 0 and go up'),
+    soreness_note: text, rir: text, status: z.strictObject({ green: text, yellow: text, red: text }),
+  }),
   rules: z.strictObject({
     daily_status: z.strictObject({
       green: z.strictObject({ max_above_baseline: z.number() }),

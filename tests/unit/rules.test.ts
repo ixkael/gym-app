@@ -76,6 +76,10 @@ describe('session plan', () => {
     expect(suggestSession(data, 'ring-push', 'red', { wristsStillSore: false, yoga: false }).sessionId).toBeNull()
     expect(plan({ status: 'yellow' }).items.map(i => i.slot)).toEqual(['3', '4'])
   })
+  it('Full chosen on a Yellow or Red day is the whole session, unreduced', () => {
+    for (const status of ['yellow', 'red'] as const) for (const sessionId of Object.keys(data.programme.sessions))
+      expect(plan({ sessionId, status, asPlanned: true })).toEqual(plan({ sessionId, status: 'green' }))
+  })
   it('keeps the easier RIR', () => {
     expect(easierRir([3, 3], [3, 4])).toEqual([3, 4])
     expect(plan({ sessionId: 'wrist-light', status: 'yellow', week: 7 }).items[0].rir).toEqual([3, 4])
@@ -106,7 +110,7 @@ describe('the week', () => {
     expect(mondayOf('2027-01-03')).toBe('2026-12-28'); expect(mondayOf('2026-12-28')).toBe('2026-12-28'); expect(addDays('2026-12-31', 3)).toBe('2027-01-03')
   })
   it('warns about the same kind of session within 3 days', () => {
-    const past = [{ date: '2026-12-30', sessionId: 'ring-push' }]
+    const past = [{ date: '2026-12-30', name: 'Ring Push', pattern: 'push' }]
     expect(tooClose(data, 'iron-push', '2027-01-01', past)).toMatch(/Ring Push 2 days ago/)
     expect(tooClose(data, 'iron-push', '2027-01-02', past)).toBeNull(); expect(tooClose(data, 'bar-pull', '2026-12-31', past)).toBeNull()
   })

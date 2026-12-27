@@ -175,6 +175,7 @@ function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exerci
       <header className="top"><h1>{ex.name}</h1></header>
       {(cue || ex.how_to) && <><h2>From your programme</h2>{cue && <p>{cue}</p>}{ex.how_to && <p>{ex.how_to}</p>}</>}
       {stage && <p><b>Move on when:</b> {stage.standard}</p>}
+      {item.rir && <><h2>Reps in reserve: {range(item.rir)}</h2><p>{data.programme.explanations.rir}</p></>}
       <h2>Setup</h2><ul>{ex.setup.map(x => <li key={x}>{x}</li>)}</ul>
       <h2>Cues</h2><ul>{ex.cues.map(x => <li key={x}>{x}</li>)}</ul>
       {motion && <><h2>The movement</h2><ol>{motion.poses.map(x => <li key={x}>{x}</li>)}</ol></>}

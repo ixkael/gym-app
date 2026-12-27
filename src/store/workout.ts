@@ -1,6 +1,8 @@
 // How a workout moves forward. Pure functions: each returns the next state.
 import { weekOfBlock } from '../rules/plan.ts'
-import type { Draft, LoggedSet, Settings, Workout } from './types.ts'
+import type { GymData } from '../data/schema.ts'
+import type { Past } from '../rules/plan.ts'
+import type { Activity, Draft, LoggedSet, Settings, Workout } from './types.ts'
 
 export const LEAD_IN = 5000 // ms to get into position before a hold counts
 
@@ -67,3 +69,8 @@ export function averageReading(workouts: Workout[]): { bpm: number; nights: numb
   const r = workouts.map(w => w.check.lastNight).filter((n): n is number => typeof n === 'number').slice(-14)
   return r.length < 7 ? null : { bpm: Math.round(r.reduce((a, b) => a + b, 0) / r.length), nights: r.length }
 }
+/** Everything finished so far, programme or not, for the too-close warning. */
+export const history = (data: GymData, workouts: Workout[], activities: Activity[]): Past[] => [
+  ...workouts.filter(w => w.state === 'done').map(w => ({ date: w.date, name: w.plan.sessionName, pattern: data.programme.sessions[w.plan.sessionId]?.pattern ?? null })),
+  ...activities.map(a => ({ date: a.date, name: a.title, pattern: a.pattern })),
+]

@@ -5,12 +5,15 @@
 
 - 2026-12-27: published at https://ixkael.github.io/gym-app/ (branch `gh-pages` holds the built files, `main` the source). Real-phone checks still to do.
 - 2026-12-27: owner confirmed the current PDF and its data export as the source. The whole week is now in the YAML (version 2.1), with free choice of workout, silks weeks, block pause and a too-close warning. 55 rule/log and 16 browser tests pass. Published 2026-12-27. The rule table in `BUILD_BRIEF.md` describes the older version; `tests/unit/rules.test.ts` has the current cases.
+- 2026-12-27: added text logging of other workouts, scale explanations and Full on every day. 58 rule/log and 19 browser tests pass. Committed locally, not yet published.
 - NEXT: three test animations as in the brief, plus one warm-up movement (owner wants warm-up illustrations). Each warm-up step has a permanent `id` for its pose file. Owner judges the style before the rest are made.
 
 ## Decided by default (change in the file named)
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
 - If last night is Yellow, the app asks for the night before; two Yellow nights make today Red.
-- Training on a Red day is possible but keeps the Yellow limits (`src/rules/plan.ts`).
+- Owner's rule: Full is always offered, also on Yellow and Red days, and is then the whole session unreduced. Core keeps the Yellow limits. Both are recorded as an override where not suggested.
+- The soreness scale and reps-in-reserve texts (`explanations` in `programme.yaml`) were written for the app; owner to review.
+- Workouts outside the programme are logged as text (`activities`), with an optional push/pull/legs type that feeds the too-close warning.
 - "Harder than planned" on a set stops the advice to add weight, because the rule needs the listed RIR.
 - No add-weight advice in the deload week.
 - With a rest range (60-90 s) the timer runs to 90 s and signals at 60 s.
