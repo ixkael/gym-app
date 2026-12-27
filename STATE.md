@@ -14,6 +14,7 @@
 - 2026-12-27: owner asked for a prototype with real anatomy (BodyParts3D, CC BY 4.0) on the ring dip and lateral raise, not published in the app.
 - 2026-12-27: prototype finished: private page https://claude.ai/artifact/57mfraWrkyAMgq6tcB5Uhp (slug 21568bcb-4209-4631-a731-29ea090a7d6b), code on the LOCAL, unpushed branch `anatomy-prototype`, `explore/anatomy/` (README there: sources, how to rebuild, limits). 80,000 triangles, 2.3 MB of anatomy; about 30 pictures per second in Safari's engine and Chrome on the laptop; all buttons and turning tested. Joints coincide with the pose files. Not in the app. Not checked: the private page itself as served, a real iPhone.
 - Gap that matters: the source has no latissimus and no rectus abdominis. The latissimus is a main muscle on Thursday (pull-ups, pulldown). Z-Anatomy has them, under CC BY-SA 4.0 (adapted meshes must be shared alike).
+- 2026-12-27: owner found the helping muscles too pale and asked for a zoom option. The 3D page now has them in blue (violet and green as buttons) and one Zoom in / Zoom out button on the picture. Tested in Safari's engine and Chrome. The app's own drawings are unchanged (red stripes, no zoom).
 - NEXT: owner compares the 3D page with the drawings on the phone and chooses the style; no more pictures are drawn before that.
 
 ## Decided by default (change in the file named)
@@ -76,6 +77,7 @@ why:    show the real shape and position of the muscles in every exercise
 level:  B        <- A checkpoint | B gated | C autonomous
 run:    normal   <- normal | long
 - style of the pictures ......... a   <- a 3D anatomy | b better drawings | c keep as now
+- helping muscles ............... a   <- a blue | b violet | c green
 - first view .................... a   <- a close-up, working muscles | b whole body
 - missing back and abs .......... a   <- a from Z-Anatomy, share-alike | b leave out, say so
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
