@@ -9,7 +9,7 @@ export interface Drawing { shapes: Shape[]; tendons: { at: P2; name: string }[];
 export interface Marks { main: string[]; helping: string[]; tendons: string[] }
 
 /** Looking along `look`, with `right` and `up` on the screen. */
-interface Camera { right: V; up: V; look: V }
+export interface Camera { right: V; up: V; look: V }
 export function camera(yaw: number, pitch: number): Camera {
   // yaw 0 looks from the person's right-hand side; 90 looks them in the face.
   const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180
@@ -17,9 +17,11 @@ export function camera(yaw: number, pitch: number): Camera {
   const right = unit([Math.cos(y), 0, -Math.sin(y)])
   return { right, up: cross(from, right), look: mul(from, -1) }
 }
-export const CAMERAS: Record<View, Camera> = { side: camera(14, 7), front: camera(90, 7), 'hand-close-up': camera(90, 0) }
-const flat = (c: Camera, p: V): P2 => [dot(p, c.right), -dot(p, c.up)]
-const depthOf = (c: Camera, p: V) => dot(p, c.look)
+export const CAMERAS: Record<View, Camera> = { side: camera(14, 7), front: camera(90, 7), back: camera(-48, 16), 'hand-close-up': camera(90, 0) }
+/** Some movements go towards the viewer, so they are seen from higher up. */
+const cameraOf = (f: PoseFile, view: View) => f.look_down && view === 'front' ? camera(90, f.look_down) : CAMERAS[view]
+export const flat = (c: Camera, p: V): P2 => [dot(p, c.right), -dot(p, c.up)]
+export const depthOf = (c: Camera, p: V) => dot(p, c.look)
 
 /** A body part: a stack of ellipses from start to end. `w` is half the width, `d` half the thickness. */
 interface Ring { at: V; w: V; d: V }
@@ -32,13 +34,13 @@ function hull(points: P2[]): P2[] {
   return [...half(p), ...half(p.reverse())]
 }
 const n = (v: number) => (v * 100).toFixed(2)
-const path = (p: P2[], close = true) => 'M' + p.map(q => `${n(q[0])} ${n(q[1])}`).join('L') + (close ? 'Z' : '')
+export const path = (p: P2[], close = true) => 'M' + p.map(q => `${n(q[0])} ${n(q[1])}`).join('L') + (close ? 'Z' : '')
 
 const TURNS = Array.from({ length: 24 }, (_, i) => i / 24 * 2 * Math.PI)
 /** A point on the skin: `a` in degrees, 0 at the front, 90 at the part's right. */
 const skin = (r: Ring, a: number): V => add(r.at, add(mul(r.d, Math.cos(a)), mul(r.w, Math.sin(a))))
 
-function tube(name: string, stops: V[], w: number[], d: number[], front: V, side?: 'L' | 'R', cap = true): Part {
+export function tube(name: string, stops: V[], w: number[], d: number[], front: V, side?: 'L' | 'R', cap = true): Part {
   const rings = stops.map((at, i): Ring => {
     const axis = unit(sub(stops[Math.min(i + 1, stops.length - 1)], stops[Math.max(i - 1, 0)]))
     const f = across(front, axis)
@@ -56,8 +58,17 @@ function tube(name: string, stops: V[], w: number[], d: number[], front: V, side
 /** Points spread along a straight line. */
 const spread = (a: V, b: V, count: number) => Array.from({ length: count }, (_, i) => lerp(a, b, i / (count - 1)))
 
-function bodyParts(j: Joints, grip: 'fist' | 'flat'): Part[] {
-  const chest = chestFrame(j), hips = unit(sub(j.hipR, j.hipL)), low = unit(sub(j.waist, j.pelvis))
+/** The front of an arm pointing along `d`: the front it has when hanging, carried along as the arm is raised. */
+function armFront(chest: ReturnType<typeof chestFrame>, d: V): V {
+  const high = dot(d, chest.up)
+  if (high > 0.7) return cross(chest.right, d)
+  // Shortest turn from "down" to `d`, applied to "forward".
+  const k = dot(d, chest.forward) / (1 - high)
+  return add(chest.forward, mul(sub(chest.up, d), k))
+}
+
+function bodyParts(j: Joints, grip: 'fist' | 'flat', square = false): Part[] {
+  const chest = chestFrame(j, square), hips = unit(sub(j.hipR, j.hipL)), low = unit(sub(j.waist, j.pelvis))
   const pelvisFront = cross(low, across(hips, low))
   const parts: Part[] = []
   // Trunk: a smooth curve through pelvis, waist and neck.
@@ -80,8 +91,8 @@ function bodyParts(j: Joints, grip: 'fist' | 'flat'): Part[] {
   for (const s of ['L', 'R'] as const) {
     const upper = unit(sub(j[`elbow${s}`], j[`shoulder${s}`])), fore = unit(sub(j[`wrist${s}`], j[`elbow${s}`]))
     const thigh = unit(sub(j[`knee${s}`], j[`hip${s}`])), shin = unit(sub(j[`ankle${s}`], j[`knee${s}`]))
-    parts.push(tube('upper arm', spread(j[`shoulder${s}`], j[`elbow${s}`], 5), [0.062, 0.058, 0.05, 0.043, 0.037], [0.064, 0.06, 0.053, 0.045, 0.038], cross(chest.right, upper), s))
-    parts.push(tube('forearm', spread(j[`elbow${s}`], j[`wrist${s}`], 5), [0.038, 0.043, 0.039, 0.031, 0.025], [0.038, 0.043, 0.037, 0.028, 0.022], cross(chest.right, fore), s))
+    parts.push(tube('upper arm', spread(j[`shoulder${s}`], j[`elbow${s}`], 5), [0.062, 0.058, 0.05, 0.043, 0.037], [0.064, 0.06, 0.053, 0.045, 0.038], armFront(chest, upper), s))
+    parts.push(tube('forearm', spread(j[`elbow${s}`], j[`wrist${s}`], 5), [0.038, 0.043, 0.039, 0.031, 0.025], [0.038, 0.043, 0.037, 0.028, 0.022], armFront(chest, fore), s))
     const palm = sub(j[`hand${s}`], j[`wrist${s}`]), reachOut = unit(palm)
     // The flat of the hand faces the way the forearm bends.
     const flatSide = across(grip === 'flat' ? [0, 1, 0] : chest.right, reachOut)
@@ -134,7 +145,7 @@ const TENDONS: Record<string, (j: Joints, s: 'L' | 'R') => V> = {
 export const TENDON_NAMES = Object.keys(TENDONS)
 
 /** The part of a muscle that faces the viewer, as one path; empty when it is out of sight. */
-function patch(c: Camera, part: Part, along: [number, number], around: [number, number]): string {
+export function patch(c: Camera, part: Part, along: [number, number], around: [number, number]): string {
   // Rounded ends do not count towards "along".
   const r = part.name === 'trunk' ? part.rings : part.rings.slice(2, -2)
   const ringAt = (t: number): Ring => { const x = Math.min(0.9999, Math.max(0, t)) * (r.length - 1), i = Math.floor(x), f = x - i; return { at: lerp(r[i].at, r[i + 1].at, f), w: lerp(r[i].w, r[i + 1].w, f), d: lerp(r[i].d, r[i + 1].d, f) } }
@@ -152,14 +163,40 @@ function patch(c: Camera, part: Part, along: [number, number], around: [number, 
   return out
 }
 
-const outline = (c: Camera, p: Part) => p.rings.slice(1).map((r, i) => path(hull([p.rings[i], r].flatMap(x => TURNS.map(a => flat(c, skin(x, a))))))).join('')
-const middle = (p: Part) => mul(p.rings.reduce<V>((s, r) => add(s, r.at), [0, 0, 0]), 1 / p.rings.length)
+export const outline = (c: Camera, p: Part) => p.rings.slice(1).map((r, i) => path(hull([p.rings[i], r].flatMap(x => TURNS.map(a => flat(c, skin(x, a))))))).join('')
+export const middle = (p: Part) => mul(p.rings.reduce<V>((s, r) => add(s, r.at), [0, 0, 0]), 1 / p.rings.length)
+
+/** A cable, its pulley and what the hand holds. */
+function cableShapes(c: Camera, p: Extract<PoseFile['props'][number], { kind: 'cable' }>, j: Joints): Shape[] {
+  const out: Shape[] = [], sides = p.to === 'both' ? (['L', 'R'] as const) : [p.to]
+  const line = (tone: Tone, width: number, depth: number, points: V[]) => out.push({ tone, line: width, depth, d: path(points.map(q => flat(c, q)), false) })
+  const held = sides.map(s => p.grip === 'cuff' ? j[`wrist${s}`] : j[`hand${s}`]), depths = held.map(h => depthOf(c, h))
+  let end = mul(held.reduce(add), 1 / held.length)
+  if (p.grip === 'rope') {
+    end = add(end, mul(unit(sub(p.from, end)), 0.17))
+    held.forEach((h, i) => line('ring', 0.026, depths[i] + 0.001, [end, h, add(h, mul(unit(sub(h, end)), 0.06))]))
+  } else if (p.grip === 'bar') {
+    const along = mul(unit(sub(held[1], held[0])), 0.07)
+    line('ring', 0.03, (depths[0] + depths[1]) / 2, [sub(held[0], along), add(held[1], along)])
+  } else if (p.grip === 'handle') {
+    line('ring', 0.03, depths[0] + 0.001, [add(end, [0, 0.065, 0]), sub(end, [0, 0.065, 0])])
+  } else {
+    // A cuff just above the wrist.
+    const s = sides[0], back = unit(sub(j[`elbow${s}`], j[`wrist${s}`])), at = (k: number) => add(held[0], mul(back, k))
+    out.push({ tone: 'ring', depth: depths[0] - 0.05, d: outline(c, tube('cuff', [at(0.015), at(0.065)], [0.036, 0.039], [0.034, 0.037], [0.31, 0.62, 0.72], undefined, false)) })
+    end = at(0.04)
+  }
+  line('strap', 0.012, (depthOf(c, p.from) + depthOf(c, end)) / 2, [p.from, end])
+  const wheel: Ring = { at: p.from, w: mul(c.right, 0.045), d: mul(c.up, 0.045) }
+  out.push({ tone: 'plate', depth: depthOf(c, p.from) - 0.06, d: path(TURNS.map(a => flat(c, skin(wheel, a)))) })
+  return out
+}
 
 function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: boolean): Shape[] {
   const out: Shape[] = []
   for (const p of f.props) {
     if (p.kind === 'floor') {
-      const z = 0.42, x: [number, number] = front ? [-0.3, 0.45] : [p.from, p.to], w = front ? 1.05 : z
+      const z = 0.42, x: [number, number] = front ? [-0.3, Math.max(0.45, p.to)] : [p.from, p.to], w = front ? 1.05 : z
       out.push({ tone: 'floor', depth: 1e3, d: path([[x[0], 0, -w], [x[1], 0, -w], [x[1], 0, w], [x[0], 0, w]].map(q => flat(c, q as V))) })
     } else if (p.kind === 'wall') {
       const z = 0.42
@@ -177,6 +214,12 @@ function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: b
         out.push({ tone: 'strap', line: 0.022, depth: depth + 0.02, d: path([top, add(top, [0, p.strap, k * 0.02])].map(q => flat(c, q)), false) })
         out.push({ tone: 'ring', line: 0.03, depth: depth + 0.01, d: path(loop.map(q => flat(c, q))) })
       }
+    } else if (p.kind === 'cable') {
+      out.push(...cableShapes(c, p, j))
+    } else if (p.kind === 'lever') {
+      const h = j[`hand${p.to}`], corner: V = [h[0], p.pivot[1], h[2]], depth = depthOf(c, h)
+      out.push({ tone: 'steel', line: 0.035, depth: depth + 0.02, d: path([p.pivot, corner, h].map(q => flat(c, q)), false) })
+      out.push({ tone: 'ring', line: 0.034, depth: depth + 0.01, d: path([add(h, [0, 0.07, 0]), sub(h, [0, 0.07, 0])].map(q => flat(c, q)), false) })
     } else if (p.kind === 'plate') {
       // A disc 30 cm across, flat against the chest, 3 cm thick.
       const { up, right, forward } = chestFrame(j), at = add(j.neck, add(mul(up, -0.2), mul(forward, 0.13))), r = 0.15
@@ -191,11 +234,13 @@ function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: b
 
 /** Draws one moment. `cam` overrides the camera of the view, for the body map. */
 export function draw(f: PoseFile, t: number, view: View, marks: Marks, cam?: Camera): Omit<Drawing, 'box'> {
-  const { joints: j, turnOut } = figureAt(f, t), c = cam ?? CAMERAS[view]
-  const parts = bodyParts(j, f.props.some(p => p.kind === 'rings' || p.kind === 'plate') ? 'fist' : 'flat')
+  const { joints: j, turnOut } = figureAt(f, t), c = cam ?? cameraOf(f, view)
+  // Hands lie flat where they carry the body on the floor; elsewhere they grip or stay loosely closed.
+  const onFloor = f.poses[0].contacts.includes('handL') && !f.props.some(p => p.kind === 'rings')
+  const parts = bodyParts(j, !f.props.length || onFloor ? 'flat' : 'fist', f.square_chest)
   const trunkDepth = depthOf(c, middle(parts[0]))
   const nearSide = depthOf(c, j.shoulderR) < depthOf(c, j.shoulderL) ? 'R' : 'L'
-  const shapes = propShapes(c, f, j, turnOut, view === 'front')
+  const shapes = propShapes(c, f, j, turnOut, view !== 'side')
   for (const p of parts) {
     const m = middle(p)
     let depth = depthOf(c, m)
@@ -230,7 +275,7 @@ export function draw(f: PoseFile, t: number, view: View, marks: Marks, cam?: Cam
 
 /** One frame that holds the whole movement, so the picture never jumps: [x, y, width, height] in centimetres. */
 export function frame(f: PoseFile, view: View, cam?: Camera): [number, number, number, number] {
-  const c = cam ?? CAMERAS[view], pts: P2[] = [], total = duration(f)
+  const c = cam ?? cameraOf(f, view), pts: P2[] = [], total = duration(f)
   for (let i = 0; i < 24; i++) {
     const { joints: j } = figureAt(f, total * i / 24)
     for (const k of JOINTS) { const [x, y] = flat(c, j[k as Joint]), r = k === 'head' ? 0.15 : k === 'pelvis' ? 0.16 : 0.08; pts.push([x - r, y - r], [x + r, y + r]) }
@@ -238,6 +283,7 @@ export function frame(f: PoseFile, view: View, cam?: Camera): [number, number, n
   }
   for (const p of cam ? [] : f.props) {
     if (p.kind === 'beam') for (const q of [p.from, p.to]) { const [x, y] = flat(c, q); pts.push([x - 0.05, y - 0.05], [x + 0.05, y + 0.05]) }
+    if (p.kind === 'cable' || p.kind === 'lever') { const [x, y] = flat(c, p.kind === 'cable' ? p.from : p.pivot); pts.push([x - 0.06, y - 0.06], [x + 0.06, y + 0.06]) }
     if (p.kind === 'wall') pts.push(flat(c, [p.x - 0.1, 0, 0.42]))
     if (p.kind === 'floor' && view === 'side') pts.push(flat(c, [p.from, 0, 0.42]))
   }

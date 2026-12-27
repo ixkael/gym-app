@@ -453,7 +453,7 @@ exercises:
     tendons: [rotator-cuff-tendons]
     motion:
       loop: true
-      views: [front]
+      views: [back]
       tempo_seconds: {open: 1, hold: 1, close: 2}
       poses:
         - Arms long in front at shoulder height.

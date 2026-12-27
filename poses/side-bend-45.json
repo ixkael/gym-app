@@ -2,6 +2,7 @@
  "views": [
   "front"
  ],
+ "drawn_side": "left",
  "anchor": [
   "ankleL",
   "ankleR"

@@ -34,9 +34,18 @@ export function slerp(a: V, b: V, t: number): V {
   return add(mul(a, Math.cos(angle * t)), mul(side, Math.sin(angle * t)))
 }
 
-/** The chest as three directions: along the spine, forward, and to the person's right. */
-export function chestFrame(j: Joints) {
-  const up = unit(sub(j.neck, j.waist)), right = across(sub(j.shoulderR, j.shoulderL), up)
+/** Turns direction a towards b about the upright axis, changing its slope evenly. */
+export function swing(a: V, b: V, t: number): V {
+  const slope = (v: V) => Math.asin(Math.min(1, Math.max(-1, v[1]))), way = (v: V) => Math.atan2(v[2], v[0])
+  const turn = ((way(b) - way(a) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI
+  const s = slope(a) + (slope(b) - slope(a)) * t, w = way(a) + turn * t
+  return [Math.cos(s) * Math.cos(w), Math.sin(s), Math.cos(s) * Math.sin(w)]
+}
+
+/** The chest as three directions: along the spine, forward, and to the person's right.
+ *  `square` takes the right from the hips, for when a shoulder blade slides forward on a still chest. */
+export function chestFrame(j: Joints, square = false) {
+  const up = unit(sub(j.neck, j.waist)), right = across(square ? sub(j.hipR, j.hipL) : sub(j.shoulderR, j.shoulderL), up)
   return { up, right, forward: cross(up, right) }
 }
 
@@ -51,10 +60,12 @@ export function reach(j: Joints, [root, mid, end]: [Joint, Joint, Joint], target
 }
 
 export interface Moment { from: number; to: number; share: number; wrapped: boolean }
-export const duration = (f: PoseFile) => f.poses.reduce((s, p) => s + p.move + p.hold, 0)
+/** Anything with key poses in time: a whole figure or a hand. */
+export interface Timed { poses: { move: number; hold: number }[] }
+export const duration = (f: Timed) => f.poses.reduce((s, p) => s + p.move + p.hold, 0)
 
 /** Where time `t` falls: which two key poses, and how far between them (eased, so it starts and stops gently). */
-export function momentAt(f: PoseFile, t: number): Moment {
+export function momentAt(f: Timed, t: number): Moment {
   const n = f.poses.length
   let left = ((t % duration(f)) + duration(f)) % duration(f)
   for (let i = 0; i < n; i++) {
@@ -67,7 +78,7 @@ export function momentAt(f: PoseFile, t: number): Moment {
   return { from: 0, to: 0, share: 0, wrapped: false }
 }
 /** The time at which key pose `i` is reached. */
-export function timeOf(f: PoseFile, i: number): number {
+export function timeOf(f: Timed, i: number): number {
   let t = 0
   for (let k = 0; k < i; k++) t += f.poses[k].hold + f.poses[k + 1].move
   return t
@@ -82,7 +93,7 @@ export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: num
   const length = (end: Joint, start: Joint) => len(sub(first[end], first[start]))
   const j = { pelvis: lerp(a.pelvis, b.pelvis, share) } as Joints
   for (const [end, start] of BONES)
-    j[end] = add(j[start], mul(slerp(unit(sub(a[end], a[start])), unit(sub(b[end], b[start])), share), length(end, start)))
+    j[end] = add(j[start], mul((f.level_arms && /elbow|wrist|hand/.test(end) ? swing : slerp)(unit(sub(a[end], a[start])), unit(sub(b[end], b[start])), share), length(end, start)))
 
   // Slide the whole body so that the joints it stands or hangs on stay put.
   const shift = mul(f.anchor.reduce<V>((s, k) => add(s, sub(lerp(a[k], b[k], share), j[k])), [0, 0, 0]), 1 / f.anchor.length)
@@ -102,6 +113,7 @@ export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: num
     }
   }
   for (const k of A.contacts) if (B.contacts.includes(k)) put(k, lerp(a[k], b[k], share))
+  for (const k of f.guided ?? []) put(k, lerp(a[k], b[k], share))
   if (f.held) {
     const c0 = chestFrame(first), c = chestFrame(j)
     for (const k of f.held) {

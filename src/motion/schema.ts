@@ -12,25 +12,55 @@ const prop = z.discriminatedUnion('kind', [
   /** A weight plate held against the chest. */
   z.strictObject({ kind: z.literal('plate') }),
   z.strictObject({ kind: z.literal('beam'), from: point, to: point, width: z.number().positive(), soft: z.boolean().optional() }),
+  /** A cable from a pulley to one hand (handle), one wrist (cuff) or both hands (rope, bar). */
+  z.strictObject({ kind: z.literal('cable'), from: point, to: z.enum(['L', 'R', 'both']), grip: z.enum(['handle', 'cuff', 'rope', 'bar']) }),
+  /** The arm of a machine: turns about an upright axis at `pivot` and hangs down to a handle. */
+  z.strictObject({ kind: z.literal('lever'), pivot: point, to: z.enum(['L', 'R']) }),
 ])
 export const poseSchema = z.strictObject({
-  views: z.array(z.enum(['side', 'front', 'hand-close-up'])).min(1),
+  views: z.array(z.enum(['side', 'front', 'back', 'hand-close-up'])).min(1),
   /** Shows the rings from above in a corner. */
   inset: z.literal('rings-from-above').optional(),
   /** Joints that carry the body; the figure is placed by them. */
   anchor: z.array(joint).min(1),
   /** Hands that move with the chest, as when hugging a plate. */
   held: z.array(joint).optional(),
+  /** Hands that travel in a straight line from one key pose to the next. */
+  guided: z.array(joint).optional(),
   /** Marks a muscle on one side only, where only that side works. */
   one_side: z.record(z.string(), z.enum(['L', 'R'])).optional(),
+  /** The side the app calls this one; the picture is mirrored for the other. Leave out when both sides are shown. */
+  drawn_side: z.enum(['left', 'right']).optional(),
+  /** Arms swing round level, about an upright axis, as on a pec deck. */
+  level_arms: z.boolean().optional(),
+  /** How far from above the front view is seen, in degrees (7 when left out). */
+  look_down: z.number().min(0).max(60).optional(),
+  /** The chest stays square to the hips while a shoulder blade slides forward. */
+  square_chest: z.boolean().optional(),
   props: z.array(prop),
   poses: z.array(z.strictObject({
     /** Seconds to arrive from the pose before, then seconds to stay. */
     move: z.number().min(0).max(20), hold: z.number().min(0).max(20),
     contacts: z.array(joint),
     turn_out: z.number().min(0).max(120).default(0),
+    /** Which text of `motion.poses` belongs here, counted from 0, when it is not the one in the same place. */
+    says: z.number().int().min(0).max(4).optional(),
     joints: z.strictObject(Object.fromEntries(JOINTS.map(k => [k, point])) as Record<Joint, typeof point>),
   })).min(2).max(5),
 })
 export type PoseFile = Omit<z.infer<typeof poseSchema>, 'poses'> & { poses: (Omit<z.infer<typeof poseSchema>['poses'][number], 'joints'> & { joints: Joints })[] }
 export type View = PoseFile['views'][number]
+
+/** A close-up of one hand. Each finger is a chain of four points from knuckle to tip. */
+export const FINGERS = ['thumb', 'index', 'middle', 'ring', 'little'] as const
+export type Finger = (typeof FINGERS)[number]
+const chain = z.tuple([point, point, point, point])
+export const handSchema = z.strictObject({
+  views: z.tuple([z.literal('hand-close-up')]),
+  hand: z.literal('right'),
+  poses: z.array(z.strictObject({
+    move: z.number().min(0).max(20), hold: z.number().min(0).max(20), says: z.number().int().min(0).max(4).optional(),
+    fingers: z.strictObject(Object.fromEntries(FINGERS.map(k => [k, chain])) as Record<Finger, typeof chain>),
+  })).min(2).max(5),
+})
+export type HandFile = z.infer<typeof handSchema>

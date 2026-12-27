@@ -97,7 +97,7 @@ function save(name: string, file: { poses: { joints: Joints; [key: string]: unkn
   const at = (p: V, a: number, u: number, x = 0): V => add(p, add(mul(along, a), add(mul(under, u), [x, 0, 0])))
   const n3 = (v: V) => v.map(n => Math.round(n * 1000) / 1000) as V
   save('side-bend-45', {
-    views: ['front'], anchor: ['ankleL', 'ankleR'], held: ['handL', 'handR'], one_side: { obliques: 'R', glutes: 'R' },
+    views: ['front'], drawn_side: 'left', anchor: ['ankleL', 'ankleR'], held: ['handL', 'handR'], one_side: { obliques: 'R', glutes: 'R' },
     props: [
       { kind: 'floor', from: -0.45, to: 0.45 }, { kind: 'plate' },
       { kind: 'beam', from: n3(at(foot, -0.12, 0.17, -0.12)), to: n3(at(hip, -0.02, 0.17, -0.12)), width: 0.05 },
@@ -180,6 +180,252 @@ function save(name: string, file: { poses: { joints: Joints; [key: string]: unkn
       { move: 1.8, hold: 0.6, contacts, joints: rock(20, 92) },
     ],
   })
+}
+
+// ---------- Ring support, turning the rings out ----------
+{
+  const support = (neck: V) => {
+    const legs = dir(171)
+    const j = body([0, 0, 0], { lumbar: dir(6), thorax: dir(1), head: dir(4), shrug: -9, thigh: () => legs, shin: () => dir(170), foot: () => dir(146) })
+    move(j, sub(neck, j.neck))
+    for (const s of S) arm(j, s, [0, 0, side(s) * 0.235], [0, -1, 0], [-0.1, -1, side(s) * 0.02])
+    return j
+  }
+  const contacts = ['handL', 'handR'], j = support([-0.005, 0.664, 0])
+  save('ring-support-hold.2', {
+    views: ['front', 'side'], inset: 'rings-from-above', anchor: contacts, props: [{ kind: 'rings', strap: 1.0 }],
+    poses: [
+      { move: 1.5, hold: 0.8, contacts, turn_out: 0, joints: j },
+      { move: 1.5, hold: 3, contacts, turn_out: 45, joints: j },
+    ],
+  })
+}
+
+// ---------- L-sit on the rings ----------
+{
+  const HAND = 0.235
+  /** The neck height keeps the arms nearly straight; the lean keeps the centre of mass over the rings. */
+  const sit = (thigh: number, lean: number) => {
+    const at = (x: number) => {
+      const j = body([0, 0, 0], { lumbar: dir(lean - 4), thorax: dir(lean + 2), head: dir(lean * 0.4 + 4), shrug: -9, thigh: () => dir(thigh), shin: () => dir(thigh), foot: () => dir(thigh - 12) })
+      const shoulder = sub(j.shoulderR, j.neck), z = shoulder[2] - HAND, y = 0.09 + Math.sqrt(0.5485 ** 2 - x ** 2 - z ** 2)
+      return move(j, sub([x - shoulder[0], y - shoulder[1], 0], j.neck))
+    }
+    const place = (x: number) => { const j = at(x); for (const s of S) arm(j, s, [0, 0, side(s) * HAND], [0, -1, 0], [-0.1, -1, side(s) * 0.02]); return j }
+    let lo = -0.3, hi = 0.3
+    for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (centreOfMass(place(mid))[0] > 0) hi = mid; else lo = mid }
+    return place((lo + hi) / 2)
+  }
+  const contacts = ['handL', 'handR']
+  save('l-sit-hold', {
+    views: ['side'], anchor: contacts, props: [{ kind: 'rings', strap: 1.0 }],
+    poses: [
+      { move: 2, hold: 0.8, contacts, joints: sit(178, 3) },
+      { move: 1.6, hold: 3, contacts, joints: sit(90, 14) },
+    ],
+  })
+}
+
+// ---------- Standing at a cable machine ----------
+const FLOOR_ANKLE = 0.085
+/** Stands with the ankles at the given x positions, `left` and `right`, the knees slightly soft. */
+function stand(o: { hip: V; lean: number; feet: Record<'L' | 'R', [x: number, z: number]>; head?: number; toe?: number }): Joints {
+  const j = body(o.hip, { lumbar: dir(o.lean), thorax: dir(o.lean), head: dir(o.head ?? o.lean + 3), shrug: -12, thigh: () => [0, -1, 0], shin: () => [0, -1, 0], foot: () => [1, -0.4, 0] })
+  for (const s of S) {
+    const ankle: V = [o.feet[s][0], FLOOR_ANKLE, side(s) * o.feet[s][1]], hip = j[`hip${s}`]
+    if (Math.hypot(...sub(ankle, hip)) > L.thigh + L.shin) throw new Error(`leg ${s} is too short`)
+    j[`knee${s}`] = add(hip, [0.3, -0.4, 0])
+    reach(j, [`hip${s}`, `knee${s}`, `ankle${s}`], ankle, L.thigh, L.shin)
+    j[`toe${s}`] = add(ankle, mul(unit([0.94, -0.33, side(s) * (o.toe ?? 0.12)]), L.foot))
+  }
+  return j
+}
+/** Puts an arm along two directions, given for the right side; the left is its mirror image. */
+function armAlong(j: Joints, s: 'L' | 'R', upper: V, fore: V, palm: V = fore) {
+  const m = (v: V): V => unit([v[0], v[1], side(s) * v[2]])
+  j[`elbow${s}`] = add(j[`shoulder${s}`], mul(m(upper), L.upperArm)); j[`wrist${s}`] = add(j[`elbow${s}`], mul(m(fore), L.forearm)); j[`hand${s}`] = add(j[`wrist${s}`], mul(m(palm), L.palm))
+}
+const FEET = ['ankleL', 'ankleR', 'toeL', 'toeR'], ANKLES = ['ankleL', 'ankleR']
+/** A direction at shoulder level: 0 straight ahead, 90 out to the right; `down` in degrees below level. */
+const level = (deg: number, down = 0): V => [Math.cos(deg * rad) * Math.cos(down * rad), -Math.sin(down * rad), Math.sin(deg * rad) * Math.cos(down * rad)]
+const column = (x: number, z: number, height: number) => ({ kind: 'beam', from: [x, 0.02, z], to: [x, height, z], width: 0.06 })
+
+// ---------- One-arm cable punch, right arm, cable behind ----------
+{
+  const base = () => {
+    const j = stand({ hip: [0, 0.9, 0], lean: 4, feet: { L: [0.24, 0.1], R: [-0.24, 0.1] } })
+    armAlong(j, 'L', [0.12, -1, 0.12], [0.55, -0.85, 0.02])
+    return j
+  }
+  const start = base(), sh = start.shoulderR
+  arm(start, 'R', add(sh, [0.19, -0.1, 0.06]), [1, 0.1, 0], [-0.7, -0.7, 0.25])
+  const straight = base(); armAlong(straight, 'R', [1, -0.05, 0.02], [1, 0.02, -0.03])
+  // The shoulder blade slides about 7 cm forward; the arm stays straight.
+  const far = base(), o = sub(far.shoulderR, far.neck), a = 24 * rad
+  far.shoulderR = add(far.neck, [o[0] * Math.cos(a) + o[2] * Math.sin(a), o[1], o[2] * Math.cos(a) - o[0] * Math.sin(a)])
+  armAlong(far, 'R', [1, -0.05, 0.02], [1, 0.02, -0.03])
+  save('cable-punch', {
+    views: ['side'], drawn_side: 'right', square_chest: true, guided: ['handR'], anchor: ANKLES,
+    props: [{ kind: 'floor', from: -1.05, to: 0.75 }, column(-0.95, 0.28, 1.75), { kind: 'cable', from: [-0.9, 1.27, 0.28], to: 'R', grip: 'handle' }],
+    poses: [
+      { move: 2, hold: 0.4, contacts: FEET, joints: start },
+      { move: 0.9, hold: 0.1, contacts: FEET, joints: straight },
+      { move: 0.6, hold: 1, contacts: FEET, joints: far },
+    ],
+  })
+}
+
+// ---------- Lateral raise with cuffs: two low pulleys, the cables cross in front ----------
+{
+  const pose = (upper: V, fore: V) => {
+    const j = stand({ hip: [0, 0.925, 0], lean: 1, feet: { L: [0, 0.13], R: [0, 0.13] } })
+    for (const s of S) armAlong(j, s, upper, fore)
+    return j
+  }
+  save('cuff-lateral-raise', {
+    views: ['front'], look_down: 18, anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.4, to: 0.6 }, column(0.24, -0.95, 1.7), column(0.24, 0.95, 1.7),
+      { kind: 'cable', from: [0.24, 0.2, -0.9], to: 'R', grip: 'cuff' }, { kind: 'cable', from: [0.24, 0.2, 0.9], to: 'L', grip: 'cuff' }],
+    // Up 1 s, top 1 s, down 2 s: the tempo in exercises.yaml.
+    poses: [
+      { move: 2, hold: 0, contacts: FEET, joints: pose([0.06, -1, 0.14], [0.14, -1, 0.1]) },
+      { move: 1, hold: 1, contacts: FEET, joints: pose(level(68, 3), level(60, 3)) },
+    ],
+  })
+}
+
+// ---------- Rear-delt flye with cuffs: pulleys in front at shoulder height, cables crossed ----------
+{
+  const pose = (upper: V, fore: V) => {
+    const j = stand({ hip: [0, 0.925, 0], lean: 2, feet: { L: [0, 0.13], R: [0, 0.13] } })
+    for (const s of S) armAlong(j, s, upper, fore)
+    return j
+  }
+  save('rear-delt-cable-flye', {
+    views: ['back'], level_arms: true, anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.4, to: 0.9 }, column(0.75, -0.95, 1.7), column(0.75, 0.95, 1.7),
+      { kind: 'cable', from: [0.75, 1.42, -0.9], to: 'R', grip: 'cuff' }, { kind: 'cable', from: [0.75, 1.42, 0.9], to: 'L', grip: 'cuff' }],
+    poses: [
+      { move: 2, hold: 0, contacts: FEET, joints: pose(level(2, 3), level(-6, 3)) },
+      { move: 1, hold: 1, contacts: FEET, joints: pose(level(92, 3), level(84, 3)) },
+    ],
+  })
+}
+
+// ---------- Pushdown: the same movement with a bar and with a rope ----------
+for (const [name, grip, half] of [['cable-pushdown', 'bar', 0.17], ['rope-pushdown', 'rope', 0.13]] as const) {
+  const pose = (elbow: number, spread: number) => {
+    const j = stand({ hip: [-0.06, 0.915, 0], lean: 9, feet: { L: [-0.02, 0.12], R: [-0.02, 0.12] }, head: 6 })
+    for (const s of S) {
+      // The upper arm hangs still; only the forearm turns at the elbow.
+      const upper = dir(178), sh = j[`shoulder${s}`], e = add(sh, mul(upper, L.upperArm)), z = side(s) * spread
+      const dz = z - e[2], flat = Math.sqrt((L.forearm + L.palm) ** 2 - dz ** 2), d = dir(elbow)
+      const fore = unit([d[0] * flat, d[1] * flat, dz])
+      j[`elbow${s}`] = e; j[`wrist${s}`] = add(e, mul(fore, L.forearm)); j[`hand${s}`] = add(j[`wrist${s}`], mul(fore, L.palm))
+    }
+    return j
+  }
+  save(name, {
+    views: ['side'], anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.5, to: 0.75 }, column(0.62, 0, 2.05), { kind: 'beam', from: [0.62, 2.05, 0], to: [0.4, 2.05, 0], width: 0.06 },
+      { kind: 'cable', from: [0.4, 1.98, 0], to: 'both', grip }],
+    // Down 1 s, bottom 1 s, up 2 s: the tempo in exercises.yaml.
+    poses: [
+      { move: 2, hold: 0, contacts: FEET, joints: pose(75, grip === 'rope' ? 0.05 : half) },
+      { move: 1, hold: 1, contacts: FEET, joints: pose(170, half) },
+    ],
+  })
+}
+
+// ---------- Pec deck, seated, with handles ----------
+{
+  const HIP: V = [0, 0.56, 0]
+  const pose = (upper: V, fore: V) => {
+    const j = body(HIP, { lumbar: dir(-3), thorax: dir(-3), head: dir(3), shrug: -12, thigh: s => [1, -0.03, side(s) * 0.2], shin: s => [0.04, -1, side(s) * 0.05], foot: s => [1, -0.36, side(s) * 0.15] })
+    for (const s of S) armAlong(j, s, upper, fore)
+    return j
+  }
+  const open = pose(level(92, 9), level(78, 5)), closed = pose(level(2, 9), level(-12, 5))
+  const pivot = (s: 'L' | 'R') => [open[`shoulder${s}`][0], 1.52, open[`shoulder${s}`][2]].map(v => Math.round(v * 1000) / 1000)
+  save('pec-deck', {
+    views: ['front'], look_down: 16, level_arms: true, anchor: ['pelvis'],
+    props: [
+      { kind: 'floor', from: -0.4, to: 0.6 },
+      { kind: 'beam', from: [-0.24, 0.02, 0], to: [-0.24, 1.52, 0], width: 0.09 },
+      { kind: 'beam', from: [-0.2, 1.52, -0.24], to: [-0.2, 1.52, 0.24], width: 0.07 },
+      { kind: 'beam', from: [-0.17, 0.62, 0], to: [-0.17, 1.12, 0], width: 0.3, soft: true },
+      { kind: 'beam', from: [0.1, 0.03, 0], to: [0.1, 0.42, 0], width: 0.08 },
+      { kind: 'beam', from: [0.08, 0.42, -0.13], to: [0.08, 0.42, 0.13], width: 0.09, soft: true },
+      { kind: 'lever', pivot: pivot('L'), to: 'L' }, { kind: 'lever', pivot: pivot('R'), to: 'R' },
+    ],
+    // Open 2 s, close 1 s, squeeze 1 s: the tempo in exercises.yaml.
+    poses: [
+      { move: 2, hold: 0, contacts: ['pelvis', ...FEET], joints: open },
+      { move: 1, hold: 1, contacts: ['pelvis', ...FEET], joints: closed },
+    ],
+  })
+}
+
+// ---------- Dead bug: on the back, head to the left of the picture ----------
+{
+  const pose = (reaching: 'L' | 'R' | null) => {
+    const legOut = reaching === 'R' ? 'L' : reaching === 'L' ? 'R' : null
+    const j = body([0, 0.115, 0], { lumbar: [-1, -0.02, 0], thorax: [-1, 0.02, 0], head: [-1, 0.1, 0], shrug: -10,
+      thigh: s => s === legOut ? [1, 0.03, side(s) * 0.03] : [0, 1, 0], shin: s => s === legOut ? [1, 0.02, 0] : [1, 0, 0], foot: s => s === legOut ? [0.55, 0.85, 0] : [0.45, 0.9, 0] })
+    for (const s of S) { const d: V = s === reaching ? [-1, 0.06, 0.06] : [0, 1, 0]; armAlong(j, s, d, d) }
+    return j
+  }
+  const contacts = ['pelvis', 'waist', 'neck']
+  save('dead-bug', {
+    views: ['side'], anchor: ['pelvis'], props: [{ kind: 'floor', from: -1.25, to: 1.15 }],
+    // Reach 3 s, hold 1 s, return 2 s: the tempo in exercises.yaml. Both sides are shown in turn.
+    poses: [
+      { move: 2, hold: 0.4, contacts, joints: pose(null) },
+      { move: 3, hold: 1, contacts, joints: pose('R') },
+      { move: 2, hold: 0.4, contacts, joints: pose(null) },
+      { move: 3, hold: 1, contacts, says: 1, joints: pose('L') },
+    ],
+  })
+}
+
+// ---------- Close-up of the right hand: opening the fingers against a band ----------
+{
+  type Name = 'thumb' | 'index' | 'middle' | 'ring' | 'little'
+  // Knuckle position and the three bone lengths; x towards the fingers, y out of the back of the hand, z to the little finger.
+  const F: Record<Name, { at: V; bones: [number, number, number] }> = {
+    thumb: { at: [0.026, -0.008, -0.028], bones: [0.046, 0.034, 0.028] }, index: { at: [0.09, 0, -0.03], bones: [0.044, 0.026, 0.021] },
+    middle: { at: [0.094, 0.002, -0.009], bones: [0.049, 0.03, 0.022] }, ring: { at: [0.089, 0, 0.012], bones: [0.045, 0.028, 0.022] }, little: { at: [0.08, -0.003, 0.031], bones: [0.036, 0.021, 0.02] },
+  }
+  /** `out`: degrees towards the little finger; `bend`: at the knuckle; `curl`: at the middle joint (two thirds of it at the last). */
+  const finger = (k: Name, [out, bend, curl]: number[]) => {
+    const p: V[] = [F[k].at], angles = [bend, bend + curl, bend + curl * 5 / 3]
+    F[k].bones.forEach((b, i) => { const a = angles[i] * rad; p.push(add(p[i], mul([Math.cos(a) * Math.cos(out * rad), -Math.sin(a), Math.cos(a) * Math.sin(out * rad)], b))) })
+    return p
+  }
+  /** Finds the joint angles that bring the fingertip to `tip`. */
+  const reachTip = (k: Name, tip: V, from: number[]) => {
+    let best = from, err = Math.hypot(...sub(finger(k, best)[3], tip))
+    for (let step = 16; step > 0.02; step *= 0.6) for (let again = 0; again < 30; again++) {
+      let better = false
+      for (let i = 0; i < 3; i++) for (const d of [-step, step]) {
+        const t = [...best]; t[i] += d
+        if (t[2] < 4 || t[2] > 100 || t[1] < -5 || t[1] > 85) continue
+        const e = Math.hypot(...sub(finger(k, t)[3], tip)); if (e < err) { best = t; err = e; better = true }
+      }
+      if (!better) break
+    }
+    if (err > 0.002) throw new Error(`${k} misses the other fingertips by ${(err * 1000).toFixed(1)} mm`)
+    return finger(k, best)
+  }
+  const T: V = [0.128, -0.055, -0.008]
+  const closed = {
+    thumb: reachTip('thumb', add(T, [-0.012, 0, -0.006]), [10, 40, 10]), index: reachTip('index', add(T, [0.004, 0.002, -0.013]), [5, 40, 50]),
+    middle: reachTip('middle', add(T, [0.011, 0.002, -0.001]), [0, 40, 50]), ring: reachTip('ring', add(T, [0.005, 0.001, 0.011]), [-5, 40, 50]), little: reachTip('little', add(T, [-0.007, 0.001, 0.013]), [-10, 40, 40]),
+  }
+  const open = { thumb: finger('thumb', [-52, 14, 6]), index: finger('index', [-17, 4, 10]), middle: finger('middle', [-2, 2, 10]), ring: finger('ring', [12, 4, 10]), little: finger('little', [30, 6, 10]) }
+  const tidy = (h: Record<Name, V[]>) => Object.fromEntries(Object.entries(h).map(([k, p]) => [k, p.map(v => v.map(n => Math.round(n * 1e5) / 1e5))]))
+  // Open 0.5 s, hold 0.5 s, close 3 s: the tempo in exercises.yaml.
+  writeFileSync('poses/finger-extensor-band.json', JSON.stringify({ views: ['hand-close-up'], hand: 'right', poses: [{ move: 3, hold: 0.3, fingers: tidy(closed) }, { move: 0.5, hold: 0.5, fingers: tidy(open) }] }, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, '[$1, $2, $3]') + '\n')
 }
 
 // ---------- Standing still, for the body map only ----------

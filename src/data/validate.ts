@@ -2,7 +2,7 @@
 // that lists every problem found.
 import { parse } from 'yaml'
 import type { z } from 'zod'
-import { poseSchema } from '../motion/schema.ts'
+import { handSchema, poseSchema } from '../motion/schema.ts'
 import { exercisesFile, programmeFile, type GymData } from './schema.ts'
 
 export class DataError extends Error {
@@ -126,20 +126,27 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
   for (const x of e.data.exercises)
     if (x.stages && !pr.settings_defaults.skill_stages[x.id]) problems.push(`${PR} > skill_stages: no default stage for "${x.id}"`)
 
-  const poses: GymData['poses'] = {}
+  const poses: GymData['poses'] = {}, hands: GymData['hands'] = {}
   for (const [file, source] of Object.entries(poseTexts)) {
     const at = `poses/${file}`, name = file.replace(/\.json$/, ''), [id, stage] = name.split('.')
     const motion = stage ? exercises[id]?.stages?.[stage]?.motion : exercises[id]?.motion
     if (!motion && !steps.has(name)) { problems.push(`${at}: no exercise, stage or warm-up step has this name`); continue }
     let raw: unknown
     try { raw = JSON.parse(source) } catch (e) { problems.push(`${at}: ${(e as Error).message}`); continue }
+    const viewsMatch = (views: string[]) => { if (motion && motion.views.join() !== views.join()) problems.push(`${at}: views are "${views.join(', ')}" but ${EX} says "${motion.views.join(', ')}"`) }
+    if (raw && typeof raw === 'object' && 'hand' in raw) {
+      const hand = handSchema.safeParse(raw)
+      if (!hand.success) { problems.push(...issues(at, raw, hand.error)); continue }
+      viewsMatch(hand.data.views); hands[name] = hand.data
+      continue
+    }
     const parsed = poseSchema.safeParse(raw)
     if (!parsed.success) { problems.push(...issues(at, raw, parsed.error)); continue }
-    if (motion && motion.views.join() !== parsed.data.views.join()) problems.push(`${at}: views are "${parsed.data.views.join(', ')}" but ${EX} says "${motion.views.join(', ')}"`)
+    viewsMatch(parsed.data.views)
     for (const m of Object.keys(parsed.data.one_side ?? {})) if (!e.data.vocabulary.muscles.includes(m)) problems.push(`${at}: muscle "${m}" is not in the vocabulary`)
     poses[name] = parsed.data
   }
 
   if (problems.length) throw new DataError(problems)
-  return { data: { exercises, programme: pr, poses }, warnings }
+  return { data: { exercises, programme: pr, poses, hands }, warnings }
 }

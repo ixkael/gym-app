@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { beginTraining, btn, checkIn, fits, setup } from './help'
 const shape = (p: Page) => p.locator('.stage .figure').innerHTML()
-const names = ['Handstand practice', '45° side bend', 'Ring dip', 'Warm-up']
+const names = ['Handstand practice', '45° side bend', 'Ring dip', 'Warm-up', 'Rings-turned-out support', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug']
 
-test('all four can be opened, paused, slowed and stepped through', async ({ page }) => {
+test('all of them can be opened, paused, slowed and stepped through', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await setup(page); await btn(page, 'Look at the movements').click()
   for (const n of names) {
@@ -22,6 +22,15 @@ test('ring dip: second view, rings from above, muscles named', async ({ page }) 
   await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).click()
   await expect(page.getByText('Rings from above')).toBeVisible(); await expect(page.getByText('Main: chest')).toBeVisible(); await expect(page.getByText(/Tendons loaded:/)).toBeVisible()
   await btn(page, 'See from the front').click(); await expect(page.getByRole('img', { name: 'Ring dip, from the front' })).toBeVisible()
+})
+test('one-sided movements are mirrored for the other side', async ({ page }) => {
+  await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /45° side bend/ }).click()
+  await btn(page, 'Pause').click()
+  await expect(page.getByRole('img', { name: /left side$/ })).toBeVisible(); await expect(page.locator('.stage .figure > g')).not.toHaveAttribute('transform', /scale/)
+  await btn(page, 'Show the right side').click()
+  await expect(page.getByRole('img', { name: /right side$/ })).toBeVisible(); await expect(page.locator('.stage .figure > g')).toHaveAttribute('transform', /scale\(-1 1\)/)
+  await btn(page, 'Close').last().click(); await page.getByRole('button', { name: /cable punch/ }).click()
+  await expect(page.locator('.stage .figure > g')).toHaveAttribute('transform', /scale\(-1 1\)/)
 })
 test('in a session: warm-up picture, exercise picture, and the set screen still fits', async ({ page }) => {
   await setup(page); await checkIn(page); await btn(page, /^Core/).click()

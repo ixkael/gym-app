@@ -1,7 +1,7 @@
 // Shape and range checks for exercises.yaml and programme.yaml.
 // Used at build time only: a mistake stops the build with a readable message.
 import { z } from 'zod'
-import type { PoseFile } from '../motion/schema.ts'
+import type { HandFile, PoseFile } from '../motion/schema.ts'
 
 const range = (lo: number, hi: number) =>
   z.tuple([z.number().min(lo).max(hi), z.number().min(lo).max(hi)])
@@ -11,7 +11,7 @@ const id = z.string().regex(/^[a-z0-9-]+$/, 'IDs use lower-case letters, digits 
 
 const motion = z.strictObject({
   loop: z.boolean(),
-  views: z.array(z.enum(['side', 'front', 'hand-close-up'])).min(1),
+  views: z.array(z.enum(['side', 'front', 'back', 'hand-close-up'])).min(1),
   inset: text.optional(),
   tempo_seconds: z.record(z.string(), z.number().min(0).max(20)).optional(),
   reuse_poses_from: id.optional(),
@@ -136,5 +136,5 @@ export type Programme = z.infer<typeof programmeFile>
 export type Session = Programme['sessions'][string]
 export type Status = z.infer<typeof status>
 export type BlockName = 'A' | 'B' | 'C'
-/** `poses` holds the moving pictures by file name, e.g. "ring-dip" or "handstand-practice.2". */
-export interface GymData { exercises: Record<string, Exercise>; programme: Programme; poses: Record<string, PoseFile> }
+/** `poses` holds the moving pictures by file name, e.g. "ring-dip" or "handstand-practice.2"; `hands` the close-ups of a hand. */
+export interface GymData { exercises: Record<string, Exercise>; programme: Programme; poses: Record<string, PoseFile>; hands: Record<string, HandFile> }
