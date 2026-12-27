@@ -1,97 +1,219 @@
-# Programme data: Wednesday (Ring Push) only, plus the rules that affect it.
-# Source: Hybrid Gym and Activities Programme v2 (PDF). Page numbers are given.
-# "ASSUMPTION" marks anything the PDF does not settle. Each one is listed under
-# "Open questions" in BUILD_BRIEF.md.
+# The whole week, from Hybrid_Gym_Programme_v2.pdf and its data export
+# (both 27 December 2026). Page numbers refer to the PDF.
+# "ASSUMPTION" marks anything the programme does not settle.
 #
 # Units: rest and holds in seconds, practice in minutes.
 # tier: core = above the dark line on the card, bonus = below it.
+# A pair is done a, then b, then rest, so the first half has rest: 0.
 
 schema_version: 1
-programme_version: "2.0"
+programme_version: "2.1"          # 2.0 was the earlier Wednesday-only version
 
 # ---------- Defaults for the person's own settings ----------
 # The app copies these on first launch. After that, Settings in the app wins.
 settings_defaults:
-  block: A                    # p7: "Start with Block A"
-  block_start_date: null      # ask on first launch
-  sleeping_hr_baseline: null  # ask on first launch; average of the last 14 normal nights
-  skill_stages:
-    handstand-practice: 1     # ASSUMPTION: not filled in on p10
-    ring-support-hold: 2      # ASSUMPTION: the Wednesday card describes stage 2
+  block: A
+  block_start_date: null
+  sleeping_hr_baseline: null      # average of the last 14 normal nights
+  skill_stages:                   # p7
+    handstand-practice: 2
+    ring-support-hold: 2
+    muscle-up-transition: 2       # p7: try stage 2 first; if it is not clean, use 1
+
+# ---------- Which session belongs to which day (p1) ----------
+# silks: what to do instead in a week with silks on Sunday. null = no gym.
+week:
+  monday: {session: machine-legs, silks: machine-legs}
+  tuesday: {session: null, silks: null, note: Rest day. Juggling or easy slackline is fine.}
+  wednesday: {session: ring-push, silks: ring-push}
+  thursday: {session: bar-pull, silks: bar-pull-silks}
+  friday: {session: floor-legs, silks: floor-legs}
+  saturday: {session: iron-push, silks: iron-push}
+  sunday: {session: ring-pull, silks: null, note: Silks today. An easy walk or mobility this morning.}
 
 sessions:
+
+  machine-legs:
+    name: Machine Legs
+    day: monday
+    kind: heavy
+    pattern: legs
+    summary: Fixed track, no grip, done in 40 minutes.
+    minutes: {core: 26, full: 34}
+    limits: No gripping, no wrist loading and no oblique work. You need all three for Cyr tonight.
+    warmup: leg-day-short
+    items:
+      - {slot: "1", exercise: leg-press-45, role: main, tier: core, sets: 3, reps: [8, 10], rest: 150, rir: [1, 2]}
+      - {slot: "2a", exercise: seated-leg-curl, role: pair, pair: "2", tier: core, sets: 4, reps: [10, 12], rest: 0, rir: [1, 1]}
+      - {slot: "2b", exercise: leg-extension, role: pair, pair: "2", tier: core, sets: 4, reps: [12, 15], rest: 75, rir: [1, 1]}
+      - {slot: "3a", exercise: seated-calf-raise, role: pair, pair: "3", tier: bonus, sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
+      - {slot: "3b", exercise: tibialis-raise, role: pair, pair: "3", tier: bonus, sets: 3, reps: [15, 20], rest: 60, rir: [1, 1]}
 
   ring-push:
     name: Ring Push
     day: wednesday
-    time: AM
     kind: armor
+    pattern: push
     summary: Handstands first, then rings, then cables.
-    minutes: {core: 41, full: 53}   # as printed on the card, p2
-    working_sets_full: 11           # as printed; pairs count once, skills are not counted
+    minutes: {core: 42, full: 55}
     limits: >-
       No dip belt and no heavy dumbbell pressing. Wrists sore from Cyr? Do the
       handstands on parallettes. Still sore? Use the wrist-light session.
     warmup: push-day
     items:
-      - {slot: "1", exercise: handstand-practice, role: skill, tier: core,
-         practice_minutes: 10, rest: null, rir: null}
+      - {slot: "1", exercise: handstand-practice, role: skill, tier: core, practice_minutes: 10, rest: null, rir: null}
+      - {slot: "2", exercise: ring-support-hold, role: skill, tier: core, sets: 3, hold: [20, 30], rest: 90, rir: null}
+      # From p7, missing from the card.
+      - {slot: "2+", exercise: l-sit-hold, role: skill, tier: core, sets: 1, hold: [15, 15], rest: null, rir: null}
+      - {slot: "3", exercise: ring-dip, role: main, tier: core, sets: 3, reps: [6, 10], rest: 150, rir: [1, 2]}
+      - {slot: "4", exercise: side-bend-45, role: obliques, tier: core, sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
+      - {slot: "5a", exercise: cable-punch, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], per_side: true, rest: 0, rir: [1, 1]}
+      - {slot: "5b", exercise: cuff-lateral-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "6", exercise: finger-extensor-band, role: armor, tier: bonus, sets: 2, reps: [20, 20], rest: 45, rir: [1, 1]}
 
-      - {slot: "2", exercise: ring-support-hold, role: skill, tier: core,
-         sets: 3, hold: [20, 30], rest: 90, rir: null}
+  bar-pull:
+    name: Bar Pull
+    day: thursday
+    kind: heavy
+    pattern: pull
+    summary: Muscle-up practice while fresh, then heavy pull-ups and strapped rows.
+    minutes: {core: 42, full: 62}
+    limits: Keep 48 h away from silks and bouldering. Rings for the transitions only.
+    warmup: pull-day
+    items:
+      - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 120, rir: null}
+      - {slot: "2", exercise: weighted-pull-up, role: main, tier: core, sets: 3, reps: [5, 8], rest: 180, rir: [1, 2], easy_sets: "3 fast, high pull-ups without weight."}
+      - {slot: "3", exercise: chest-supported-row, role: builder, tier: core, sets: 3, reps: [8, 10], rest: 120, rir: [1, 2]}
+      - {slot: "4", exercise: cross-body-hammer-curl, role: builder, tier: core, sets: 3, reps: [10, 12], per_side: true, rest: 60, rir: [0, 1]}
+      - {slot: "5", exercise: one-arm-cable-pulldown, role: builder, tier: bonus, sets: 3, reps: [10, 12], per_side: true, rest: 60, rir: [1, 1]}
+      - {slot: "6", exercise: rear-delt-cable-flye, role: isolation, tier: bonus, sets: 3, reps: [15, 20], rest: 60, rir: [0, 1]}
+      - {slot: "7", exercise: wrist-curl-pair, role: armor, tier: bonus, sets: 2, reps: [15, 15], rest: 45, rir: [2, 2]}
 
-      # From p7, missing from the p2 card.
-      - {slot: "2+", exercise: l-sit-hold, role: skill, tier: core,
-         sets: 1, hold: [15, 15], rest: null, rir: null}
+  bar-pull-silks:
+    name: Bar Pull, silks week
+    day: thursday
+    kind: heavy
+    pattern: pull
+    summary: For weeks when silks or bouldering replaces Sunday's Ring Pull.
+    minutes: {core: 48, full: 65}
+    limits: Keep 48 h away from silks and bouldering. Rings for the transitions only.
+    warmup: pull-day
+    items:
+      - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 120, rir: null}
+      - {slot: "2", exercise: weighted-pull-up, role: main, tier: core, sets: 4, reps: [5, 8], rest: 180, rir: [1, 2], easy_sets: "3 fast, high pull-ups without weight."}
+      - {slot: "3", exercise: chest-supported-row, role: builder, tier: core, sets: 4, reps: [8, 10], rest: 120, rir: [1, 2]}
+      - {slot: "4", exercise: cross-body-hammer-curl, role: builder, tier: core, sets: 3, reps: [10, 12], per_side: true, rest: 60, rir: [0, 1]}
+      - {slot: "5", exercise: one-arm-cable-pulldown, role: builder, tier: bonus, sets: 3, reps: [10, 12], per_side: true, rest: 60, rir: [1, 1]}
+      - {slot: "6", exercise: face-pull, role: builder, tier: bonus, sets: 4, reps: [12, 15], rest: 90, rir: [1, 1]}
 
-      - {slot: "3", exercise: ring-push-up, role: main, tier: core,
-         sets: 3, reps: [8, 12], rest: 120, rir: [1, 2]}
+  floor-legs:
+    name: Floor Legs
+    day: friday
+    kind: armor
+    pattern: legs
+    summary: Handstands, then one leg at a time, then hips and rotation.
+    minutes: {core: 43, full: 67}
+    limits: No bare-handed heavy gripping (you pulled yesterday) and no hard slacklining straight after.
+    warmup: leg-day
+    items:
+      - {slot: "1", exercise: handstand-practice, role: skill, tier: core, practice_minutes: 7, rest: null, rir: null,
+         cue: "On parallettes, before anything else.", skip_if: yoga-last-night}
+      - {slot: "2", exercise: split-squat, role: main, tier: core, sets: 3, reps: [8, 12], per_side: true, rest: 90, rir: [1, 2]}
+      - {slot: "3", exercise: back-extension-45, role: builder, tier: core, sets: 3, reps: [10, 15], rest: 105, rir: [1, 2]}
+      - {slot: "4", exercise: cable-chop, role: obliques, tier: core, sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
+      - {slot: "5a", exercise: standing-calf-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
+      - {slot: "5b", exercise: tibialis-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [15, 20], rest: 45, rir: [1, 1], cue: Slow lower.}
+      - {slot: "6", exercise: hip-thrust, role: builder, tier: bonus, sets: 3, reps: [10, 12], rest: 105, rir: [1, 2]}
+      - {slot: "7a", exercise: adductor-machine, role: pair, pair: "7", tier: bonus, sets: 3, reps: [12, 15], rest: 0, rir: [1, 1]}
+      - {slot: "7b", exercise: cable-knee-drive, role: pair, pair: "7", tier: bonus, sets: 3, reps: [12, 15], per_side: true, rest: 45, rir: [1, 1]}
 
-      - {slot: "4", exercise: side-bend-45, role: obliques, tier: core,
-         sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
+  iron-push:
+    name: Iron Push
+    day: saturday
+    kind: heavy
+    pattern: push
+    summary: Heavy dips, then press overhead and on the incline.
+    minutes: {core: 40, full: 51}
+    limits: No rings and no handstands. No barbell overhead press.
+    warmup: push-day
+    items:
+      - {slot: "1", exercise: weighted-dip, role: main, tier: core, sets: 3, reps: [6, 8], rest: 180, rir: [1, 2]}
+      - {slot: "2", exercise: seated-shoulder-press, role: builder, tier: core, sets: 3, reps: [8, 10], rest: 120, rir: [1, 2]}
+      - {slot: "3", exercise: incline-press, role: builder, tier: core, sets: 3, reps: [8, 10], rest: 120, rir: [1, 2]}
+      - {slot: "4a", exercise: overhead-triceps-extension, role: pair, pair: "4", tier: core, sets: 3, reps: [10, 15], rest: 0, rir: [0, 1]}
+      - {slot: "4b", exercise: cuff-lateral-raise, role: pair, pair: "4", tier: core, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "5", exercise: cable-crunch, role: core, tier: bonus, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "6", exercise: cable-external-rotation, role: armor, tier: bonus, sets: 2, reps: [12, 15], per_side: true, rest: 45, rir: [2, 2]}
 
-      - {slot: "5a", exercise: cable-pushdown, role: pair, pair: "5", tier: bonus,
-         sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
-
-      - {slot: "5b", exercise: cuff-lateral-raise, role: pair, pair: "5", tier: bonus,
-         sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
-
-      - {slot: "6", exercise: finger-extensor-band, role: armor, tier: bonus,
-         sets: 2, reps: [20, 20], rest: 45, rir: [1, 1]}
+  ring-pull:
+    name: Ring Pull
+    day: sunday
+    kind: armor
+    pattern: pull
+    summary: Crisp transitions, then posture.
+    minutes: {core: 34, full: 44}
+    limits: Skip in silks weeks. Keep 48 h away from bouldering. No oblique work, because Cyr is tomorrow.
+    warmup: pull-day
+    items:
+      - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 150, rir: null}
+      - {slot: "2", exercise: ring-row, role: main, tier: core, sets: 3, reps: [10, 12], rest: 120, rir: [1, 2]}
+      - {slot: "3", exercise: face-pull, role: builder, tier: core, sets: 3, reps: [12, 15], rest: 90, rir: [1, 1]}
+      - {slot: "4", exercise: incline-zottman-curl, role: isolation, tier: bonus, sets: 3, reps: [10, 12], rest: 60, rir: [1, 1]}
+      - {slot: "5", exercise: cable-y-raise, role: armor, tier: bonus, sets: 2, reps: [12, 15], rest: 60, rir: [1, 2]}
 
   wrist-light:
     name: Wrist-light session
-    day: null                       # only ever a replacement, p4
+    day: null                       # a replacement, p4; can also be chosen freely
     kind: armor
-    summary: Replaces Ring Push when your wrists are sore, yoga is the same day, or the day is Yellow.
-    minutes: {core: null, full: 40}
-    warmup: push-day                # ASSUMPTION: see the note under warmups
+    pattern: push
+    summary: Gentle on the wrists. Replaces Ring Push or Iron Push when needed.
+    minutes: {core: 40, full: 40}
+    warmup: push-day                # ASSUMPTION: loads_wrists steps are "skip if sore"
     items:                          # rest 60-90 s and 2-3 RIR throughout, p4
       - {slot: "1", exercise: pec-deck, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
       - {slot: "2", exercise: cuff-lateral-raise, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
       - {slot: "3", exercise: rope-pushdown, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
       - {slot: "4", exercise: rear-delt-cable-flye, tier: core, sets: 2, reps: [15, 20], rest: [60, 90], rir: [2, 3]}
       - {slot: "5", exercise: dead-bug, tier: core, sets: 2, reps: [8, 8], per_side: true, rest: [60, 90], rir: [2, 3]}
-      # p4: "Wednesdays that are not Yellow: add the 45° side bend"
       - {slot: "6", exercise: side-bend-45, tier: core, sets: 3, reps: [10, 15], per_side: true,
          rest: [60, 90], rir: [2, 3], only_when: {day: wednesday, status_not: yellow}}
 
+# ---------- Warm-ups (p9) ----------
+# id: permanent, and the name of the step's future pose file (poses/<id>.json).
+# ramp_up: easy sets before the first main exercise (or the first exercise if none).
 warmups:
-  push-day:                         # p9
+  push-day:
     minutes: 8
+    ramp_up: {sets: 2}
     steps:
-      - {text: Easy bike, seconds: 180}
-      - {text: "Slow full circles: neck, shoulders, hips and ankles"}
-      - {text: "On hands and knees, rock gently over flat palms", seconds: 60, loads_wrists: true}
-      - {text: "Same position, fingers facing your knees", seconds: 60, loads_wrists: true}
-      - {text: "Banded external rotation, elbow raised to shoulder height, 1 × 15"}
-      - {text: "Kneel with elbows on a bench and sink the chest", seconds: 30}
-    # p9 also says "2 lighter sets of exercise 1". On Wednesday exercise 1 is
-    # handstand practice, which has no lighter set.
-    # ASSUMPTION: prompt 2 easy sets before the first loaded exercise instead.
-    ramp_up: {sets: 2, before: {ring-push: ring-push-up, wrist-light: pec-deck}}
-    # ASSUMPTION: in the wrist-light session, steps with loads_wrists are shown
-    # as "skip if sore".
+      - &bike {id: warmup-bike, text: Easy bike, seconds: 180}
+      - &circles {id: warmup-circles, text: "Slow full circles: neck, shoulders, hips and ankles"}
+      - &palms {id: warmup-palm-rock, text: "On hands and knees, rock gently over flat palms", seconds: 60, loads_wrists: true}
+      - &reversed {id: warmup-palm-rock-reversed, text: "Same position, fingers facing your knees", seconds: 60, loads_wrists: true}
+      - {id: warmup-band-rotation, text: "Banded external rotation, elbow raised to shoulder height, 1 × 15"}
+      - {id: warmup-chest-sink, text: "Kneel with elbows on a bench and sink the chest", seconds: 30}
+  pull-day:
+    minutes: 8
+    ramp_up: {sets: 2}
+    steps:
+      - *bike
+      - *circles
+      - {id: warmup-wrist-curl, text: "Slow wrist curls with a light dumbbell, 1 × 15"}
+      - {id: warmup-wrist-tilt, text: "Tilt the wrist side to side with the same weight, 10 each way"}
+  leg-day:
+    minutes: 8
+    ramp_up: {sets: 2}
+    steps:
+      - *bike
+      - *circles
+      - &hips {id: warmup-hip-rotation, text: "Sit with both knees bent at 90° and rotate them from side to side, 8 each way"}
+      # Friday starts with handstands, and p9 gives these for handstands.
+      - *palms
+      - *reversed
+  leg-day-short:                    # Monday, 5 minutes
+    minutes: 5
+    ramp_up: {sets: 2}
+    steps: [*bike, *circles, *hips]
 
 # ---------- Rules ----------
 rules:
@@ -99,11 +221,13 @@ rules:
   daily_status:                     # p6
     # Last night's average sleeping heart rate minus the baseline, in bpm.
     # ASSUMPTION: round the difference to the nearest whole bpm first.
+    # With no baseline yet (first two weeks) only soreness counts.
     green: {max_above_baseline: 3}
     yellow: {min_above_baseline: 4, max_above_baseline: 6}
     red: {min_above_baseline: 7, or_absolute_above: 70}
-    soreness_yellow_at: 5           # 5/10 or more in the muscles about to be trained
+    soreness_yellow_at: 5
     two_yellow_nights_make_next_day_red: true   # soreness alone does not count
+    raise_limits_by: 2              # after week 6, if Yellow or Red comes up often while feeling fine
     effects:
       green: {gym: as-planned}
       yellow:
@@ -113,42 +237,75 @@ rules:
         replace_session: {ring-push: wrist-light}
       red: {gym: none}
 
-  offer_wrist_light_when: [wrists-still-sore, yoga-same-day]    # p2, p4
+  wrist_light:                      # p4
+    session: wrist-light
+    replaces: [ring-push, iron-push]
+    when: [wrists-still-sore, yoga-same-day]
 
-  blocks:                           # p7; only the effects on Wednesday
+  blocks:                           # p7
     length_weeks: 7
-    A: {add_sets: {side-bend-45: 1}}
+    not_in_sessions: [wrist-light]  # ASSUMPTION
+    # focus: gets the week's extra sets. In a pair, both halves get them.
+    A:
+      name: Rings and wheel
+      focus:
+        - {exercise: side-bend-45}
+        - {exercise: chest-supported-row}
+        - {exercise: cable-chop}
     B:
-      add_sets: {cable-pushdown: 1, cuff-lateral-raise: 1}      # "lateral raise pairs"
+      name: Lever and shoulders
       start_requires: >-
         Muscle-up stage 2 or higher, and 4 weeks without elbow or
         front-of-shoulder pain. If not, do Block C first.
-    C: {set_sets: {ring-support-hold: 1}}
-    # ASSUMPTION: block changes apply to ring-push only, not to wrist-light.
-    applies_to_sessions: [ring-push]
+      focus:
+        - {exercise: cuff-lateral-raise}
+        - {exercise: rear-delt-cable-flye}
+        - {exercise: face-pull, sessions: [bar-pull-silks]}
+        - {exercise: cross-body-hammer-curl}
+      changes:
+        - {exercise: muscle-up-transition, sessions: [ring-pull, bar-pull-silks],
+           set: {exercise: tuck-front-lever, sets: 5, hold: [8, 10]}}
+        # p7: "Thursdays only, 2 easy reps". ASSUMPTION: 2 sets of 1.
+        - {exercise: muscle-up-transition, sessions: [bar-pull], set: {sets: 2, reps: [1, 1]}}
+    C:
+      name: Legs and balance
+      focus:
+        - {exercise: seated-leg-curl}
+        - {exercise: back-extension-45}
+        - {exercise: standing-calf-raise}
+      changes:
+        - {exercise: split-squat, sessions: [floor-legs], set: {exercise: pistol-squat-box, sets: 3, reps: [5, 5]}}
+        - {exercise: ring-support-hold, sessions: [ring-push], set: {sets: 1}}
+        - {exercise: handstand-practice, sessions: [floor-legs], skip: true}
 
-  weeks:                            # p6
-    "1": {rir_override: [3, 3]}
-    "7": {sets_multiplier: 0.5, round: up, rir_override: [3, 4]}
+  weeks:                            # p6, p7
+    "1": {rir_override: [3, 3], note: "Find your weights: start light and go up each set until you finish mid-range with 3 good reps left."}
+    "2": {focus_extra_sets: 1}
+    "3": {focus_extra_sets: 1}
+    # The second extra set needs most nights Green and nothing hurting; the app asks.
+    "4": {focus_extra_sets: 2, second_set_is_conditional: true}
+    "5": {focus_extra_sets: 2, second_set_is_conditional: true}
+    "6": {focus_extra_sets: 2, second_set_is_conditional: true}
+    "7": {sets_multiplier: 0.5, round: up, rir_override: [3, 4], note: "Easy week: half the sets, 3 to 4 reps in reserve."}
     # ASSUMPTION: half of 3 sets rounds up to 2. Handstand time is unchanged.
 
-  # Apply in this order. When two RIR overrides meet, keep the easier one
-  # (the higher minimum, then the higher maximum).
+  # Apply in this order. When two RIR overrides meet, keep the easier one.
   order: [choose-session, block, week, daily-status, core-or-full]
 
-  max_session_minutes: 70           # p1, p7: drop a bonus exercise outside the block's focus
+  max_session_minutes: 70           # drop a bonus exercise outside the block's focus
+
+  # p1: no pattern (push, pull or legs) repeats within 72 hours. Only a warning.
+  spacing: {same_pattern_days: 3}
 
   progression:                      # p6
     when: Every set reaches the top of the rep range at the listed RIR.
     then: Add the smallest step available.
-    applies_to_load: [plate, stack]
-    # ASSUMPTION: the PDF gives no next step for the ring push-up, so the app
-    # reports "top of range reached" without suggesting a change.
+    applies_to_load: [plate, stack, belt, dumbbell]
 
   skill_stages:                     # p7
     move_up: Meet the standard in two sessions in a row, with no elbow, wrist or shoulder pain the next day.
     move_back: Miss the stage's standard for two weeks.
-    decided_by: person              # the app suggests, never changes a stage itself
+    decided_by: person
 
   pain:                             # p6
     signs: Sharp pain, pain at one exact spot, or stiffness that is worse the next morning.

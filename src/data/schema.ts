@@ -33,7 +33,7 @@ export const exerciseSchema = z.strictObject({
   tendons: z.array(text),
   stages: z.record(z.string(), stage).optional(),
   motion: motion.optional(),
-  substitute: z.strictObject({ name: text, prescription: text }).nullable(),
+  substitute: z.strictObject({ name: text, prescription: text.nullable() }).nullable(),
   video: text.optional(),
 })
 export const exercisesFile = z.strictObject({
@@ -52,22 +52,28 @@ export const itemSchema = z.strictObject({
   per_side: z.boolean().optional(),
   rest: z.union([z.number().min(0).max(600), range(0, 600)]).nullable(),
   rir: range(0, 5).nullable(),
+  cue: text.optional(), easy_sets: text.optional(), skip_if: z.literal('yoga-last-night').optional(),
   only_when: z.strictObject({ day: day.optional(), status_not: status.optional() }).optional(),
 })
 const sessionSchema = z.strictObject({
-  name: text, day: day.nullable(), time: text.optional(), kind: text, summary: text,
-  minutes: z.strictObject({ core: z.number().nullable(), full: z.number() }),
-  working_sets_full: z.number().optional(), limits: text.optional(), warmup: text,
+  name: text, day: day.nullable(), kind: text, pattern: z.enum(['push', 'pull', 'legs']), summary: text,
+  minutes: z.strictObject({ core: z.number(), full: z.number() }),
+  limits: text.optional(), warmup: text,
   items: z.array(itemSchema).min(1),
 })
 const block = z.strictObject({
-  add_sets: z.record(id, z.number().int().min(1).max(5)).optional(),
-  set_sets: z.record(id, sets).optional(),
+  name: text,
+  focus: z.array(z.strictObject({ exercise: id, sessions: z.array(id).optional() })),
+  changes: z.array(z.strictObject({
+    exercise: id, sessions: z.array(id).min(1), skip: z.literal(true).optional(),
+    set: z.strictObject({ exercise: id.optional(), sets: sets.optional(), reps: range(1, 100).optional(), hold: range(1, 600).optional() }).optional(),
+  }).refine(c => !c.skip !== !c.set, 'give either set or skip')).default([]),
   start_requires: text.optional(),
 })
 const week = z.strictObject({
   rir_override: range(0, 5).optional(), sets_multiplier: z.number().gt(0).max(1).optional(),
-  round: z.literal('up').optional(),
+  round: z.literal('up').optional(), note: text.optional(),
+  focus_extra_sets: z.number().int().min(0).max(4).optional(), second_set_is_conditional: z.boolean().optional(),
 })
 export const programmeFile = z.strictObject({
   schema_version: z.literal(1), programme_version: text,
@@ -76,13 +82,14 @@ export const programmeFile = z.strictObject({
     sleeping_hr_baseline: z.number().min(30).max(100).nullable(),
     skill_stages: z.record(id, z.number().int().min(1).max(3)),
   }),
+  week: z.record(day, z.strictObject({ session: id.nullable(), silks: id.nullable(), note: text.optional() })),
   sessions: z.record(id, sessionSchema),
   warmups: z.record(id, z.strictObject({
     minutes: z.number().min(1).max(30),
     steps: z.array(z.strictObject({
-      text, seconds: z.number().min(5).max(900).optional(), loads_wrists: z.boolean().optional(),
+      id, text, seconds: z.number().min(5).max(900).optional(), loads_wrists: z.boolean().optional(),
     })),
-    ramp_up: z.strictObject({ sets: z.number().int().min(1).max(5), before: z.record(id, id) }).optional(),
+    ramp_up: z.strictObject({ sets: z.number().int().min(1).max(5) }).optional(),
   })),
   rules: z.strictObject({
     daily_status: z.strictObject({
@@ -90,6 +97,7 @@ export const programmeFile = z.strictObject({
       yellow: z.strictObject({ min_above_baseline: z.number(), max_above_baseline: z.number() }),
       red: z.strictObject({ min_above_baseline: z.number(), or_absolute_above: z.number() }),
       soreness_yellow_at: z.number().min(0).max(10),
+      raise_limits_by: z.number().min(0).max(5),
       two_yellow_nights_make_next_day_red: z.boolean(),
       effects: z.strictObject({
         green: z.strictObject({ gym: z.literal('as-planned') }),
@@ -100,15 +108,16 @@ export const programmeFile = z.strictObject({
         red: z.strictObject({ gym: z.literal('none') }),
       }),
     }),
-    offer_wrist_light_when: z.array(z.enum(['wrists-still-sore', 'yoga-same-day'])),
+    wrist_light: z.strictObject({ session: id, replaces: z.array(id), when: z.array(z.enum(['wrists-still-sore', 'yoga-same-day'])) }),
     blocks: z.strictObject({
       length_weeks: z.number().int().min(1).max(20), A: block, B: block, C: block,
-      applies_to_sessions: z.array(id),
+      not_in_sessions: z.array(id),
     }),
     weeks: z.record(z.string().regex(/^\d+$/), week),
     order: z.tuple([z.literal('choose-session'), z.literal('block'), z.literal('week'),
       z.literal('daily-status'), z.literal('core-or-full')]),
     max_session_minutes: z.number(),
+    spacing: z.strictObject({ same_pattern_days: z.number().int().min(0).max(7) }),
     progression: z.strictObject({ when: text, then: text, applies_to_load: z.array(text) }),
     skill_stages: z.strictObject({ move_up: text, move_back: text, decided_by: z.literal('person') }),
     pain: z.strictObject({ signs: text, action: text, escalate: text }),

@@ -15,7 +15,7 @@ const restOf = (i: PlannedItem): Range | null => i.rest && i.rest[1] > 0 ? i.res
 
 export function buildSteps(plan: Plan, warmup: Programme['warmups'][string]): Step[] {
   const steps: Step[] = []
-  const rampTarget = warmup.ramp_up?.before[plan.sessionId]
+  const main = plan.items.findIndex(i => i.role === 'main'), rampAt = Math.max(0, main)
   const add = (n: number, set: number) => {
     const it = plan.items[n]
     const base = { kind: 'set' as const, item: n, set, of: it.sets }
@@ -24,7 +24,7 @@ export function buildSteps(plan: Plan, warmup: Programme['warmups'][string]): St
   }
   for (let n = 0; n < plan.items.length; n++) {
     const it = plan.items[n]
-    if (warmup.ramp_up && it.exerciseId === rampTarget)
+    if (warmup.ramp_up && n === rampAt)
       for (let s = 1; s <= warmup.ramp_up.sets; s++)
         steps.push({ kind: 'easy', item: n, set: s, of: warmup.ramp_up.sets, side: null, rest: null })
     const mate = plan.items[n + 1]

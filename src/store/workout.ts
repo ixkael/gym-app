@@ -1,5 +1,6 @@
 // How a workout moves forward. Pure functions: each returns the next state.
-import type { Draft, LoggedSet, Workout } from './types.ts'
+import { weekOfBlock } from '../rules/plan.ts'
+import type { Draft, LoggedSet, Settings, Workout } from './types.ts'
 
 export const LEAD_IN = 5000 // ms to get into position before a hold counts
 
@@ -57,4 +58,12 @@ export function skipExercise(w: Workout): Workout {
   const steps = w.steps.filter((s, n) => n < w.step || s.item !== item)
   if (steps.length) steps[steps.length - 1] = { ...steps[steps.length - 1], rest: null }
   return { ...w, steps, phase: w.step >= steps.length ? { name: 'summary' } : { name: 'ready' } }
+}
+/** Week of the block. While the block is paused it stays where it was. */
+export const blockWeek = (s: Settings, today: string) =>
+  s.blockStart === null ? null : weekOfBlock(s.blockStart, s.pausedOn && s.pausedOn < today ? s.pausedOn : today)
+/** Usual sleeping heart rate from the last 14 readings, once there are at least 7. */
+export function averageReading(workouts: Workout[]): { bpm: number; nights: number } | null {
+  const r = workouts.map(w => w.check.lastNight).filter((n): n is number => typeof n === 'number').slice(-14)
+  return r.length < 7 ? null : { bpm: Math.round(r.reduce((a, b) => a + b, 0) / r.length), nights: r.length }
 }

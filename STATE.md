@@ -4,10 +4,11 @@
 - 2026-12-27: step 1 built (data checks, rules, screens, timers, log, backup, offline). Animations are placeholders. Not published; real-phone checks still to do.
 
 - 2026-12-27: published at https://ixkael.github.io/gym-app/ (branch `gh-pages` holds the built files, `main` the source). Real-phone checks still to do.
-- 2026-12-27: OPEN: a newer programme export differs from `programme.yaml` for Wednesday (ring dip replaces ring push-up, cable punch replaces pushdown, handstand stage 2, block sets by week). Owner to say which is current. The app still follows the YAML.
+- 2026-12-27: owner confirmed the current PDF and its data export as the source. The whole week is now in the YAML (version 2.1), with free choice of workout, silks weeks, block pause and a too-close warning. 55 rule/log and 16 browser tests pass. Committed locally, NOT yet published. The rule table in `BUILD_BRIEF.md` describes the older version; `tests/unit/rules.test.ts` has the current cases.
+- NEXT: three test animations as in the brief, plus one warm-up movement (owner wants warm-up illustrations). Each warm-up step has a permanent `id` for its pose file. Owner judges the style before the rest are made.
 
 ## Decided by default (change in the file named)
-- Owner agreed: handstand stage 1, ring support stage 2, lateral raise both arms, L-sit in Core, ring push-up report only, GitHub Pages.
+- Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
 - If last night is Yellow, the app asks for the night before; two Yellow nights make today Red.
 - Training on a Red day is possible but keeps the Yellow limits (`src/rules/plan.ts`).
 - "Harder than planned" on a set stops the advice to add weight, because the rule needs the listed RIR.
@@ -16,3 +17,10 @@
 - Holds have a 5 s lead-in. A stage move back needs two misses at least 7 days apart.
 - `standard_sets: 3` was added to the ring support stages in `exercises.yaml`.
 - Offline support is a small script of our own, so an update can never replace the app mid-session.
+- Silks weeks are assumed unless the owner answers No (the programme says most weeks have silks).
+- Friday's warm-up includes the palm-loading steps, because the programme lists them for handstands.
+- Block B's "2 easy reps" of transitions on Thursday is 2 sets of 1.
+- Block changes do not apply to the wrist-light session.
+- When extra sets push a session past 70 minutes, the last bonus exercise outside the focus is dropped and the warm-up screen says so (Floor Legs in Block A).
+- To settle: the Ring Push card says "no dip belt" but also "add weight" to ring dips. The app logs added weight and leaves the method to the owner.
+- Coaching text for the 32 added exercises (setup, cues, mistakes, tendons, movement) was written for the app and needs the owner's review.

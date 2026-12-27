@@ -1,6 +1,6 @@
 # Gym session companion
 
-A phone web app for Wednesday's Ring Push session. See `BUILD_BRIEF.md` for the full brief and `STATE.md` for progress.
+A phone web app for the whole training week, with a free choice of workout. See `BUILD_BRIEF.md` for the full brief and `STATE.md` for progress.
 
 | To do this | Run |
 |---|---|

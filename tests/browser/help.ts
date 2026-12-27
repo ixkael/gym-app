@@ -2,8 +2,10 @@ import { expect, type Page } from '@playwright/test'
 export const btn = (p: Page, name: string | RegExp) => p.getByRole('button', { name, exact: typeof name === 'string' })
 /** `quick` lets play() move the page's clock past the double-tap guard instead of waiting for it. */
 const quick = new WeakSet<Page>()
-export async function setup(p: Page, url = './', fast = false) {
-  if (fast) { await p.clock.install(); quick.add(p) }
+/** Wednesday 13 January 2027, 8:00. */
+export const WEDNESDAY = '2027-01-13T08:00:00'
+export async function setup(p: Page, url = './', fast = false, date = WEDNESDAY) {
+  await p.clock.install({ time: new Date(date) }); if (fast) quick.add(p)
   await p.goto(url)
   await btn(p, 'Add usual sleeping heart rate').click()
   await btn(p, 'Save and continue').click()

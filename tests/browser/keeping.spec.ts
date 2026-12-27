@@ -14,7 +14,7 @@ test('closing mid-session resumes at the same set, even while logging', async ({
   await expect(page.getByRole('textbox', { name: 'Seconds' })).toHaveValue('1')
 })
 test('rest time is right after the phone was locked', async ({ page }) => {
-  await page.clock.install(); await setup(page); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page)
+  await setup(page); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page)
   await play(page, 2); const clock = page.getByRole('timer')
   await expect(clock).toHaveText(/1:(30|2\d)/)
   await page.reload(); await page.clock.fastForward(50_000)

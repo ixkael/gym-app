@@ -1,5 +1,5 @@
-# Exercise library: everything needed for Wednesday (Ring Push) and its
-# wrist-light replacement.
+# Exercise library for the whole week. Exercises no longer in the programme
+# stay here, because old log entries use their IDs.
 #
 # WHERE THE TEXT COMES FROM
 #   programme_cue            copied from the PDF programme.
@@ -487,4 +487,994 @@ exercises:
         - On the back, arms vertical, hips and knees at 90°.
         - Opposite arm and leg extended just above the floor, lower back flat.
         - Return, then change sides.
+    substitute: null
+
+  # ---------- Wednesday, current programme ----------
+
+  - id: ring-dip
+    name: Ring dip
+    measure: reps
+    load: belt
+    gear: [rings]
+    programme_cue: As deep as you control without shoulder pain. Turn the rings out at the top. Add weight when all sets reach 10.
+    setup:
+      - Rings at a height you can step up to.
+      - Start from a locked, steady support.
+    cues:
+      - Keep the rings close to your sides all the way down.
+      - Lean slightly forward and let the elbows travel back.
+      - Lock the elbows, then turn the rings out.
+    mistakes:
+      - see: Rings drift apart at the bottom
+        fix: Go less deep and squeeze the rings in.
+      - see: Shoulders roll forward
+        fix: Stop higher and keep the chest open.
+    muscles:
+      primary: [chest]
+      secondary: [triceps, front-delts]
+    tendons: [triceps-tendon, rotator-cuff-tendons, biceps-tendon]
+    motion:
+      loop: true
+      views: [side, front]
+      poses:
+        - Locked support, rings turned out.
+        - Elbows bent, slight forward lean, rings close to the body.
+        - Press back to locked support and turn the rings out.
+    substitute: null
+
+  - id: cable-punch
+    name: One-arm cable punch
+    measure: reps-per-side
+    load: stack
+    gear: [cable]
+    programme_cue: Arm long. Push the shoulder blade forward, pause 1 s.
+    how_to: Cable behind you at chest height, handle at the shoulder. Punch forward, then reach further by sliding the shoulder blade around the ribs.
+    setup:
+      - Cable behind you at chest height, handle at the shoulder.
+      - Stand in a split stance so you do not get pulled back.
+    cues:
+      - Punch forward until the arm is straight.
+      - Then reach a few centimetres further from the shoulder blade.
+    mistakes:
+      - see: Torso twists to reach further
+        fix: Keep the chest square and use less weight.
+      - see: Shoulder shrugs up
+        fix: Reach forward, not up.
+    muscles:
+      primary: [serratus]
+      secondary: []
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Handle at the shoulder, elbow bent.
+        - Arm straight in front at chest height.
+        - Shoulder blade slides further forward. Pause.
+        - Return slowly.
+    substitute:
+      name: Push-up with an extra push at the top
+      prescription: null
+
+  # ---------- Monday: Machine Legs ----------
+
+  - id: leg-press-45
+    name: 45° leg press
+    measure: reps
+    load: plate
+    gear: [machine]
+    programme_cue: Lower back stays flat on the pad. Stop the descent before your hips curl up.
+    how_to: Feet mid-plate, shoulder width.
+    setup:
+      - Feet mid-plate, shoulder width.
+      - Set the safety stops before loading.
+    cues:
+      - Lower under control until just before the hips lift.
+      - Push through the whole foot.
+      - Keep the knees in line with the toes.
+    mistakes:
+      - see: Hips curl off the pad
+        fix: Stop the descent earlier.
+      - see: Knees fall inwards
+        fix: Push them out over the toes, or use less weight.
+    muscles:
+      primary: [quads]
+      secondary: [glutes]
+    tendons: [patellar]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Legs nearly straight, back flat on the pad.
+        - Knees bent deep, hips still on the pad.
+        - Press back up without locking hard.
+    substitute:
+      name: One leg at a time with less weight, or split squat
+      prescription: null
+
+  - id: seated-leg-curl
+    name: Seated leg curl
+    measure: reps
+    load: stack
+    gear: [machine]
+    programme_cue: Full stretch, 1 s squeeze.
+    setup:
+      - Knee joint in line with the machine pivot.
+      - Thigh pad snug.
+    cues:
+      - Curl the heels right under you.
+      - Return slowly to a full stretch.
+    mistakes:
+      - see: Hips lift off the seat
+        fix: Tighten the thigh pad and use less weight.
+    muscles:
+      primary: [hamstrings]
+      secondary: []
+    tendons: [hamstring-tendons]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Legs straight out in front.
+        - Heels curled under the seat. Squeeze.
+        - Return slowly.
+    substitute: null
+
+  - id: leg-extension
+    name: Leg extension
+    measure: reps
+    load: stack
+    gear: [machine]
+    programme_cue: 3 s lower. This is your patellar tendon work.
+    setup:
+      - Knee joint in line with the machine pivot.
+      - Shin pad just above the ankle.
+    cues:
+      - Straighten the knees fully.
+      - Count three seconds on the way down.
+    mistakes:
+      - see: The weight is kicked up
+        fix: Start each rep from a stop.
+    muscles:
+      primary: [quads]
+      secondary: []
+    tendons: [patellar]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Knees bent, shins hanging.
+        - Knees straight.
+        - Lower over three seconds.
+    substitute: null
+
+  - id: seated-calf-raise
+    name: Seated calf raise
+    measure: reps
+    load: plate
+    gear: [machine]
+    programme_cue: 2 s pause in the stretch (soleus).
+    setup:
+      - Balls of the feet on the edge, pad just above the knees.
+    cues:
+      - Drop the heels as low as they go and pause.
+      - Rise as high as you can.
+    mistakes:
+      - see: Bouncing out of the bottom
+        fix: Count two seconds in the stretch.
+    muscles:
+      primary: [calves]
+      secondary: []
+    tendons: [achilles]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Heels low. Pause.
+        - Heels high.
+        - Lower slowly.
+    substitute: null
+
+  - id: tibialis-raise
+    name: Tibialis raise
+    measure: reps
+    load: bodyweight
+    gear: [wall]
+    programme_cue: Heels down, toes to shins, slow lower.
+    how_to: Back against a wall, feet 30 cm forward. Lift the toes as high as possible.
+    setup:
+      - Back against a wall, feet 30 cm forward.
+    cues:
+      - Pull the toes up towards the shins.
+      - Lower slowly.
+    mistakes:
+      - see: Hips leave the wall
+        fix: Stay flat on the wall. Move the feet closer to make it easier.
+    muscles:
+      primary: [tibialis]
+      secondary: []
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Leaning on the wall, feet flat.
+        - Toes lifted high, heels down.
+        - Lower slowly.
+    substitute:
+      name: Seated, with a plate on the toes
+      prescription: null
+
+  # ---------- Thursday: Bar Pull ----------
+
+  - id: muscle-up-transition
+    name: Ring muscle-up transitions
+    measure: reps
+    load: none
+    gear: [rings, band]
+    programme_cue: Current stage from page 7. Never grind a rep.
+    setup:
+      - Set the rings to suit your stage.
+      - "False grip: the ring crosses the heel of the hand."
+    cues:
+      - Pull the rings to the lower chest and keep them close.
+      - Roll the chest over the rings, elbows back.
+      - Stop the set at the first untidy rep.
+    mistakes:
+      - see: One elbow goes over first
+        fix: Go back to an easier version and stay even.
+      - see: The rings drift away from the chest
+        fix: Pull lower and keep them touching you.
+    muscles:
+      primary: [lats, chest, triceps]
+      secondary: [upper-mid-back, biceps-brachialis, forearms-grip]
+    tendons: [biceps-tendon, inner-elbow-finger-flexors, rotator-cuff-tendons, wrist]
+    stages:
+      "1":
+        name: Feet on the floor
+        work: Low rings, feet on the floor. False-grip row into a slow transition, lowering for 3–5 s.
+        standard: 4 × 2, smooth and even on both sides.
+        standard_sets: 4
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - False-grip hang from low rings, feet on the floor.
+            - Row until the rings meet the lower chest.
+            - Chest rolls over the rings, elbows back.
+            - Lower for 3–5 s.
+      "2":
+        name: With a band
+        work: Strict transition with a band, using less band over time.
+        standard: 4 × 2 on your lightest band.
+        standard_sets: 4
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - False-grip hang, band taking some weight.
+            - Pull until the rings meet the lower chest.
+            - Chest rolls over into the bottom of a dip.
+            - Lower under control.
+      "3":
+        name: Strict singles
+        work: Strict singles, 4–5 × 1.
+        standard: "Goal: 3 clean singles in one session."
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - False-grip hang.
+            - Pull until the rings meet the lower chest.
+            - Chest rolls over into the bottom of a dip.
+            - Press to support.
+    substitute: null
+
+  - id: weighted-pull-up
+    name: Weighted pull-up
+    measure: reps
+    load: belt
+    gear: [bar, belt]
+    programme_cue: Full hang, 2 s lower. Make your warm-up sets 2 × 3 fast, high pull-ups.
+    setup:
+      - Hands just wider than the shoulders.
+      - Belt tight, plate hanging close to the body.
+    cues:
+      - Start each rep from a full hang.
+      - Drive the elbows down to the ribs.
+      - Lower for two seconds.
+    mistakes:
+      - see: Chin reaches for the bar
+        fix: Bring the chest up instead, or use less weight.
+      - see: Legs swing
+        fix: Pause in the hang between reps.
+    muscles:
+      primary: [lats]
+      secondary: [upper-mid-back, biceps-brachialis, forearms-grip]
+    tendons: [biceps-tendon, inner-elbow-finger-flexors]
+    motion:
+      loop: true
+      views: [side, front]
+      poses:
+        - Full hang, arms straight.
+        - Chin over the bar, elbows by the ribs.
+        - Lower for two seconds.
+    substitute: null
+
+  - id: chest-supported-row
+    name: Chest-supported row
+    measure: reps
+    load: stack
+    gear: [machine, straps]
+    programme_cue: Straps on. 1 s squeeze at the top.
+    how_to: Chest stays on the pad. Elbows out slightly for the mid-back.
+    setup:
+      - Set the pad so your chest stays on it with arms long.
+    cues:
+      - Reach long at the bottom.
+      - Pull with the elbows, slightly out.
+      - Squeeze for one second.
+    mistakes:
+      - see: Chest lifts off the pad
+        fix: Use less weight.
+    muscles:
+      primary: [upper-mid-back]
+      secondary: [lats, biceps-brachialis, rear-delts]
+    tendons: [biceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Chest on the pad, arms long.
+        - Elbows back, shoulder blades together. Squeeze.
+        - Return slowly.
+    substitute:
+      name: Dumbbell row lying on an incline bench
+      prescription: null
+
+  - id: cross-body-hammer-curl
+    name: Cross-body hammer curl
+    measure: reps-per-side
+    load: dumbbell
+    gear: [dumbbells]
+    programme_cue: Palm faces in, curl towards the opposite shoulder, 2 s lower.
+    setup:
+      - Stand tall, dumbbell by your side.
+    cues:
+      - Keep the upper arm still.
+      - Lower for two seconds.
+    mistakes:
+      - see: Body swings
+        fix: Use less weight and start from a stop.
+    muscles:
+      primary: [biceps-brachialis]
+      secondary: [forearms-grip]
+    tendons: [biceps-tendon, outer-elbow-finger-extensors]
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Arm straight, palm facing in.
+        - Dumbbell at the opposite shoulder.
+        - Lower for two seconds.
+    substitute: null
+
+  - id: one-arm-cable-pulldown
+    name: One-arm cable pulldown
+    measure: reps-per-side
+    load: stack
+    gear: [cable]
+    programme_cue: Half-kneeling. Reach long at the top, elbow to hip.
+    how_to: High cable, kneeling on the same-side knee. Pull the elbow to the hip without leaning.
+    setup:
+      - High cable. Kneel on the same-side knee.
+    cues:
+      - Let the shoulder blade rise at the top.
+      - Pull the elbow to the hip.
+    mistakes:
+      - see: Leaning to the side
+        fix: Stay tall and use less weight.
+    muscles:
+      primary: [lats]
+      secondary: [biceps-brachialis]
+    tendons: [biceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Half-kneeling, arm long overhead.
+        - Elbow at the hip.
+        - Return slowly to a long reach.
+    substitute:
+      name: Lat pulldown machine
+      prescription: null
+
+  - id: wrist-curl-pair
+    name: Wrist curl + reverse wrist curl
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells, bench]
+    programme_cue: 3–4 s lower on every rep.
+    how_to: Forearm on a bench. 15 palm up, then 15 palm down with a lighter weight.
+    setup:
+      - Forearm on a bench, hand over the edge.
+      - Have a lighter dumbbell ready for palm down.
+    cues:
+      - 15 with the palm up, then 15 with the palm down. Together they are one set.
+      - Move only at the wrist.
+    mistakes:
+      - see: Forearm lifts off the bench
+        fix: Use less weight.
+    muscles:
+      primary: [forearms-grip]
+      secondary: [finger-extensors]
+    tendons: [inner-elbow-finger-flexors, outer-elbow-finger-extensors]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Palm up, wrist bent back.
+        - Wrist curled up.
+        - Palm down, hand hanging.
+        - Back of the hand lifted.
+    substitute:
+      name: Band, same reps
+      prescription: null
+
+  - id: face-pull
+    name: Face pull + external rotation
+    measure: reps
+    load: stack
+    gear: [cable, rope]
+    programme_cue: Pull to the forehead, then rotate thumbs back.
+    how_to: Rope at face height. Pull apart to the forehead, then rotate the forearms up.
+    setup:
+      - Rope at face height. Step back until the arms are long.
+    cues:
+      - Pull the rope apart to the forehead.
+      - Rotate the forearms up until the thumbs point behind you.
+    mistakes:
+      - see: Lower back arches
+        fix: Step one foot back and use less weight.
+    muscles:
+      primary: [rear-delts, rotator-cuff]
+      secondary: [upper-mid-back]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [side, front]
+      poses:
+        - Arms long in front at face height.
+        - Hands beside the forehead, elbows wide.
+        - Forearms rotated up, thumbs back.
+        - Return slowly.
+    substitute:
+      name: Band pull-apart
+      prescription: 3 × 20
+
+  # ---------- Friday: Floor Legs ----------
+
+  - id: split-squat
+    name: Split squat, front foot raised
+    measure: reps-per-side
+    load: dumbbell
+    gear: [dumbbells, straps, step]
+    programme_cue: Front foot on a low step, knee travels over toes. Dumbbells held with straps.
+    how_to: Long stance, front foot on a 5–10 cm step. Lower the back knee straight down.
+    setup:
+      - Long stance, front foot on a 5–10 cm step.
+    cues:
+      - Lower the back knee straight down.
+      - Keep the front heel on the step.
+      - Push up through the front leg.
+    mistakes:
+      - see: Front heel lifts
+        fix: Take a longer stance.
+      - see: Wobbling side to side
+        fix: Set the feet hip width apart, not in one line.
+    muscles:
+      primary: [quads, glutes]
+      secondary: [adductors]
+    tendons: [patellar]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Long stance, both legs nearly straight.
+        - Back knee just above the floor, front knee over the toes.
+        - Push back up.
+    substitute:
+      name: Step-up, or one-leg leg press
+      prescription: null
+
+  - id: back-extension-45
+    name: 45° back extension
+    measure: reps
+    load: plate
+    gear: [45-degree bench, plate]
+    programme_cue: Hinge at the hips, not the spine. Hug a plate to load it.
+    how_to: Pad just below the hip bones. Fold at the hips with a flat back, then drive the hips into the pad.
+    setup:
+      - Pad just below the hip bones.
+    cues:
+      - Fold at the hips with a flat back.
+      - Drive the hips into the pad to rise.
+      - Stop when your body is straight.
+    mistakes:
+      - see: Lower back rounds or arches
+        fix: Shorten the range and brace the stomach.
+    muscles:
+      primary: [hamstrings, glutes]
+      secondary: []
+    tendons: [hamstring-tendons]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Body straight on the bench, plate at the chest.
+        - Folded at the hips, back flat.
+        - Return to a straight line.
+    substitute:
+      name: Lying leg curl
+      prescription: null
+
+  - id: cable-chop
+    name: Cable chop (rotation)
+    measure: reps-per-side
+    load: stack
+    gear: [cable]
+    programme_cue: Turn the ribcage, arms stay long, 3 s return.
+    how_to: Cable at hip height, side-on. Turn your chest away from the stack with long arms. Hips turn a little, lower back does not.
+    setup:
+      - Cable at hip height. Stand side-on.
+    cues:
+      - Turn the chest away from the stack.
+      - Keep the arms long and in front of the breastbone.
+      - Take three seconds to return.
+    mistakes:
+      - see: Arms do the pulling
+        fix: Keep the hands in front of the chest.
+      - see: Lower back twists
+        fix: Let the hips turn a little.
+    muscles:
+      primary: [obliques]
+      secondary: []
+    tendons: []
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Side-on to the cable, arms long towards the stack.
+        - Chest turned away, arms still long.
+        - Return for three seconds.
+    substitute:
+      name: Band rotation, same reps
+      prescription: null
+
+  - id: standing-calf-raise
+    name: Standing calf raise
+    measure: reps
+    load: stack
+    gear: [machine]
+    programme_cue: 2 s pause in the stretch (Achilles, gastrocnemius).
+    setup:
+      - Balls of the feet on the edge, knees straight.
+    cues:
+      - Drop the heels low and pause two seconds.
+      - Rise as high as you can.
+    mistakes:
+      - see: Knees bend to help
+        fix: Keep them straight and use less weight.
+    muscles:
+      primary: [calves]
+      secondary: []
+    tendons: [achilles]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Heels low. Pause.
+        - Heels high.
+        - Lower slowly.
+    substitute: null
+
+  - id: hip-thrust
+    name: Hip thrust
+    measure: reps
+    load: plate
+    gear: [machine]
+    programme_cue: Tuck the pelvis and pause at the top.
+    setup:
+      - Shoulder blades on the pad, shins upright at the top.
+    cues:
+      - Drive through the heels.
+      - Tuck the pelvis and pause at the top.
+    mistakes:
+      - see: Lower back arches at the top
+        fix: Keep the ribs down and stop level.
+    muscles:
+      primary: [glutes]
+      secondary: [hamstrings]
+    tendons: [hamstring-tendons]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Hips low, back on the pad.
+        - Hips level with the knees, pelvis tucked. Pause.
+        - Lower slowly.
+    substitute: null
+
+  - id: adductor-machine
+    name: Adductor machine
+    measure: reps
+    load: stack
+    gear: [machine]
+    programme_cue: Slow into the stretch.
+    setup:
+      - Start from a width that feels like a gentle stretch.
+    cues:
+      - Squeeze the knees together.
+      - Open slowly.
+    mistakes:
+      - see: The weight snaps the legs open
+        fix: Use less weight and slow down.
+    muscles:
+      primary: [adductors]
+      secondary: []
+    tendons: [adductor-tendons]
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Knees wide in a gentle stretch.
+        - Knees together.
+        - Open slowly.
+    substitute: null
+
+  - id: cable-knee-drive
+    name: Cable knee drive
+    measure: reps-per-side
+    load: stack
+    gear: [cable, cuff]
+    programme_cue: Ankle cuff, stand tall, knee above hip height.
+    how_to: Low cable on an ankle cuff, facing away. Drive the knee up, lower slowly.
+    setup:
+      - Low cable on an ankle cuff. Face away from the stack.
+      - Hold something for balance.
+    cues:
+      - Drive the knee above hip height.
+      - Lower slowly.
+    mistakes:
+      - see: Leaning back to lift the knee
+        fix: Stand tall and use less weight.
+    muscles:
+      primary: [hip-flexors]
+      secondary: [front-abs]
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Standing tall, working leg slightly behind.
+        - Knee above hip height.
+        - Lower slowly.
+    substitute:
+      name: Band around the foot, lying down
+      prescription: null
+
+  # ---------- Saturday: Iron Push ----------
+
+  - id: weighted-dip
+    name: Weighted dip
+    measure: reps
+    load: belt
+    gear: [dip bars, belt]
+    programme_cue: Slight forward lean. Stop at about 90° at the elbow.
+    setup:
+      - Belt tight, plate hanging close to the body.
+    cues:
+      - Shoulders down before you start.
+      - Lower under control to about 90°.
+      - Press until the elbows are straight.
+    mistakes:
+      - see: Shoulders roll forward at the bottom
+        fix: Stop higher and keep the chest open.
+    muscles:
+      primary: [chest]
+      secondary: [triceps, front-delts]
+    tendons: [triceps-tendon, rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Locked support on the bars.
+        - Elbows at about 90°, slight forward lean.
+        - Press back up.
+    substitute: null
+
+  - id: seated-shoulder-press
+    name: Seated dumbbell shoulder press
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells, bench]
+    programme_cue: Bench one notch below upright, back supported, palms facing in.
+    setup:
+      - Dumbbells at the shoulders, elbows slightly forward.
+    cues:
+      - Press up and slightly in.
+      - Lower to ear height or a little below.
+    mistakes:
+      - see: Lower back arches
+        fix: Keep the ribs down and the back on the pad.
+    muscles:
+      primary: [front-delts]
+      secondary: [side-delts, triceps]
+    tendons: [rotator-cuff-tendons, triceps-tendon]
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Dumbbells at the shoulders, palms in.
+        - Arms straight overhead.
+        - Lower slowly.
+    substitute: null
+
+  - id: incline-press
+    name: Incline dumbbell press
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells, bench]
+    programme_cue: Bench at 30°, 2 s lower, elbows about 45° from the body.
+    setup:
+      - Shoulder blades pulled back into the bench.
+    cues:
+      - Lower for two seconds.
+      - Press up and slightly in.
+    mistakes:
+      - see: Elbows flare wide
+        fix: Bring them closer to the ribs.
+    muscles:
+      primary: [chest]
+      secondary: [triceps, front-delts]
+    tendons: [rotator-cuff-tendons, triceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Arms straight above the chest.
+        - Dumbbells beside the chest, elbows about 45° out.
+        - Press back up.
+    substitute: null
+
+  - id: overhead-triceps-extension
+    name: Overhead cable triceps extension
+    measure: reps
+    load: stack
+    gear: [cable, rope]
+    programme_cue: Smooth turnaround. Stop short of any tug at the elbow.
+    setup:
+      - Face away from the cable, rope behind the head.
+      - Split stance.
+    cues:
+      - Keep the upper arms still beside the head.
+      - Turn around smoothly in the stretch.
+    mistakes:
+      - see: Elbows swing forward and back
+        fix: Fix the upper arms and use less weight.
+    muscles:
+      primary: [triceps]
+      secondary: []
+    tendons: [triceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Elbows bent, rope behind the head.
+        - Arms straight.
+        - Return smoothly into the stretch.
+    substitute: null
+
+  - id: cable-crunch
+    name: Kneeling cable crunch
+    measure: reps
+    load: stack
+    gear: [cable, rope]
+    programme_cue: Curl ribs to pelvis. Hips stay still.
+    setup:
+      - Kneel facing the cable, rope beside the head.
+    cues:
+      - Round the back down, ribs to pelvis.
+      - Rise slowly.
+    mistakes:
+      - see: Hips sit back
+        fix: Keep the thighs upright.
+    muscles:
+      primary: [front-abs]
+      secondary: []
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Kneeling tall, rope beside the head.
+        - Back rounded, ribs close to the pelvis.
+        - Rise slowly.
+    substitute: null
+
+  - id: cable-external-rotation
+    name: Cable external rotation
+    measure: reps-per-side
+    load: stack
+    gear: [cable]
+    programme_cue: Elbow at your side on a folded towel.
+    setup:
+      - Cable at elbow height, working arm furthest from the stack.
+    cues:
+      - Rotate the forearm out, elbow still.
+      - Return slowly.
+    mistakes:
+      - see: Elbow leaves the towel
+        fix: Use less weight.
+    muscles:
+      primary: [rotator-cuff]
+      secondary: [rear-delts]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Forearm across the stomach.
+        - Forearm rotated outwards, elbow at the side.
+        - Return slowly.
+    substitute: null
+
+  # ---------- Sunday: Ring Pull ----------
+
+  - id: ring-row
+    name: Ring row, feet raised
+    measure: reps
+    load: bodyweight
+    gear: [rings, bench]
+    programme_cue: Let the shoulder blades spread at the bottom, squeeze together at the top.
+    setup:
+      - Heels on a bench, body in one line.
+    cues:
+      - Reach long at the bottom.
+      - Pull the rings to the ribs.
+    mistakes:
+      - see: Hips sag
+        fix: Tighten the glutes, or lower the feet.
+    muscles:
+      primary: [upper-mid-back]
+      secondary: [lats, biceps-brachialis, rear-delts]
+    tendons: [biceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Hanging under the rings, arms straight, feet raised.
+        - Rings at the ribs, shoulder blades together.
+        - Lower slowly.
+    substitute: null
+
+  - id: incline-zottman-curl
+    name: Incline Zottman curl
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells, bench]
+    programme_cue: Curl palms up, turn over, lower palms down for 3 s.
+    setup:
+      - Lie back on an incline bench, arms hanging.
+    cues:
+      - Keep the upper arms still.
+      - Turn the palms at the top.
+      - Lower for three seconds.
+    mistakes:
+      - see: Lowering too fast
+        fix: Choose a weight you can lower slowly.
+    muscles:
+      primary: [biceps-brachialis]
+      secondary: [forearms-grip]
+    tendons: [biceps-tendon, outer-elbow-finger-extensors]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Arms hanging, palms up.
+        - Dumbbells at the shoulders.
+        - Palms turned down.
+        - Lower for three seconds.
+    substitute: null
+
+  - id: cable-y-raise
+    name: Cable Y-raise
+    measure: reps
+    load: stack
+    gear: [cable]
+    programme_cue: Light. Reach up and out, no shrugging.
+    how_to: Low cables, crossed. Lift the arms into a Y with thumbs up.
+    setup:
+      - Low cables, crossed in front of you.
+    cues:
+      - Lift into a Y with thumbs up.
+      - Reach out as well as up.
+    mistakes:
+      - see: Shoulders shrug
+        fix: Use less weight and reach outwards.
+    muscles:
+      primary: [upper-mid-back]
+      secondary: [side-delts, rotator-cuff]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      poses:
+        - Arms low and crossed in front.
+        - Arms overhead in a Y, thumbs up.
+        - Lower slowly.
+    substitute:
+      name: Light dumbbells, chest on an incline bench
+      prescription: null
+
+  # ---------- Only in Blocks B and C ----------
+
+  - id: tuck-front-lever
+    name: Tuck front lever
+    measure: hold-seconds
+    load: none
+    gear: [rings, bar]
+    programme_cue: null
+    setup:
+      - Hang with straight arms.
+    cues:
+      - Pull the shoulders down and back first.
+      - Knees to chest, back level with the floor.
+      - Keep the elbows straight.
+    mistakes:
+      - see: Hips drop
+        fix: Tuck tighter or end the hold.
+      - see: Elbows bend
+        fix: End the hold. It only counts with straight arms.
+    muscles:
+      primary: [lats]
+      secondary: [upper-mid-back, front-abs, forearms-grip]
+    tendons: [biceps-tendon, inner-elbow-finger-flexors]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Straight-arm hang.
+        - Knees tucked to the chest, back level with the floor. Hold.
+        - Lower slowly.
+    substitute: null
+
+  - id: pistol-squat-box
+    name: Pistol squat to a box
+    measure: reps-per-side
+    load: none
+    gear: [box]
+    programme_cue: null
+    setup:
+      - Choose a box height you can sit down to slowly.
+    cues:
+      - Reach the free leg and both arms forward.
+      - Sit back slowly and touch the box lightly.
+      - Stand up through the whole foot.
+    mistakes:
+      - see: Dropping onto the box
+        fix: Use a higher box.
+      - see: Knee falls inwards
+        fix: Push it out over the toes.
+    muscles:
+      primary: [quads, glutes]
+      secondary: [hip-flexors]
+    tendons: [patellar]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Standing on one leg, free leg forward.
+        - Sitting lightly on the box, free leg off the floor.
+        - Stand back up.
     substitute: null

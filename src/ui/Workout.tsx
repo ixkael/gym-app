@@ -50,7 +50,9 @@ function Warmup({ data, workout: w, update, openMenu }: Props & { openMenu: () =
   const tick = (n: number) => phase.done.includes(n) ? phase.done.filter(x => x !== n) : [...phase.done, n]
   const sore = w.check.wristsSore
   return <main className="page"><header className="top"><h1>Warm-up</h1><button className="quiet" onClick={openMenu}>Menu</button></header>
-    <p className="lead">About {wu.minutes} minutes</p>
+    <p className="lead">About {wu.minutes} minutes, then {w.plan.sessionName}</p>
+    {w.plan.note && <p className="note">{w.plan.note}</p>}
+    {w.plan.dropped?.length > 0 && <p className="note">Left out to stay under {data.programme.rules.max_session_minutes} minutes: {w.plan.dropped.join(', ')}.</p>}
     <ol className="checks">{wu.steps.map((s, n) => {
       const running = t?.step === n, done = phase.done.includes(n)
       return <li key={n} className={running && left === 0 ? 'ring' : ''}>
@@ -95,14 +97,14 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
     void update(r.workout, { add: r.set })
   }
   const base = () => prefill(w, sets)
-  const t = target(item)
+  const t = target(item), cue = stage?.cue_override ?? item.cue ?? ex?.programme_cue
   const side = step.side && <strong className="side">{step.side === 'left' ? '◀ Left side' : 'Right side ▶'}</strong>
   const parallettes = w.check.wristsSore && ex?.gear.includes('parallettes')
   const mate = item.pair ? w.plan.items.find(i => i.pair === item.pair && i !== item) : null
 
   if (step.kind === 'easy') return <main className="exercise">
     <Head w={w} item={item} openMenu={openMenu} openSheet={() => setSheet(true)} />
-    <div className="easy"><p className="lead">Easy set {step.of > 1 && `${step.set} of ${step.of}`}</p><p>A lighter, easier version to get ready. Stop well before it feels hard.</p></div>
+    <div className="easy"><p className="lead">Easy set {step.of > 1 && `${step.set} of ${step.of}`}</p><p>{item.easySets ?? 'A lighter, easier version to get ready. Stop well before it feels hard.'}</p></div>
     <Main onClick={() => void update(advance(w, null))}>Easy set done</Main>
     {sheet && ex && <Sheet data={data} ex={ex} item={item} w={w} update={update} close={() => setSheet(false)} />}
   </main>
@@ -111,7 +113,7 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
     <Head w={w} item={item} name={sub?.name} openMenu={openMenu} openSheet={() => setSheet(true)} />
     {ph.name === 'logging' ? <div className="log">
       <p className="lead">Set {step.set} of {step.of} {side}</p>
-      {ph.draft.weight !== null && !sub && <Stepper label="Weight" unit="kg" value={ph.draft.weight} step={settings.weightSteps[item.load] ?? 1} onChange={weight => set({ ...ph, draft: { ...ph.draft, weight } })} />}
+      {ph.draft.weight !== null && !sub && <Stepper label={item.load === 'belt' ? 'Added weight' : item.load === 'dumbbell' ? 'Each dumbbell' : 'Weight'} unit="kg" value={ph.draft.weight} step={settings.weightSteps[item.load] ?? 1} onChange={weight => set({ ...ph, draft: { ...ph.draft, weight } })} />}
       {ph.draft.reps !== null && <Stepper label="Reps" value={ph.draft.reps} step={1} max={200} onChange={reps => set({ ...ph, draft: { ...ph.draft, reps } })} />}
       {ph.draft.seconds !== null && <Stepper label="Seconds" value={ph.draft.seconds} step={practice ? 30 : 1} max={3600} onChange={seconds => set({ ...ph, draft: { ...ph.draft, seconds } })} />}
       {item.rir && <button className="toggle" aria-pressed={ph.draft.harder} onClick={() => set({ ...ph, draft: { ...ph.draft, harder: !ph.draft.harder } })}>{ph.draft.harder ? '✓ ' : ''}Harder than planned</button>}
@@ -121,10 +123,10 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
       <div className="facts">
         {running && hold ? <HoldBar hold={item.hold!} elapsed={elapsed} lead={lead} />
           : running && left !== null ? <p className={`clock ${left === 0 ? 'ring' : ''}`} role="timer">{mmss(left)}</p>
-          : <div className="target"><div><b>{sub ? sub.prescription : t.big}</b><span>{sub ? '' : t.small}</span></div>
+          : <div className="target"><div><b>{sub?.prescription ?? t.big}</b><span>{sub?.prescription ? '' : t.small}</span></div>
             <div className="setno">{!practice && <span>Set <b>{step.set}</b> of {step.of}</span>}{side}</div></div>}
         {rirText(item.rir) && <p className="rir">{rirText(item.rir)}</p>}
-        {(stage?.cue_override ?? ex?.programme_cue) && !sub && <p className="cue">{stage?.cue_override ?? ex!.programme_cue}</p>}
+        {cue && !sub && <p className="cue">{cue}</p>}
         {stage && <p className="cue"><b>Stage {item.stage}: {stage.name}.</b> {practice && stage.work}</p>}
         {parallettes && <p className="cue"><b>Use the parallettes today.</b></p>}
         {mate && <p className="muted">Pair with {mate.name}: {item.slot.endsWith('a') ? 'go straight to it after this set' : 'then rest'}</p>}
@@ -166,11 +168,12 @@ function HoldBar({ hold, elapsed, lead }: { hold: [number, number]; elapsed: num
 
 function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exercise; item: PlannedItem; w: Workout; update: Update; close: () => void }) {
   const stage = item.stage ? ex.stages?.[item.stage] : null, motion = stage?.motion ?? ex.motion
+  const cue = stage?.cue_override ?? item.cue ?? ex.programme_cue
   const pain = data.programme.rules.pain, sub = w.substitutes.includes(ex.id)
   return <div className="sheet" role="dialog" aria-label={`How to: ${ex.name}`}>
     <div className="sheet-body">
       <header className="top"><h1>{ex.name}</h1></header>
-      {(stage?.cue_override ?? ex.programme_cue) && <><h2>From your programme</h2><p>{stage?.cue_override ?? ex.programme_cue}</p>{ex.how_to && <p>{ex.how_to}</p>}</>}
+      {(cue || ex.how_to) && <><h2>From your programme</h2>{cue && <p>{cue}</p>}{ex.how_to && <p>{ex.how_to}</p>}</>}
       {stage && <p><b>Move on when:</b> {stage.standard}</p>}
       <h2>Setup</h2><ul>{ex.setup.map(x => <li key={x}>{x}</li>)}</ul>
       <h2>Cues</h2><ul>{ex.cues.map(x => <li key={x}>{x}</li>)}</ul>
@@ -179,7 +182,7 @@ function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exerci
       <h2>Muscles</h2><p><b>Main:</b> {ex.muscles.primary.map(words).join(', ')}</p>
       {ex.muscles.secondary.length > 0 && <p><b>Helping:</b> {ex.muscles.secondary.map(words).join(', ')}</p>}
       {ex.tendons.length > 0 && <p><b>Tendons loaded:</b> {ex.tendons.map(words).join(', ')}</p>}
-      {ex.substitute && <><h2>If the equipment is taken</h2><p>{ex.substitute.name}, {ex.substitute.prescription}</p>
+      {ex.substitute && <><h2>If the equipment is taken</h2><p>{ex.substitute.name}{ex.substitute.prescription && `, ${ex.substitute.prescription}`}</p>
         <button onClick={() => { void update({ ...w, substitutes: sub ? w.substitutes.filter(x => x !== ex.id) : [...w.substitutes, ex.id] }); close() }}>{sub ? `Go back to ${ex.name}` : 'Use this today'}</button></>}
       <h2>Pain?</h2><p>{pain.signs} {pain.action} {pain.escalate}</p>
       <p className="muted">Setup, cues, mistakes and muscles were added for the app. They are not from your programme.</p>

@@ -4,13 +4,13 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { buildPlan } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
 import * as db from '../../src/store/db.ts'
-import { advance, current, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import { advance, averageReading, blockWeek, current, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
 import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
 
 const { data } = loadFromDisk(process.cwd())
-const settings: Settings = { block: 'A', blockStart: '2026-12-28', baseline: 52, stages: { 'handstand-practice': 1, 'ring-support-hold': 2 }, weightSteps: { plate: 1.25, stack: 2.5 }, soundOnSilent: false, lastBackup: null }
+const settings: Settings = { block: 'A', blockStart: '2026-12-28', baseline: 52, stages: { 'handstand-practice': 1, 'ring-support-hold': 2 }, weightSteps: { plate: 1.25, stack: 2.5 }, soundOnSilent: false, lastBackup: null, silks: {}, pausedOn: null, raiseLimits: false }
 const workout = (id: string): Workout => {
-  const plan = buildPlan(data, { sessionId: 'ring-push', block: 'A', week: 3, status: 'green', length: 'full', stages: settings.stages, day: 'wednesday' })
+  const plan = buildPlan(data, { sessionId: 'ring-push', block: 'A', week: 3, status: 'green', length: 'full', stages: settings.stages, day: 'wednesday', secondExtraSet: false, yogaLastNight: false })
   return { id, date: '2027-01-13', startedAt: 1, finishedAt: null, state: 'active', check: {} as any, suggested: 'ring-push', override: null,
     plan, steps: buildSteps(plan, data.programme.warmups['push-day']), step: 0, phase: { name: 'ready' }, substitutes: [], standards: {} }
 }
@@ -24,21 +24,21 @@ it('logs every set of a full session, then reaches the summary', () => {
     if (current(w)!.step.kind === 'easy') { w = advance(w, null); continue }
     const r = logSet(w, draft(10, 12), 1000 + w.step, 's' + w.step, null); sets.push(r.set); w = r.workout
   }
-  expect(w.phase.name).toBe('summary'); expect(sets).toHaveLength(1 + 3 + 1 + 3 + 8 + 6 + 2)
-  expect(sets[1]).toMatchObject({ exerciseName: 'Rings-turned-out support hold', stage: 2, programmeVersion: '2.0', target: { hold: [20, 30] } })
+  expect(w.phase.name).toBe('summary'); expect(sets).toHaveLength(1 + 3 + 1 + 3 + 8 + 9 + 2)
+  expect(sets[1]).toMatchObject({ exerciseName: 'Rings-turned-out support hold', stage: 2, programmeVersion: data.programme.programme_version, target: { hold: [20, 30] } })
 })
 it('rest runs from the moment the set ended, whatever the phone did since', () => {
   const r = logSet(at(workout('a'), '3'), draft(null, 10), 50_000, 'x', null)
-  expect(r.workout.phase).toMatchObject({ name: 'resting', startedAt: 50_000, rest: [120, 120] })
-  expect(secondsLeft(50_000, 120, 95_000)).toBe(75); expect(secondsLeft(50_000, 120, 900_000)).toBe(0)
+  expect(r.workout.phase).toMatchObject({ name: 'resting', startedAt: 50_000, rest: [150, 150] })
+  expect(secondsLeft(50_000, 150, 95_000)).toBe(105); expect(secondsLeft(50_000, 150, 900_000)).toBe(0)
 })
 it('prefills from last time, then from today', () => {
-  const old = logSet(at(workout('old'), '5a'), draft(20, 14), 5, 'o', null).set, w = at(workout('new'), '5a')
+  const old = logSet(at(workout('old'), '5b'), draft(20, 14), 5, 'o', null).set, w = at(workout('new'), '5b')
   expect(prefill(w, [old])).toMatchObject({ weight: 20, reps: 14 })
   const now = { ...old, id: 'n', workoutId: 'new', weight: 22.5, at: 9 }
   expect(prefill(w, [old, now]).weight).toBe(22.5)
-  expect(lastTime([old, now], 'cable-pushdown', 'new')).toEqual([old])
-  expect(lastTime([{ ...old, substitute: 'Other' }], 'cable-pushdown', 'new')).toEqual([])
+  expect(lastTime([old, now], 'cuff-lateral-raise', 'new')).toEqual([old])
+  expect(lastTime([{ ...old, substitute: 'Other' }], 'cuff-lateral-raise', 'new')).toEqual([])
 })
 it('undo returns to the same set with its values', () => {
   const start = at(workout('a'), '4'), r = logSet(start, draft(10, 12), 5, 'x', null), u = undoLast(r.workout, [r.set])!
@@ -61,4 +61,9 @@ it('refuses a wrong file and discards only the chosen workout', async () => {
   const a = logSet(at(workout('a'), '3'), draft(null, 10), 5, 'x', null), b = logSet(at(workout('b'), '3'), draft(null, 9), 6, 'y', null)
   await db.saveWorkout(a.workout, { add: a.set }); await db.saveWorkout(b.workout, { add: b.set })
   await db.discardWorkout('a'); expect(await db.allSets()).toEqual([b.set])
+})
+it('a paused block holds its week; the average needs 7 readings', () => {
+  expect(blockWeek(settings, '2027-01-13')).toBe(3); expect(blockWeek({ ...settings, pausedOn: '2027-01-06' }, '2027-02-20')).toBe(2)
+  const w = (n: number) => ({ ...workout('r' + n), check: { lastNight: 50 + n } as any })
+  expect(averageReading([1, 2, 3].map(w))).toBeNull(); expect(averageReading([1, 2, 3, 4, 5, 6, 7].map(w))).toEqual({ bpm: 54, nights: 7 })
 })

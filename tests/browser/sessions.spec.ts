@@ -4,15 +4,16 @@ const count = (o: string[]) => o.reduce<Record<string, number>>((a, x) => ({ ...
 
 test('Core, Green', async ({ page }) => {
   await setup(page, './', true); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page)
-  expect(count(await play(page))).toEqual({ 'Handstand practice': 1, 'Rings-turned-out support hold': 3, 'L-sit hold': 1, 'Ring push-up': 3, '45° side bend': 8 })
+  expect(count(await play(page))).toEqual({ 'Handstand practice': 1, 'Rings-turned-out support hold': 3, 'L-sit hold': 1, 'Ring dip': 3, '45° side bend': 6 })
 })
 test('Full, Green, then finish', async ({ page }) => {
   await setup(page, './', true); await checkIn(page); await btn(page, /^Full/).click(); await beginTraining(page)
   const o = await play(page)
-  expect(o.slice(-8)).toEqual(['Cable pushdown', 'Cuff lateral raise', 'Cable pushdown', 'Cuff lateral raise', 'Cable pushdown', 'Cuff lateral raise', 'Finger-extensor band', 'Finger-extensor band'])
-  await page.getByRole('group', { name: /Handstand practice, stage 1/ }).getByRole('button', { name: 'Yes' }).click()
+  const round = ['One-arm cable punch', 'One-arm cable punch', 'Cuff lateral raise']
+  expect(o.slice(-11)).toEqual([...round, ...round, ...round, 'Finger-extensor band', 'Finger-extensor band'])
+  await page.getByRole('group', { name: /Handstand practice, stage 2/ }).getByRole('button', { name: 'Yes' }).click()
   await btn(page, 'Finish').click()
-  await expect(page.getByText('24 sets logged')).toBeVisible()
+  await expect(page.getByText('25 sets logged')).toBeVisible()
 })
 test('Yellow gives wrist-light at 3 in reserve', async ({ page }) => {
   await setup(page, './', true); await checkIn(page, { up: 4 })

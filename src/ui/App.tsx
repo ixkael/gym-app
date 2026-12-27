@@ -11,7 +11,8 @@ import { WorkoutScreen } from './Workout.tsx'
 const d = data.programme.settings_defaults
 export const defaults: Settings = {
   block: d.block, blockStart: d.block_start_date, baseline: d.sleeping_hr_baseline, stages: { ...d.skill_stages },
-  weightSteps: { plate: 1.25, stack: 2.5 }, soundOnSilent: false, lastBackup: null,
+  weightSteps: { plate: 1.25, stack: 2.5, dumbbell: 2, belt: 1.25 }, soundOnSilent: false, lastBackup: null,
+  silks: {}, pausedOn: null, raiseLimits: false,
 }
 
 export function App() {
@@ -26,7 +27,7 @@ export function App() {
   const reload = useCallback(async () => {
     try {
       const [s, w, l] = [await db.loadSettings(), await db.allWorkouts(), await db.allSets()]
-      setSettings(s ? { ...defaults, ...s, stages: { ...defaults.stages, ...s.stages } } : null); setWorkouts(w); setSets(l)
+      setSettings(s ? { ...defaults, ...s, stages: { ...defaults.stages, ...s.stages }, weightSteps: { ...defaults.weightSteps, ...s.weightSteps } } : null); setWorkouts(w); setSets(l)
     } catch { setError('The saved log could not be opened. Close the app fully and open it again.') }
     setReady(true)
   }, [])
@@ -52,11 +53,11 @@ export function App() {
   if (active) return <>{banner}<WorkoutScreen key={active.id} data={data} workout={active} workouts={workouts} sets={sets} settings={settings ?? defaults}
     update={update} storeSettings={storeSettings}
     discard={async () => { await save(() => db.discardWorkout(active.id)); await reload(); setView('home') }} /></>
-  if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} hasLogs={sets.length > 0}
+  if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} workouts={workouts}
     save={storeSettings} done={() => setView('home')} reload={reload} /></>
   if (view === 'check') return <>{banner}<CheckInScreen data={data} settings={settings} workouts={workouts} sessionId={chosen}
-    cancel={() => setView('home')} openSettings={() => setView('settings')}
+    cancel={() => setView('home')}
     start={w => { void phone.askPersistence(); setView('home'); void update(w) }} /></>
-  return <>{banner}<Home data={data} settings={settings} workouts={workouts} sets={sets}
+  return <>{banner}<Home data={data} settings={settings} workouts={workouts} sets={sets} save={s => void storeSettings(s)}
     start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} /></>
 }

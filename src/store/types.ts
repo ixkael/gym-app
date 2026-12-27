@@ -9,10 +9,14 @@ export interface Settings {
   weightSteps: Record<string, number>
   soundOnSilent: boolean
   lastBackup: string | null
+  /** Monday of a week -> silks that Sunday. Not listed means yes, as most weeks have silks. */
+  silks: Record<string, boolean>
+  pausedOn: string | null
+  raiseLimits: boolean
 }
 export interface CheckIn {
   baseline: number | null; lastNight: number | null; nightBefore: number | null
-  soreness: number; wristsSore: boolean; wristsStillSore: boolean; yoga: boolean
+  soreness: number; wristsSore: boolean; wristsStillSore: boolean; yoga: boolean; yogaLastNight?: boolean; secondExtraSet?: boolean
   status: Status; reason: string
 }
 /** One logged set. Self-contained: later programme edits never change it. */

@@ -91,15 +91,33 @@ export function validate(exercisesText: string, programmeText: string, poseFiles
     })
   }
   for (const b of ['A', 'B', 'C'] as const) {
-    const at = `${PR} > rules > blocks > ${b}`
-    for (const id of Object.keys({ ...pr.rules.blocks[b].add_sets, ...pr.rules.blocks[b].set_sets })) known(id, at)
+    const at = `${PR} > rules > blocks > ${b}`, block = pr.rules.blocks[b]
+    for (const f of block.focus) {
+      known(f.exercise, at); f.sessions?.forEach(s => sessionKnown(s, at))
+      if (!Object.values(pr.sessions).some(s => s.items.some(i => i.exercise === f.exercise))) problems.push(`${at}: focus exercise "${f.exercise}" is in no session`)
+    }
+    for (const c of block.changes) {
+      known(c.exercise, at)
+      for (const s of c.sessions) {
+        sessionKnown(s, at)
+        if (pr.sessions[s] && !pr.sessions[s].items.some(i => i.exercise === c.exercise)) problems.push(`${at}: "${c.exercise}" is not in session "${s}"`)
+      }
+      if (c.set?.exercise && known(c.set.exercise, at)) {
+        const need = exercises[c.set.exercise].measure === 'hold-seconds' ? 'hold' : 'reps'
+        if (!c.set[need]) problems.push(`${at}: "${c.set.exercise}" needs "${need}"`)
+      }
+    }
   }
-  pr.rules.blocks.applies_to_sessions.forEach(s => sessionKnown(s, `${PR} > rules > blocks > applies_to_sessions`))
-  for (const [a, b] of Object.entries(pr.rules.daily_status.effects.yellow.replace_session)) {
-    sessionKnown(a, `${PR} > rules > replace_session`); sessionKnown(b, `${PR} > rules > replace_session`)
-  }
-  for (const [w, wu] of Object.entries(pr.warmups)) for (const [s, x] of Object.entries(wu.ramp_up?.before ?? {})) {
-    sessionKnown(s, `${PR} > warmups > ${w}`); known(x, `${PR} > warmups > ${w}`)
+  const all = `${PR} > rules`
+  for (const s of [...pr.rules.blocks.not_in_sessions, pr.rules.wrist_light.session, ...pr.rules.wrist_light.replaces,
+    ...Object.entries(pr.rules.daily_status.effects.yellow.replace_session).flat()]) sessionKnown(s, all)
+  for (const [d, w] of Object.entries(pr.week)) for (const s of [w.session, w.silks]) if (s) sessionKnown(s, `${PR} > week > ${d}`)
+  const steps = new Map<string, string>()
+  for (const [w, wu] of Object.entries(pr.warmups)) for (const s of wu.steps) {
+    if (exercises[s.id]) problems.push(`${PR} > warmups > ${w}: the ID "${s.id}" is already an exercise`)
+    if ((steps.get(s.id) ?? s.text) !== s.text) problems.push(`${PR} > warmups > ${w}: the ID "${s.id}" is used for two different steps`)
+    if (!steps.has(s.id) && !poseFiles.includes(`${s.id}.json`)) warnings.push(`no pose file poses/${s.id}.json; the app shows text only`)
+    steps.set(s.id, s.text)
   }
   for (const [id, st] of Object.entries(pr.settings_defaults.skill_stages))
     if (known(id, `${PR} > skill_stages`) && !exercises[id].stages?.[st]) problems.push(`${PR} > skill_stages: "${id}" has no stage ${st}`)
