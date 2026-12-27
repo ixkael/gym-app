@@ -3,6 +3,9 @@
 ## Log
 - 2026-12-27: step 1 built (data checks, rules, screens, timers, log, backup, offline). Animations are placeholders. Not published; real-phone checks still to do.
 
+- 2026-12-27: published at https://ixkael.github.io/gym-app/ (branch `gh-pages` holds the built files, `main` the source). Real-phone checks still to do.
+- 2026-12-27: OPEN: a newer programme export differs from `programme.yaml` for Wednesday (ring dip replaces ring push-up, cable punch replaces pushdown, handstand stage 2, block sets by week). Owner to say which is current. The app still follows the YAML.
+
 ## Decided by default (change in the file named)
 - Owner agreed: handstand stage 1, ring support stage 2, lateral raise both arms, L-sit in Core, ring push-up report only, GitHub Pages.
 - If last night is Yellow, the app asks for the night before; two Yellow nights make today Red.
