@@ -46,8 +46,12 @@
 - 2026-12-27: sets the programme adds for the block's focus are flagged, with advice to do or leave out and a "Leave out" button (`extraAdvice` in `src/rules/progress.ts`, `leaveOutExtra` in `src/store/workout.ts`).
 - 2026-12-27: two fresh reviews. Tips: about 40 corrected, mostly "stop when form fails" (that is failure; the programme keeps reps in reserve) and three that carried on through sharp pain or a tendon warning. Code: seven faults corrected (skipping the extra set held the weight back; halves of a pair advised differently; lost rest). The corrections were not re-reviewed. On a 759 px high screen the button slid off during a hold with the screen-lock warning; corrected. 1275 unit and 38 browser tests pass. Published 2026-12-27; every file of the live site is identical to the build.
 - Small point left: "Leave out" cannot be undone.
+- 2026-12-27: Boris asked why each exercise and not a similar one. `choice` in `exercises.yaml`: 44 exercises, 2-4 alternatives each, shown under "How to" and in "Look at the movements". A fresh reader checked all against the PDF: 13 faults, all corrected (corrections not re-read). Published 2026-12-27, live site identical to the build.
+- 2026-12-27: Boris asked for a history with edit and delete. `src/ui/History.tsx`; `addSet`, `removeSet`, `moveTo` in `src/store/workout.ts`; `replaceWorkout` in `src/store/db.ts`. Not reviewed by a fresh reader. 1280 unit and 41 browser tests pass. Published 2026-12-27; every file of the live site is identical to the build.
+- 2026-12-27: Boris asked about the blocks and missed the muscle-up and ring pull-ups. Muscle-up transitions are on Thursday and on Sunday without silks. Ring pull-ups are not in the PDF; whether to add them is open.
 
 ## Decided by default (change in the file named)
+- 2026-12-27: Decided by default: corrections to a past workout are kept only when "Save changes" is pressed; removing a set takes both sides; moving a workout to another date moves its times too, so that "last time" follows the new order; deleting asks once and is final. Correcting a skill answer does not change the stage in Settings.
 - 2026-12-27: Decided by default: tips give no rep numbers (they change by week; `exercises.yaml`). On an extra set the flag replaces the tip. Extra set advised against on a Yellow or Red day, after a set marked harder, after a set below the range, or if no usual set was done (not left to the person alone, because the programme wants all well). Leaving out drops both halves of a pair. An extra set never counts against adding weight. With the screen-lock warning on, no tip during a timed hold. Other exercises are never flagged, because the programme adds sets only to the focus. Leg-press replacement drawn as one leg on the press, split-squat replacement as a step-up.
 - 2026-12-27, warm-ups: captions written for the app, for the owner to review. Circles in one sequence (neck, arms, right hip, right ankle; about 22 s; button for the other leg). Band tied in front, one arm at a time, elbow 62 degrees out from straight ahead. Wrist curl and tilt kneeling at a bench, one dumbbell. In the hip rotation the leg that turns in drops less (55 degrees) than the other (75). Bike about 55 turns a minute. No muscles marked. All in `scripts/make-poses.ts` and `programme.yaml`.
 - 2026-12-27: Decided by default: a fifth text, "Lower under control.", for muscle-up stage 3 (not a jump back to the hang, because the loop has to come down; `exercises.yaml`). Box about 43 cm high; lean 14 degrees in ring support stage 3; push-up rings 13 cm up and 64 cm apart; kick-up with the front foot down until the back leg is high; the two short upper pieces of the triceps may turn 35 degrees per 1/60 s in the test (not 20, because they take up the arm's turn in 4-7 cm). All reversible in `scripts/make-poses.ts`, `rig.ts`, `body.test.ts`.
@@ -95,13 +99,13 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Every exercise, skill stage, replacement and warm-up step has a moving picture; every exercise, stage and replacement has tips; extra sets are flagged.
+- Every exercise, skill stage, replacement and warm-up step has a moving picture; every exercise, stage and replacement has tips; extra sets are flagged; each exercise is compared with similar ones; past workouts can be corrected or deleted.
 - Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday, Sunday, nine newer, eight warm-up and thirteen replacement pictures, nor read the tips.
 
 ## Work planned (plan not written yet)
 1. **Corrections from a real phone session** (1-2 h, my estimate; M5). Do: change what Boris notes on tips, pictures, extra-set flag, timers, battery, heat. Data: one full session, notes with the exercise name. Passes if: each note is answered by a change or a reason, all tests pass; else the note stays open here.
 2. **Small picture faults** listed in the log (about 1 h, my estimate; M5): pointed triceps bend, rings against hip and side, open fingers on the rings; undo for "Leave out". Passes if: a fresh reader finds nothing serious, ring arc inside the body 0 cm.
-3. **Fresh review, publish** (about 15 min; M5). Unit and browser tests on the build, also at 759 px height (not in the test suite yet); live site identical to the build.
+3. **Fresh review, publish** (about 15 min; M5). Include the history screen, which had no fresh review. Unit and browser tests on the build, also at 759 px height (not in the test suite yet); live site identical to the build.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Main risk |
@@ -110,7 +114,7 @@
 | **Standard (B, normal)** | your corrections, review, publish | none expected | 2 reviewers | a movement looks wrong although tests pass |
 | Long run (C, long) | steps 1-3 | none expected | 3 reviewers | work on small faults that a phone session would rank differently |
 - Recommendation: standard, after one real session with the phone. Without one there is nothing in step 1 to do.
-- Not forecast: stop rules that amounted to training to failure; whether a skipped extra set counts against adding weight.
+- Not forecast: whether to add ring pull-ups; how a workout moved to another date counts for "last time".
 
 ## Next session prompt
 /resume
@@ -119,7 +123,8 @@ why:    tests the app where it will be used
 level:  B        <- A checkpoint | B gated | C autonomous
 run:    normal   <- normal | long
 - full session on the phone ..... b   <- a went well | b problems in notes | c not tried
-- tips .......................... a   <- a fine | b corrections in notes | c not read
+- tips and comparisons .......... a   <- a fine | b corrections in notes | c not read
+- ring pull-ups ................. a   <- a leave out | b instead of the pulldown
 - extra-set advice .............. a   <- a fine | b too strict | c too loose
 - pictures not yet seen ......... a   <- a fine | b corrections in notes | c not looked
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
