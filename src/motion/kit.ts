@@ -30,5 +30,14 @@ export function rollerAt(j: Joints, p: Prop<'roller'>) {
   const ends: [V, V] = [sub(middle, half), add(middle, half)], q = p.pivot
   return { middle, ends, arms: !q ? [] : p.fork ? ends.map(e => [[q[0], q[1], e[2]], e] as [V, V]) : [[q, middle] as [V, V]] }
 }
+/** The pedals under the balls of the feet, and the ends of the crank beside them. */
+export function crankAt(j: Joints, p: Prop<'crank'>) {
+  return (['L', 'R'] as const).map(s => {
+    const k = s === 'R' ? 1 : -1, foot = unit(sub(j[`toe${s}`], j[`ankle${s}`])), right = unit(sub(j.hipR, j.hipL)), sole = unit(cross(foot, right))
+    // The line from the ankle to the ball of the foot slopes 19 degrees to the sole, which is 3 cm below the ball.
+    const tilt = 19.3 * Math.PI / 180, down = add(mul(sole, Math.cos(tilt)), mul(foot, -Math.sin(tilt))), pedal = add(j[`toe${s}`], mul(down, 0.042)), ahead = cross(right, down), hub: V = [p.at[0], p.at[1], k * 0.045]
+    return { hub, end: [pedal[0], pedal[1], hub[2]] as V, pedal, ahead }
+  })
+}
 /** An ankle cuff: its lower and upper edge. */
 export function cuffAt(j: Joints, s: 'L' | 'R'): [V, V] { const up = unit(sub(j[`knee${s}`], j[`ankle${s}`])); return [0.05, 0.1].map(d => add(j[`ankle${s}`], mul(up, d))) as [V, V] }

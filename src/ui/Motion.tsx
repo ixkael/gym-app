@@ -28,9 +28,9 @@ export function exerciseMovement(data: GymData, ex?: Exercise, stage?: string | 
   return { id, name: ex.name, detail: s ? `Stage ${stage}: ${s.name}` : undefined, file, texts: (shared && data.exercises[shared]?.motion?.poses) || motion.poses,
     marks: { main: ex.muscles.primary, helping: ex.muscles.secondary, tendons: ex.tendons } }
 }
-export function warmupMovement(data: GymData, step: { id: string; text: string; loads_wrists?: boolean }): Movement | null {
+export function warmupMovement(data: GymData, step: { id: string; text: string; loads_wrists?: boolean; poses?: string[] }): Movement | null {
   const file = data.poses[step.id]
-  return file ? { id: step.id, name: 'Warm-up', detail: step.text, file, texts: [], marks: { main: [], helping: [], tendons: step.loads_wrists ? ['wrist'] : [] } } : null
+  return file ? { id: step.id, name: 'Warm-up', detail: step.text, file, texts: step.poses ?? [], marks: { main: [], helping: [], tendons: step.loads_wrists ? ['wrist'] : [] } } : null
 }
 export function allMovements(data: GymData): Movement[] {
   const steps = new Map(Object.values(data.programme.warmups).flatMap(w => w.steps).map(s => [s.id, s]))
@@ -223,7 +223,7 @@ export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | n
 export function MovementsScreen({ data, close }: { data: GymData; close: () => void }) {
   const [open, setOpen] = useState<Movement | null>(null), list = allMovements(data)
   return <main className="page"><header className="top"><h1>Movements</h1><button className="quiet" onClick={close}>Close</button></header>
-    <p>{list.length} moving pictures so far. The others still show a text.</p>
+    <p>{list.length} moving pictures: every exercise and every warm-up step.</p>
     <ul className="others">{list.map(m => <li key={m.id}><button onClick={() => setOpen(m)}><b>{m.name}</b>{m.detail && <span>{m.detail}</span>}</button></li>)}</ul>
     {open && <Viewer m={open} close={() => setOpen(null)} />}
   </main>

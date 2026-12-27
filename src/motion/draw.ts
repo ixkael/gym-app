@@ -1,5 +1,5 @@
 // Turns a figure into flat shapes, furthest first. No React here, so it can be tested on its own.
-import { bandWay, beltAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
+import { bandWay, beltAt, crankAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
 import type { PoseFile, View } from './schema.ts'
 import { across, add, armFront, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
@@ -61,7 +61,7 @@ export function tube(name: string, stops: V[], w: number[], d: number[], front: 
 /** Points spread along a straight line. */
 const spread = (a: V, b: V, count: number) => Array.from({ length: count }, (_, i) => lerp(a, b, i / (count - 1)))
 
-function bodyParts(j: Joints, grip: 'fist' | 'flat', square = false): Part[] {
+function bodyParts(j: Joints, grip: (s: 'L' | 'R') => 'fist' | 'flat', square = false): Part[] {
   const chest = chestFrame(j, square), hips = unit(sub(j.hipR, j.hipL)), low = unit(sub(j.waist, j.pelvis))
   const pelvisFront = cross(low, across(hips, low))
   const parts: Part[] = []
@@ -89,8 +89,8 @@ function bodyParts(j: Joints, grip: 'fist' | 'flat', square = false): Part[] {
     parts.push(tube('forearm', spread(j[`elbow${s}`], j[`wrist${s}`], 5), [0.038, 0.043, 0.039, 0.031, 0.025], [0.038, 0.043, 0.037, 0.028, 0.022], armFront(chest.up, chest.forward, chest.right, fore, s === 'R' ? 1 : -1), s))
     const palm = sub(j[`hand${s}`], j[`wrist${s}`]), reachOut = unit(palm)
     // The flat of the hand faces the way the forearm bends.
-    const flatSide = across(grip === 'flat' ? [0, 1, 0] : chest.right, reachOut)
-    parts.push(grip === 'fist'
+    const flatSide = across(grip(s) === 'flat' ? [0, 1, 0] : chest.right, reachOut)
+    parts.push(grip(s) === 'fist'
       ? tube('hand', [lerp(j[`wrist${s}`], j[`hand${s}`], 0.35), add(j[`hand${s}`], mul(reachOut, 0.006))], [0.034, 0.04], [0.027, 0.034], flatSide, s)
       : tube('hand', [j[`wrist${s}`], j[`hand${s}`], add(j[`hand${s}`], mul(reachOut, 0.09))], [0.03, 0.045, 0.036], [0.024, 0.018, 0.01], flatSide, s))
     parts.push(tube('thigh', spread(j[`hip${s}`], j[`knee${s}`], 5), [0.088, 0.085, 0.074, 0.062, 0.052], [0.092, 0.09, 0.079, 0.066, 0.055], cross(hips, thigh), s))
@@ -185,7 +185,8 @@ function cableShapes(c: Camera, p: Extract<PoseFile['props'][number], { kind: 'c
     out.push({ tone: 'ring', depth: depths[0] - 0.05, d: outline(c, tube('cuff', [at(0.015), at(0.065)], [0.036, 0.039], [0.034, 0.037], [0.31, 0.62, 0.72], undefined, false)) })
     end = at(0.04)
   }
-  line('strap', 0.012, (depthOf(c, p.from) + depthOf(c, end)) / 2, [p.from, end])
+  line('strap', p.elastic ? 0.022 : 0.012, (depthOf(c, p.from) + depthOf(c, end)) / 2, [p.from, end])
+  if (p.elastic) return out
   const wheel: Ring = { at: p.from, w: mul(c.right, 0.045), d: mul(c.up, 0.045) }
   out.push({ tone: 'plate', depth: depthOf(c, p.from) - 0.06, d: path(TURNS.map(a => flat(c, skin(wheel, a)))) })
   return out
@@ -231,6 +232,10 @@ function propShapes(c: Camera, f: PoseFile, { joints: j, turnOut, palms }: Figur
       const s = p.to, h = j[`hand${s}`], face = palms?.[s] ?? [0, 0, s === 'R' ? -1 : 1], b = unit(cross(sub(h, j[`wrist${s}`]), face)), depth = depthOf(c, h), at = (d: number) => flat(c, add(h, mul(b, d)))
       out.push({ tone: 'steel', line: 0.03, depth: depth + 0.01, d: path([at(-0.07), at(0.07)], false) })
       for (const q of [-1, 1]) out.push({ tone: 'plate', line: 0.085, depth: depth + 0.01 + q * 0.03 * dot(b, c.look), d: path([at(q * 0.09), at(q * 0.1)], false) })
+    } else if (p.kind === 'crank') {
+      const wheel: Ring = { at: p.at, w: [0.085, 0, 0], d: [0, 0.085, 0] }
+      out.push({ tone: 'plate', depth: depthOf(c, p.at), d: path(TURNS.map(a => flat(c, skin(wheel, a)))) })
+      for (const a of crankAt(j, p)) out.push({ tone: 'steel', line: 0.03, depth: depthOf(c, a.end) - 0.02, d: path([a.hub, a.end].map(q => flat(c, q)), false) }, { tone: 'plate', line: 0.026, depth: depthOf(c, a.pedal) + 0.02, d: path([-0.045, 0.045].map(d => flat(c, add(a.pedal, mul(a.ahead, d)))), false) })
     } else if (p.kind === 'straps') {
       for (const s of ['L', 'R'] as const) { const w = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], w)); out.push({ tone: 'plate', line: 0.06, depth: depthOf(c, w) - 0.05, d: path([w, add(w, mul(b, 0.02))].map(q => flat(c, q)), false) }) }
     } else if (p.kind === 'band') {
@@ -262,8 +267,8 @@ function propShapes(c: Camera, f: PoseFile, { joints: j, turnOut, palms }: Figur
 export function draw(f: PoseFile, t: number, view: View, marks: Marks, cam?: Camera): Omit<Drawing, 'box'> {
   const now = figureAt(f, t), j = now.joints, c = cam ?? cameraOf(f, view)
   // Hands lie flat where they carry the body on the floor; elsewhere they grip or stay loosely closed.
-  const onFloor = f.poses[0].contacts.includes('handL') && !f.props.some(p => p.kind === 'rings' || p.kind === 'bar')
-  const parts = bodyParts(j, !f.props.length || onFloor ? 'flat' : 'fist', f.square_chest)
+  const onFloor = f.poses[0].contacts.includes('handL') && !f.props.some(p => p.kind === 'crank') && !f.props.some(p => p.kind === 'rings' || p.kind === 'bar')
+  const parts = bodyParts(j, s => !f.props.length || onFloor && !f.props.some(p => p.kind === 'dumbbell' && p.to === s) ? 'flat' : 'fist', f.square_chest)
   const trunkDepth = depthOf(c, middle(parts[0]))
   const nearSide = depthOf(c, j.shoulderR) < depthOf(c, j.shoulderL) ? 'R' : 'L'
   const shapes = propShapes(c, f, now, view !== 'side')

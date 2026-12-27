@@ -4,6 +4,7 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { validate } from '../../src/data/validate.ts'
 import { draw, MUSCLES, TENDON_NAMES } from '../../src/motion/draw.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
+import { crankAt } from '../../src/motion/kit.ts'
 import { bandPoints, handAt } from '../../src/motion/hand.ts'
 import { exerciseMovement } from '../../src/ui/Motion.tsx'
 import { armFront, BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, lerp, momentAt, sub, timeOf, unit, type Joints, type V } from '../../src/motion/skeleton.ts'
@@ -308,6 +309,47 @@ describe('later blocks and the other stages', () => {
     for (const j of all('muscle-up-transition.3')) expect(Math.abs(centreOfMass(j)[0] - mid(j, 'wrist'))).toBeLessThan(0.08)
   })
   it.each(['tuck-front-lever', 'ring-push-up', 'muscle-up-transition.1', 'muscle-up-transition.3'])('%s: no elbow folds further than a real one can', id => expect(Math.min(...all(id).map(elbow))).toBeGreaterThan(34))
+})
+describe('warm-ups', () => {
+  const all = (id: string) => times(data.poses[id]).map(t => figureAt(data.poses[id], t).joints), key = (id: string, i: number) => data.poses[id].poses[i].joints, spread = (v: number[]) => Math.max(...v) - Math.min(...v)
+  const bend = (j: Joints, a: keyof Joints, b: keyof Joints, c: keyof Joints) => { const u = sub(j[a], j[b]), v = sub(j[c], j[b]); return Math.acos(Math.max(-1, Math.min(1, dot(u, v) / len(u) / len(v)))) * 180 / Math.PI }
+  it('every warm-up step has a picture', () => { for (const w of Object.values(data.programme.warmups)) for (const s of w.steps) expect(data.poses[s.id], s.id).toBeDefined() })
+  it('bike: both pedals turn round the crank, opposite each other, at an even speed', () => {
+    const f = data.poses['warmup-bike'], c = f.props.find(p => p.kind === 'crank')!; if (c.kind !== 'crank') throw new Error('no crank')
+    let last = NaN; for (let i = 0; i <= 200; i++) { const [l, r] = crankAt(figureAt(f, duration(f) * i / 200).joints, c).map(a => sub(a.end, c.at)); expect(Math.abs(Math.hypot(l[0], l[1]) - 0.17)).toBeLessThan(0.01); expect(Math.hypot(l[0] + r[0], l[1] + r[1])).toBeLessThan(0.02)
+      const a = Math.atan2(r[0], r[1]) * 180 / Math.PI; if (!Number.isNaN(last)) { const step = (a - last + 540) % 360 - 180; expect(step).toBeGreaterThan(1.2); expect(step).toBeLessThan(2.4) } last = a }
+  })
+  it('circles: the head and the straight arms go all the way round, the knee goes in front, out and behind, balanced on the left foot', () => {
+    const js = all('warmup-circles'), head = js.map(j => sub(j.head, j.neck)); expect(spread(head.map(h => h[0]))).toBeGreaterThan(0.17); expect(spread(head.map(h => h[2]))).toBeGreaterThan(0.17)
+    expect(spread(js.map(j => j.handR[1]))).toBeGreaterThan(1.1); for (const j of js) expect(bend(j, 'shoulderR', 'elbowR', 'wristR')).toBeGreaterThan(160)
+    const knee = js.map(j => sub(j.kneeR, j.hipR)); expect(Math.max(...knee.map(k => k[0]))).toBeGreaterThan(0.35); expect(Math.min(...knee.map(k => k[0]))).toBeLessThan(-0.03); expect(Math.max(...knee.map(k => k[2]))).toBeGreaterThan(0.25)
+    for (const j of js) if (j.toeR[1] > 0.08) expect(Math.abs(centreOfMass(j)[2] - j.ankleL[2])).toBeLessThan(0.05)
+  })
+  it('circles: the arms keep clear of the lifted leg, and the toes never dip below where they stand', () => {
+    const f = data.poses['warmup-circles'], rest = f.poses[0].joints.toeR[1]
+    for (let t = 0; t < duration(f); t += 1 / 30) { const j = figureAt(f, t).joints; expect(j.toeR[1], `at ${t.toFixed(2)} s`).toBeGreaterThan(rest - 0.005)
+      for (let i = 0; i <= 10; i++) for (let k = 0; k <= 10; k++) expect(len(sub(lerp(j.elbowR, j.handR, i / 10), lerp(j.hipR, j.kneeR, 0.2 + 0.08 * k))), `at ${t.toFixed(2)} s`).toBeGreaterThan(0.12) }
+  })
+  it('two-position warm-ups: each caption stays with its own position on the way back', () => { for (const id of ['warmup-palm-rock-reversed', 'warmup-band-rotation', 'warmup-wrist-curl', 'warmup-wrist-tilt']) expect(data.poses[id].poses[0].says, id).toBe(0) })
+  it('reversed palms: the fingers point to the knees and the elbows stay straight', () => { for (const j of all('warmup-palm-rock-reversed')) { expect(j.handR[0]).toBeLessThan(j.wristR[0] - 0.08); expect(bend(j, 'shoulderR', 'elbowR', 'wristR')).toBeGreaterThan(173) } })
+  it('reversed palms: the loaded wrist is never bent back past 100 degrees, yet the body visibly moves', () => {
+    const js = all('warmup-palm-rock-reversed'); for (const j of js) expect(180 - bend(j, 'elbowR', 'wristR', 'handR')).toBeLessThan(100); expect(spread(js.map(j => j.shoulderR[0]))).toBeGreaterThan(0.1)
+  })
+  it('band: the elbow stays at shoulder height while the forearm turns from level to upright', () => {
+    const js = all('warmup-band-rotation'); for (const j of js) expect(Math.abs(j.elbowR[1] - j.shoulderR[1])).toBeLessThan(0.02); for (const i of [0, 1, 2]) expect(spread(js.map(j => j.elbowR[i]))).toBeLessThan(0.001)
+    expect(Math.abs(key('warmup-band-rotation', 0).wristR[1] - js[0].elbowR[1])).toBeLessThan(0.04); expect(key('warmup-band-rotation', 1).wristR[1] - js[0].elbowR[1]).toBeGreaterThan(0.25)
+  })
+  it('chest sink: the shoulders go from above to below the elbows, the head stays clear of the bench', () => {
+    const f = data.poses['warmup-chest-sink'], b = f.props.find(p => p.kind === 'cushion')!; if (b.kind !== 'cushion') throw new Error('no bench')
+    expect(key('warmup-chest-sink', 0).shoulderR[1]).toBeGreaterThan(key('warmup-chest-sink', 0).elbowR[1] + 0.08); expect(key('warmup-chest-sink', 2).shoulderR[1]).toBeLessThan(key('warmup-chest-sink', 2).elbowR[1] - 0.02)
+    // The nearest point of the bench to the middle of the head; the skull is about 10 cm from middle to front or back.
+    for (const j of all('warmup-chest-sink')) { const dx = Math.max(0, b.at[0] - b.size[0] / 2 - j.head[0]), dy = Math.max(0, j.head[1] - b.at[1] - b.size[1] / 2, b.at[1] - b.size[1] / 2 - j.head[1]); expect(Math.hypot(dx, dy)).toBeGreaterThan(0.1) }
+  })
+  it.each(['warmup-wrist-curl', 'warmup-wrist-tilt'])('%s: only the right hand moves', id => { const js = all(id); for (const k of ['wristR', 'elbowR', 'handL'] as const) for (const i of [0, 1, 2]) expect(spread(js.map(j => j[k][i]))).toBeLessThan(0.001); expect(spread(js.map(j => j.handR[1]))).toBeGreaterThan(0.06) })
+  it('hip rotation: knees at 90 degrees, dropping to one side and then the other, the feet staying put', () => {
+    const js = all('warmup-hip-rotation'); for (const j of js) for (const s of ['L', 'R'] as const) expect(Math.abs(bend(j, `hip${s}`, `knee${s}`, `ankle${s}`) - 90)).toBeLessThan(3)
+    for (const i of [0, 1, 2]) expect(spread(js.map(j => j.ankleR[i]))).toBeLessThan(0.05); expect(spread(js.map(j => j.kneeR[2]))).toBeGreaterThan(0.45); expect(Math.min(...js.map(j => j.kneeR[1]))).toBeLessThan(0.2)
+  })
 })
 describe('finger band', () => {
   const f = data.hands['finger-extensor-band'], ts = Array.from({ length: 200 }, (_, i) => duration(f) * i / 200)

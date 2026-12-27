@@ -14,6 +14,7 @@ const prop = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('beam'), from: point, to: point, width: z.number().positive(), soft: z.boolean().optional() }),
   /** A cable from a pulley to one hand (handle), one wrist (cuff), one ankle or both hands (rope, bar). */
   z.strictObject({ kind: z.literal('cable'), from: point, to: z.enum(['L', 'R', 'both']), grip: z.enum(['handle', 'cuff', 'rope', 'bar', 'ankle']),
+    /** An elastic band tied to a post, instead of a cable from a pulley. */ elastic: z.boolean().optional(),
     /** Length of each half of the rope, from the knot to the hand; a short rope when left out. */
     rope: z.number().positive().optional(), /** The other hand holds the same handle. */ shared: z.boolean().optional() }),
   /** The arm of a machine: turns about an upright axis at `pivot` and hangs down to a handle. */
@@ -33,6 +34,8 @@ const prop = z.discriminatedUnion('kind', [
     pivot: point.optional(), fork: z.boolean().optional() }),
   /** A belt round the hips with a weight plate on a chain. */
   z.strictObject({ kind: z.literal('belt') }),
+  /** The crank of a bike: its middle; the pedals are under the balls of the feet. */
+  z.strictObject({ kind: z.literal('crank'), at: point }),
   /** Lifting straps round both wrists. */
   z.strictObject({ kind: z.literal('straps') }),
   /** An elastic band from ring to ring, passing under the thighs. */
@@ -48,6 +51,10 @@ export const poseSchema = z.strictObject({
   held: z.array(joint).optional(),
   /** Hands that travel in a straight line from one key pose to the next. */
   guided: z.array(joint).optional(),
+  /** What the close-up shows when no muscle is marked. */
+  close_on: z.array(joint).optional(),
+  /** Goes on at an even speed instead of slowing down at each stop, as when pedalling. */
+  steady: z.boolean().optional(),
   /** Marks a muscle on one side only, where only that side works. */
   one_side: z.record(z.string(), z.enum(['L', 'R'])).optional(),
   /** The side the app calls this one; the picture is mirrored for the other. Leave out when both sides are shown. */
@@ -77,7 +84,7 @@ export const poseSchema = z.strictObject({
     /** Which text of `motion.poses` belongs here, counted from 0, when it is not the one in the same place. */
     says: z.number().int().min(0).max(4).optional(),
     joints: z.strictObject(Object.fromEntries(JOINTS.map(k => [k, point])) as Record<Joint, typeof point>),
-  })).min(2).max(9),
+  })).min(2).max(40),
 })
 export type PoseFile = Omit<z.infer<typeof poseSchema>, 'poses'> & { poses: (Omit<z.infer<typeof poseSchema>['poses'][number], 'joints'> & { joints: Joints })[] }
 export type View = PoseFile['views'][number]

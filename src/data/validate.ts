@@ -114,12 +114,13 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
   for (const s of [...pr.rules.blocks.not_in_sessions, pr.rules.wrist_light.session, ...pr.rules.wrist_light.replaces,
     ...Object.entries(pr.rules.daily_status.effects.yellow.replace_session).flat()]) sessionKnown(s, all)
   for (const [d, w] of Object.entries(pr.week)) for (const s of [w.session, w.silks]) if (s) sessionKnown(s, `${PR} > week > ${d}`)
-  const steps = new Map<string, string>()
+  const steps = new Map<string, string>(), spoken = new Map<string, number>()
   for (const [w, wu] of Object.entries(pr.warmups)) for (const s of wu.steps) {
     if (exercises[s.id]) problems.push(`${PR} > warmups > ${w}: the ID "${s.id}" is already an exercise`)
     if ((steps.get(s.id) ?? s.text) !== s.text) problems.push(`${PR} > warmups > ${w}: the ID "${s.id}" is used for two different steps`)
     if (!steps.has(s.id) && !poseFiles.includes(`${s.id}.json`)) warnings.push(`no pose file poses/${s.id}.json; the app shows text only`)
     steps.set(s.id, s.text)
+    if (s.poses) spoken.set(s.id, s.poses.length)
   }
   for (const [id, st] of Object.entries(pr.settings_defaults.skill_stages))
     if (known(id, `${PR} > skill_stages`) && !exercises[id].stages?.[st]) problems.push(`${PR} > skill_stages: "${id}" has no stage ${st}`)
@@ -144,6 +145,8 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
     if (!parsed.success) { problems.push(...issues(at, raw, parsed.error)); continue }
     viewsMatch(parsed.data.views)
     for (const m of Object.keys(parsed.data.one_side ?? {})) if (!e.data.vocabulary.muscles.includes(m)) problems.push(`${at}: muscle "${m}" is not in the vocabulary`)
+    const words = spoken.get(name)
+    if (words !== undefined) parsed.data.poses.forEach((p, n) => { if ((p.says ?? n) >= words) problems.push(`${at}: position ${n + 1} has no text in ${PR}`) })
     poses[name] = parsed.data
   }
 

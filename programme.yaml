@@ -182,31 +182,39 @@ sessions:
 # id: permanent, and the name of the step's future pose file (poses/<id>.json).
 # ramp_up: easy sets before the first main exercise (or the first exercise if none).
 warmups:
+  # poses: what the picture says at each position. ADDED for the app, not in the PDF.
   push-day:
     minutes: 8
     ramp_up: {sets: 2}
     steps:
       - &bike {id: warmup-bike, text: Easy bike, seconds: 180}
-      - &circles {id: warmup-circles, text: "Slow full circles: neck, shoulders, hips and ankles"}
+      - &circles {id: warmup-circles, text: "Slow full circles: neck, shoulders, hips and ankles",
+         poses: ["Neck: roll the head slowly, without forcing it back.", "Shoulders: long arms, forwards and up, then out and down.", "Hip: lift the knee, open it to the side, then take it behind you.", "Ankle: draw a circle with the toes. Then do the other leg."]}
       - &palms {id: warmup-palm-rock, text: "On hands and knees, rock gently over flat palms", seconds: 60, loads_wrists: true}
-      - &reversed {id: warmup-palm-rock-reversed, text: "Same position, fingers facing your knees", seconds: 60, loads_wrists: true}
-      - {id: warmup-band-rotation, text: "Banded external rotation, elbow raised to shoulder height, 1 × 15"}
-      - {id: warmup-chest-sink, text: "Kneel with elbows on a bench and sink the chest", seconds: 30}
+      - &reversed {id: warmup-palm-rock-reversed, text: "Same position, fingers facing your knees", seconds: 60, loads_wrists: true,
+         poses: ["Shoulders above the hands, elbows straight.", "Sit back gently until the forearms stretch."]}
+      - {id: warmup-band-rotation, text: "Banded external rotation, elbow raised to shoulder height, 1 × 15",
+         poses: ["Elbow at shoulder height, forearm level.", "Turn the forearm up. The elbow stays where it is."]}
+      - {id: warmup-chest-sink, text: "Kneel with elbows on a bench and sink the chest", seconds: 30,
+         poses: ["Elbows on the bench, hips above the knees.", "Let the chest sink between the arms and breathe."]}
   pull-day:
     minutes: 8
     ramp_up: {sets: 2}
     steps:
       - *bike
       - *circles
-      - {id: warmup-wrist-curl, text: "Slow wrist curls with a light dumbbell, 1 × 15"}
-      - {id: warmup-wrist-tilt, text: "Tilt the wrist side to side with the same weight, 10 each way"}
+      - {id: warmup-wrist-curl, text: "Slow wrist curls with a light dumbbell, 1 × 15",
+         poses: ["Let the hand bend down over the edge.", "Curl it up slowly. The forearm stays on the bench."]}
+      - {id: warmup-wrist-tilt, text: "Tilt the wrist side to side with the same weight, 10 each way",
+         poses: ["Thumb side up. Tilt the hand down.", "Tilt it up. The forearm stays still."]}
   leg-day:
     minutes: 8
     ramp_up: {sets: 2}
     steps:
       - *bike
       - *circles
-      - &hips {id: warmup-hip-rotation, text: "Sit with both knees bent at 90° and rotate them from side to side, 8 each way"}
+      - &hips {id: warmup-hip-rotation, text: "Sit with both knees bent at 90° and rotate them from side to side, 8 each way",
+         poses: ["Feet wide, knees up, hands behind you.", "Let both knees drop to one side.", "Bring them up and over to the other side."]}
       # Friday starts with handstands, and p9 gives these for handstands.
       - *palms
       - *reversed

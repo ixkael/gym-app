@@ -10,15 +10,15 @@ const apart = async (a: string, b: string) => { const [x, y] = await Promise.all
 const open = async (p: Page, name: RegExp) => { await setup(p); await btn(p, 'Look at the movements').click(); await p.getByRole('button', { name }).click() }
 /** Switches the 3D body off, as on a phone without WebGL. */
 const without3D = (p: Page) => p.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...r: unknown[]) { return /webgl/.test(k) ? null : (f as Function).call(this, k, ...r) } as typeof f })
-const names = ['Handstand practice.*Chest to wall', 'Handstand practice.*Back to wall', 'Handstand practice.*Free handstand', 'Ring push-up', 'Tuck front lever', 'Pistol squat to a box', '45° side bend', 'Ring dip', 'Warm-up', 'Rings-turned-out support.*Rings parallel', 'Rings-turned-out support.*Rings turned out', 'Rings-turned-out support.*with lean', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug', 'Ring muscle-up transitions.*Feet on the floor', 'Ring muscle-up transitions.*With a band', 'Ring muscle-up transitions.*Strict singles', 'Weighted pull-up', 'Chest-supported row', 'Cross-body hammer curl', 'One-arm cable pulldown', 'Wrist curl \\+ reverse', 'Face pull',
+const names = ['Handstand practice.*Chest to wall', 'Handstand practice.*Back to wall', 'Handstand practice.*Free handstand', 'Ring push-up', 'Tuck front lever', 'Pistol squat to a box', '45° side bend', 'Ring dip', 'rock gently over flat palms', 'Easy bike', 'Slow full circles', 'fingers facing your knees', 'Banded external rotation', 'Kneel with elbows', 'Slow wrist curls', 'Tilt the wrist', 'Sit with both knees', 'Rings-turned-out support.*Rings parallel', 'Rings-turned-out support.*Rings turned out', 'Rings-turned-out support.*with lean', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug', 'Ring muscle-up transitions.*Feet on the floor', 'Ring muscle-up transitions.*With a band', 'Ring muscle-up transitions.*Strict singles', 'Weighted pull-up', 'Chest-supported row', 'Cross-body hammer curl', 'One-arm cable pulldown', 'Wrist curl \\+ reverse', 'Face pull',
   '45° leg press', 'Seated leg curl', 'Leg extension', 'Seated calf raise', 'Tibialis raise', 'Split squat', '45° back extension', 'Cable chop', 'Standing calf raise', 'Hip thrust', 'Adductor machine', 'Cable knee drive',
   'Weighted dip', 'Seated dumbbell shoulder press', 'Incline dumbbell press', 'Overhead cable triceps extension', 'Kneeling cable crunch', 'Cable external rotation', 'Ring row', 'Incline Zottman curl', 'Cable Y-raise']
 
 // In parts, so that they can run side by side.
-for (const part of [0, 1, 2, 3, 4]) test(`all of them can be opened, paused, slowed and stepped through (${part + 1} of 5)`, async ({ page }) => {
+for (const part of [0, 1, 2, 3, 4, 5]) test(`all of them can be opened, paused, slowed and stepped through (${part + 1} of 6)`, async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await setup(page); await btn(page, 'Look at the movements').click()
-  for (const n of names.filter((_, i) => i % 5 === part)) {
+  for (const n of names.filter((_, i) => i % 6 === part)) {
     await page.getByRole('button', { name: new RegExp(n) }).click()
     await expect(page.locator(n === 'Finger-extensor band' ? '.stage .figure' : '.stage .solid canvas')).toBeVisible(FIRST)
     // Longer than the longest pause, 2 s at the bottom of the calf raises.

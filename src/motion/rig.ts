@@ -123,7 +123,9 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
 
   // Legs. A bent knee is a hinge, which shows where the leg is turned; a straight leg faces the way the hips do.
   const hip = g('hip'), kn = g('knee'), an = g('ankle'), toe = g('toe'), hinge = cross(unit(sub(an, kn)), unit(sub(kn, hip))), share = (v: number) => Math.min(1, Math.max(0, v))
-  const sure = share((Math.atan2(len(hinge), dot(unit(sub(an, kn)), unit(sub(kn, hip)))) / rad - 12) / 25) * share((dot(unit(hinge), hips) - 0.2) / 0.3)
+  // A slightly bent knee is trusted only while it points roughly the way the hips do; one bent past 50 to 75 degrees
+  // also when the leg lies on its side, as when sitting with the knees dropped to one side.
+  const bentLeg = Math.atan2(len(hinge), dot(unit(sub(an, kn)), unit(sub(kn, hip)))) / rad, sure = share((bentLeg - 12) / 25) * share((dot(unit(hinge), hips) - 0.2 + 0.4 * share((bentLeg - 50) / 25)) / 0.3)
   const axis = unit(add(mul(hips, 1 - sure), mul(unit(hinge), sure))), ahead_ = (a: V, b: V) => cross(axis, unit(sub(b, a)))
   out.thigh = limb(hip, kn, R.hip, R.knee, ahead_(hip, kn)); out.shin = limb(kn, an, R.knee, R.ankle, ahead_(kn, an)); out.foot = limb(an, toe, R.ankle, R.toe, ahead_(an, toe), [0, 1, 0])
   // The toes go on in line with the foot, or lie flat while the heel moves.

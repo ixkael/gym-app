@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import binary from './body.bin?url'
 import about from './body.json'
 import { mirrored } from './mirror.ts'
-import { bandWay, beltAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
+import { bandWay, beltAt, crankAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
 import { cameraOf, frame as flatFrame, TENDONS, type Marks } from './draw.ts'
 import { flatHand, gripAxis, gripPoint, palm, segments, toesDown, type Body, type Limb, type Part } from './rig.ts'
 import type { PoseFile } from './schema.ts'
@@ -195,7 +195,8 @@ export class Scene {
   private aim() {
     const f = this.file, drawn = this.flip ? mirrored(f) : f, view = f.views[0], c = cameraOf(drawn, view), [x, y, w, h] = flatFrame(drawn, view).map(v => v / 100), middle = figureAt(drawn, 0).joints.pelvis, z = (v: V): V => [v[0], v[1], this.flip ? -v[2] : v[2]]
     const depth = middle[0] * c.look[0] + middle[1] * c.look[1] + middle[2] * c.look[2], at = add(add(mul(c.right, x + w / 2), mul(c.up, -(y + h / 2))), mul(c.look, depth))
-    this.aims.whole = { at: z(at), from: z(mul(c.look, -1)), high: h * 1.08, wide: w * 1.08 }
+    // Seen from well above, the feet come towards the viewer and need more room.
+    const room = (f.look_down ?? 0) > 25 ? 1.35 : 1.08; this.aims.whole = { at: z(at), from: z(mul(c.look, -1)), high: h * room, wide: w * room }
 
     this.aims.close = this.closeOn(this.marks.main.length ? this.marks.main : this.marks.helping); this.aims.cuff = this.closeOn(CUFF)
   }
@@ -206,7 +207,7 @@ export class Scene {
     for (let n = 0; n < 8; n++) {
       const { joints } = this.pose(total * n / 8), chest = chestFrame(joints, f.square_chest)
       way = add(way, add(add(mul(chest.forward, dir[0]), mul(chest.up, dir[1])), mul(chest.right, dir[2] * (side === 'R' ? 1 : -1))))
-      if (!lead) pts.push(joints.wristL, joints.wristR, joints.elbowR, joints.elbowL, joints.handL, joints.handR)
+      if (!lead) for (const k of f.close_on ?? ['wristL', 'wristR', 'elbowR', 'elbowL', 'handL', 'handR'] as const) { const r = f.close_on ? k === 'head' ? 0.13 : 0.07 : 0; pts.push(add(joints[k], [r, r, r]), add(joints[k], [-r, -r, -r])) }
       for (const p of body.parts) if (groups.includes(p.group ?? '')) for (const s of sides === 'both' && !only ? SIDES : [side]) for (let i = p.first; i < p.first + p.verts; i += 9) pts.push(this.skin(i, s))
     }
     let from = unit(f.seen_from && groups !== CUFF ? f.seen_from : way); if (f.props.some(p => p.kind === 'floor') && from[1] < (f.seen_from ? -0.4 : 0.06)) from = unit([from[0], 0.06, from[2]])
@@ -265,6 +266,8 @@ export class Scene {
       if (p.kind === 'rider') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)), rodTo = p.pivot && rod(0.02, grey); x.rotation.z = -p.tilt * rad; todo.push(j => { const at = riderAt(j, p); x.position.set(...at); if (rodTo) span(rodTo, p.pivot!, at) }) }
       if (p.kind === 'roller') { const x = rod(p.width / 2, pad), rods = p.pivot ? [0, 1].slice(p.fork ? 0 : 1).map(() => rod(0.02, grey)) : []; todo.push(j => { const r = rollerAt(j, p); span(x, ...r.ends); r.arms.forEach((a, i) => span(rods[i], ...a)) }) }
       if (p.kind === 'dumbbell') { const rods = [rod(0.014, grey), rod(0.045, dark), rod(0.045, dark)]; todo.push(() => { const h = this.grip(p.to), b = this.bar(p.to), at = (d: number) => add(h, mul(b, d)); span(rods[0], at(-0.07), at(0.07)); span(rods[1], at(0.065), at(0.125)); span(rods[2], at(-0.065), at(-0.125)) }) }
+      if (p.kind === 'crank') { const ring = rod(0.085, dark); span(ring, add(p.at, [0, 0, -0.008]), add(p.at, [0, 0, 0.008])); const sides = SIDES.map(() => ({ arm: rod(0.014, grey), axle: rod(0.007, grey), pedal: put(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.09), dark)) }))
+        todo.push(j => crankAt(j, p).forEach((a, i) => { const s = sides[i]; span(s.arm, a.hub, a.end); span(s.axle, a.end, a.pedal); s.pedal.position.set(...a.pedal); s.pedal.rotation.z = Math.atan2(a.ahead[1], a.ahead[0]) })) }
       if (p.kind === 'straps') for (const s of SIDES) { const x = rod(0.034, dark), tail = rod(0.009, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)); span(x, wr, add(wr, mul(b, 0.035))); span(tail, add(wr, mul(sub(this.grip(s), j[`hand${s}`]), 0.8)), this.grip(s)) }) }
       if (p.kind === 'band') { const rods = [0, 1, 2].map(() => rod(0.008, dark)); todo.push(j => { const way = bandWay(j, this.held(j, 'L'), this.held(j, 'R')); rods.forEach((r, i) => span(r, way[i], way[i + 1])) }) }
       if (p.kind === 'belt') {
@@ -273,7 +276,7 @@ export class Scene {
           b.sides.forEach((p, i) => span(chains[i], p, b.top)); span(disc, add(b.plate, mul(b.forward, -0.016)), add(b.plate, mul(b.forward, 0.016))); span(hub, add(b.plate, mul(b.forward, -0.02)), add(b.plate, mul(b.forward, 0.02))) })
       }
       if (p.kind === 'cable') {
-        const wheel = put(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), dark)), line = rod(0.003, cord); wheel.position.set(...p.from)
+        const wheel = put(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), dark)), line = rod(p.elastic ? 0.007 : 0.003, p.elastic ? dark : cord); wheel.position.set(...p.from); wheel.visible = !p.elastic
         if (p.grip === 'cuff') { const s = p.to as Limb, cuff = rod(0.037, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)), at = (n: number) => add(wr, mul(b, n)); span(cuff, at(0.015), at(0.06)); span(line, p.from, at(0.035)) }) }
         if (p.grip === 'ankle') { const s = p.to as Limb, cuff = rod(0.045, dark); todo.push(j => { const c = cuffAt(j, s); span(cuff, ...c); span(line, p.from, lerp(...c, 0.5)) }) }
         if (p.grip === 'handle') { const s = p.to as Limb, grip = rod(0.015, wood); todo.push(() => { const h = p.shared ? lerp(this.grip('L'), this.grip('R'), 0.5) : this.grip(s), b = mul(this.bar(s), p.shared ? 0.105 : 0.065); span(grip, add(h, b), sub(h, b)); span(line, p.from, h) }) }

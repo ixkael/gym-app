@@ -89,6 +89,8 @@ export const programmeFile = z.strictObject({
     minutes: z.number().min(1).max(30),
     steps: z.array(z.strictObject({
       id, text, seconds: z.number().min(5).max(900).optional(), loads_wrists: z.boolean().optional(),
+      /** What the picture says at each position. */
+      poses: z.array(text).min(1).max(5).optional(),
     })),
     ramp_up: z.strictObject({ sets: z.number().int().min(1).max(5) }).optional(),
   })),

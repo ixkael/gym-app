@@ -37,8 +37,13 @@
 - 2026-12-27: ring push-up, tuck front lever, pistol squat to a box, and stages 1 and 3 of the three skills drawn (`scripts/make-poses.ts`): 51 moving pictures, every exercise and stage. The long head of the triceps now passes round the head of the arm bone (`scripts/anatomy/triceps.py`, `sling1`/`sling2` in `rig.ts`). Toes flatten only near the floor (`toesDown`). Reviews: next line.
 - 2026-12-27: four fresh reviews. Corrected: triceps surface up to 69 of 552 points inside the head of the arm bone, now about 10 at most (pull-up) when last scanned; free handstand kicked off both feet at once; ring push-up hands 13 cm ahead of the shoulders (now 5) and a strap through the arm; toes 2.6 cm inside the wall (now 0.2); foot flicked round in the front lever; toes jumped 1.7 cm; a low ring inside the ribs' muscle. Last reader: armpit kink gone, a pointed bend is left. 936 unit and 33 browser tests pass on the build.
 - Left as they are (small): ring 3 cm into the outer hip in ring support stage 3 and 4 cm into the side in muscle-up stages 2-3; open-looking fingers on the rings; faint lower jaw; hamstring tendon hook and two small tears in the side muscle (leg curl, side bend).
+- 2026-12-27: Decided by Boris: phone session not tried; the nine newer pictures and the leg-day, Saturday and Sunday ones not looked at; adding weight to ring dips decided later. So step 2 (corrections from a phone session) had no input.
+- 2026-12-27: the eight warm-up steps without a picture drawn (`scripts/make-poses.ts`, section "Warm-ups"). New: even speed (`steady`), bike crank, elastic band, chosen close-up (`close_on`), captions for warm-up steps (`poses` in `programme.yaml`). The turn of a well-bent leg is now read from the knee also when the leg lies on its side (`rig.ts`); the 50 older 3D pictures did not change (largest difference below 1e-9). Reviews: next line.
+- 2026-12-27: two fresh reviews. Pictures: one serious fault (reversed palm rock bent the loaded wrist to 113 degrees; now at most 93, with a check at 100). Code: arms spinning on the way down in the circles (now under 10 degrees per picture, the triceps piece 20), hand through the lifted thigh, toes 2.6 cm into the floor, captions staying on during the return, dumbbell hand drawn open without 3D; all corrected, the first four with checks. The corrected pictures were looked at again by me, not by the reviewers. 1068 unit and 34 browser tests pass. 59 moving pictures.
+- Small points left: the ankle circle is small in the whole-body picture; the armpit muscles look ragged in the chest sink; the Zoom button covers one foot in the hip rotation; thighs overlap the bike saddle by up to 5 cm.
 
 ## Decided by default (change in the file named)
+- 2026-12-27, warm-ups: captions written for the app, for the owner to review. Circles in one sequence (neck, arms, right hip, right ankle; about 22 s; button for the other leg). Band tied in front, one arm at a time, elbow 62 degrees out from straight ahead. Wrist curl and tilt kneeling at a bench, one dumbbell. In the hip rotation the leg that turns in drops less (55 degrees) than the other (75). Bike about 55 turns a minute. No muscles marked. All in `scripts/make-poses.ts` and `programme.yaml`.
 - 2026-12-27: Decided by default: a fifth text, "Lower under control.", for muscle-up stage 3 (not a jump back to the hang, because the loop has to come down; `exercises.yaml`). Box about 43 cm high; lean 14 degrees in ring support stage 3; push-up rings 13 cm up and 64 cm apart; kick-up with the front foot down until the back leg is high; the two short upper pieces of the triceps may turn 35 degrees per 1/60 s in the test (not 20, because they take up the arm's turn in 4-7 cm). All reversible in `scripts/make-poses.ts`, `rig.ts`, `body.test.ts`.
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
 - If last night is Yellow, the app asks for the night before; two Yellow nights make today Red.
@@ -84,33 +89,32 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Every exercise and every stage of the three skills now has a moving picture. Without one: the warm-up steps listed below.
-- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday and Sunday pictures or at the nine new ones.
+- Every exercise, every stage of the three skills and every warm-up step now has a moving picture.
+- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday, Sunday, nine newer and eight warm-up pictures.
 
 ## Work planned (plan not written yet)
-1. **Warm-up steps without a picture** (`programme.yaml`, those without a `warmup-*` or exercise picture). Angles in `scripts/make-poses.ts`. Pass: existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, joint ranges). The bike needs a new prop (not in the plan: a plain frame, saddle and pedals).
-2. **Corrections from the phone session**: whatever Boris notes on pictures, battery, heat.
-3. **Small picture faults** listed in the log: pointed triceps bend, rings against hip and side, fingers closed round the rings. Pass: a fresh reader finds nothing serious; ring arc inside the body 0 cm.
-4. **Fresh review, publish.** Unit and browser tests on the build, then the live site compared with the build.
+1. **Corrections from a real phone session**: whatever Boris notes on pictures, texts, timers, battery, heat. Data: one full session, notes with the exercise name. Pass: each note answered by a change or a reason; all tests pass.
+2. **Small picture faults** listed in the log: pointed triceps bend, rings against hip and side, fingers closed round the rings, a closer view for the ankle circle. Pass: a fresh reader finds nothing serious; ring arc inside the body 0 cm.
+3. **Fresh review, publish.** Unit and browser tests on the build, then the live site compared with the build.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Main risk |
 |---|---|---|---|---|
-| Step by step (A, normal) | warm-up steps, a few at a time | after each group | none | slow |
-| **Standard (B, normal)** | your corrections, then the warm-up steps, review, publish | none expected | 2 reviewers | a movement looks wrong although tests pass |
-| Long run (C, long) | steps 1-4 | none expected | 3 reviewers | work on small faults that a phone session would rank differently |
-- Recommendation: standard, after one real session with the phone, because use will show more than further polishing.
-- Not forecast: the muscle entered the bone although the stills looked right; the first kick-up was unsupported; the push-up rings were too far forward.
+| Step by step (A, normal) | your corrections, a few at a time | after each group | none | slow |
+| **Standard (B, normal)** | your corrections, review, publish | none expected | 2 reviewers | a movement looks wrong although tests pass |
+| Long run (C, long) | steps 1-3 | none expected | 3 reviewers | work on small faults that a phone session would rank differently |
+- Recommendation: standard, after one real session with the phone. Without one there is nothing in step 1 to do.
+- Not forecast: the loaded wrist bent too far; arms spinning between two pictures that both looked right; captions staying on during the return.
 
 ## Next session prompt
 /resume
-do:     steps 1-2: warm-up pictures and corrections from a real phone session
-why:    completes the pictures and tests the app where it will be used
+do:     step 1: corrections from a real phone session
+why:    tests the app where it will be used
 level:  B        <- A checkpoint | B gated | C autonomous
 run:    normal   <- normal | long
-- full session on the phone ..... c   <- a went well | b problems in notes | c not tried
-- nine new pictures ............. c   <- a fine | b corrections in notes | c not looked
-- leg, Saturday, Sunday pictures  c   <- a fine | b corrections in notes | c not looked
+- full session on the phone ..... b   <- a went well | b problems in notes | c not tried
+- warm-up pictures and texts .... a   <- a fine | b corrections in notes | c not looked
+- other pictures not yet seen ... a   <- a fine | b corrections in notes | c not looked
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
-Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles)
+Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles); programme.yaml (warm-up texts)

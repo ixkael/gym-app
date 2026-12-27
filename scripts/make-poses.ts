@@ -1,7 +1,7 @@
 // Writes the numeric key poses in poses/ from body angles. Edit the angles here, then run `npm run make-poses`.
 // Angles are in degrees. Axes: x forward, y up, z to the person's right when they stand facing x.
 import { writeFileSync } from 'node:fs'
-import { add, centreOfMass, mul, reach, sub, unit, type Joint, type Joints, type V } from '../src/motion/skeleton.ts'
+import { add, centreOfMass, cross, dot, len, mul, reach, sub, unit, type Joint, type Joints, type V } from '../src/motion/skeleton.ts'
 
 // Lengths in metres for a person of about 1.78 m.
 const L = { lumbar: 0.22, thorax: 0.29, head: 0.2, shoulder: 0.185, hip: 0.095, upperArm: 0.29, forearm: 0.26, palm: 0.09, thigh: 0.43, shin: 0.42, foot: 0.17 }
@@ -1217,6 +1217,170 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
       { move: 1.8, hold: 0.8, says: 0, contacts, palms: P.hang, joints: hang }, { move: 1.4, hold: 0.4, contacts, palms: P.chest, joints: chest },
       { move: 1.6, hold: 0.8, contacts, palms: P.dip, joints: dip }, { move: 2.2, hold: 0, through: true, says: 3, contacts, palms: P.chest, joints: chest },
     ],
+  })
+}
+
+// ---------- Warm-ups ----------
+// ---------- Easy bike: one turn of the pedals in 24 positions ----------
+{
+  const HIP: V = [-0.2, 1.08, 0], CRANK: V = [0, 0.32, 0], ARM = 0.17, WIDE = 0.12, GRIP: V = [0.4, 1.2, 0.21]
+  /** `turn` 0: the right pedal is at the top; it goes forward and down. */
+  const pose = (turn: number) => {
+    const j = body(HIP, { lumbar: dir(22), thorax: dir(30), head: dir(16), shrug: -8, ...straightDown })
+    for (const s of S) {
+      const a = turn + (s === 'R' ? 0 : 180), foot = footAt(17 + 14 * Math.cos((a - 305) * rad)), tilt = 19.3 * rad
+      const sole: V = [foot[1], -foot[0], 0], under = add(mul(sole, Math.cos(tilt)), mul(foot, -Math.sin(tilt)))
+      const ball = sub([CRANK[0] + ARM * Math.sin(a * rad), CRANK[1] + ARM * Math.cos(a * rad), side(s) * WIDE], mul(under, 0.042))
+      leg(j, s, above(ball, foot), foot, [0.4, 0.1, 0]); arm(j, s, [GRIP[0], GRIP[1], side(s) * GRIP[2]], [0.75, -0.5, 0], [0.05, -1, side(s) * 0.35])
+    }
+    return j
+  }
+  const palms = pair(r3(unit([-0.5, -0.75, 0]))), inPalm = add(GRIP, mul(unit([-0.5, -0.75, 0]), 0.033)), beam = (from: V, to: V, width = 0.05) => ({ kind: 'beam', from, to, width })
+  save('warmup-bike', {
+    views: ['side'], steady: true, anchor: ['pelvis'], guided: ['ankleL', 'ankleR'], close_on: ['hipR', 'kneeR', 'ankleR', 'toeR', 'toeL', 'kneeL'], seen_from: [0.35, 0.12, 1],
+    props: [{ kind: 'floor', from: -0.75, to: 0.85 }, { kind: 'crank', at: CRANK }, { kind: 'cushion', at: [HIP[0] - 0.04, HIP[1] - 0.125, 0], size: [0.27, 0.06, 0.17] },
+      beam(CRANK, [HIP[0] - 0.04, HIP[1] - 0.16, 0]), beam(CRANK, [0.42, 0.62, 0]), beam([0.42, 0.04, 0], [0.42, 1.12, 0]), beam([0.42, 1.12, 0], r3([inPalm[0], inPalm[1], 0]), 0.04), beam([-0.34, 0.04, 0], [0.42, 0.04, 0]), beam(CRANK, [0, 0.04, 0]),
+      beam([0.42, 0.03, -0.25], [0.42, 0.03, 0.25]), beam([-0.34, 0.03, -0.25], [-0.34, 0.03, 0.25]), { kind: 'bar', from: r3([inPalm[0], inPalm[1], -0.29]), to: r3([inPalm[0], inPalm[1], 0.29]) }],
+    // About 55 turns a minute.
+    poses: Array.from({ length: 24 }, (_, n) => ({ move: 0.045, hold: 0, ...(n % 12 ? { through: true } : {}), contacts: ['pelvis', 'handL', 'handR'], palms, joints: pose(n * 15) })),
+  })
+}
+
+// ---------- Slow circles: neck, shoulders, then the right hip and ankle, standing on the left leg ----------
+{
+  const HANG: [V, V] = [[0.05, -1, 0.16], [0.13, -1, 0.09]], WIDE_ARMS: [V, V] = [[-0.12, -0.8, 0.62], [0, -0.85, 0.5]]
+  const base = (shift = 0, head: V = dir(3), arms: [V, V] = HANG) => {
+    const j = stand({ hip: [0, 0.925, shift], lean: 1, feet: { L: [0, 0.1], R: [0, 0.1] } }); j.head = add(j.neck, mul(unit(head), L.head)); for (const s of S) armAlong(j, s, ...arms); return j
+  }
+  /** The head leans 35 degrees forwards, 30 to a side, 25 back; `a` goes from forwards to the right, back and left. */
+  const nod = (a: number): V => [Math.cos(a * rad) * Math.tan((Math.cos(a * rad) > 0 ? 35 : 25) * rad), 1, Math.sin(a * rad) * Math.tan(30 * rad)]
+  /** Straight arms: hanging, forwards and up, overhead, then out to the sides and a little behind. */
+  const swing = (v: V) => base(0, dir(3), [v, v])
+  const shifted = -0.1
+  const lifted = (thigh: V, shin: V, foot: V = add(mul(unit(shin), 0.33), across_(shin))) => {
+    const j = base(shifted, dir(3), WIDE_ARMS); j.kneeR = add(j.hipR, mul(unit(thigh), L.thigh)); j.ankleR = add(j.kneeR, mul(unit(shin), L.shin)); j.toeR = add(j.ankleR, mul(unit(foot), L.foot)); return j
+  }
+  /** Straight ahead of the foot when it hangs at a right angle to the shin. */
+  function across_(shin: V): V { const u = unit(shin); return mul([-u[1], u[0], 0], 1 / Math.max(0.3, Math.hypot(u[0], u[1])) * 0.94) }
+  const L_ = ['ankleL', 'toeL'], on = (says: number, move: number, joints: Joints, contacts = FEET, stop?: number, face: V = [0, 0, -1]) => ({ move, hold: stop ?? 0, ...(stop === undefined ? { through: true } : {}), says, contacts, palms: pair(face), joints })
+  const THIGH: V = [0.8, -0.6, 0.12], SHIN: V = [0.25, -1, 0]
+  /** The foot turns in a circle of about 24 degrees round its resting direction. */
+  const ankle = (a: number) => { const u = unit(SHIN), rest = unit([0.93, -0.12, 0]), up: V = [-u[0], -u[1], 0]; return lifted(THIGH, SHIN, add(rest, add(mul(up, 0.45 * Math.cos(a * rad) - 0.15), [0, 0, 0.45 * Math.sin(a * rad)]))) }
+  save('warmup-circles', {
+    views: ['front', 'side'], drawn_side: 'right', seen_from: [1, 0.12, 0.75], anchor: ['ankleL', 'toeL'], close_on: ['head', 'handL', 'handR', 'kneeR', 'ankleL'],
+    props: [{ kind: 'floor', from: -0.6, to: 0.8 }],
+    poses: [
+      on(0, 0.9, base(0, nod(0)), FEET, 0.2),
+      ...[45, 90, 135, 180, 225, 270, 315, 360].map(a => on(0, 0.6, base(0, nod(a)))),
+      on(1, 0.7, base()), on(1, 0.6, swing([1, -0.35, 0.2])), on(1, 0.6, swing([0.75, 0.7, 0.2])), on(1, 0.6, swing([0.12, 1, 0.25]), FEET, 0.3),
+      on(1, 1.1, swing([-0.12, 0.7, 0.75]), FEET, undefined, [1, 0.1, 0.1]), on(1, 1, swing([-0.2, 0, 1]), FEET, undefined, [0.6, -0.8, 0.12]), on(1, 0.8, swing([-0.2, -0.75, 0.65]), FEET, undefined, [0.3, -0.6, -0.7]), on(1, 0.6, base()),
+      on(2, 0.9, base(shifted, dir(3), WIDE_ARMS)), on(2, 0.8, lifted([0.9, -0.35, 0.1], [0, -1, 0]), L_), on(2, 0.8, lifted([0.72, -0.12, 0.68], [-0.05, -1, 0]), L_, 0.2),
+      on(2, 0.7, lifted([0.35, -0.72, 0.6], [-0.7, -0.7, 0.05]), L_), on(2, 0.7, lifted([-0.12, -0.95, 0.24], [-0.75, -0.65, 0]), L_), on(2, 0.6, lifted([-0.05, -1, 0.05], [-0.9, -0.5, 0]), L_), on(3, 0.8, lifted([0.45, -0.88, 0.08], [-0.55, -0.85, 0]), L_),
+      on(3, 0.6, ankle(0), L_, 0.2), ...[45, 90, 135, 180, 225, 270, 315, 360].map(a => on(3, 0.35, ankle(a), L_)),
+      on(3, 0.9, base(shifted, dir(3), WIDE_ARMS)), on(0, 0.7, base()),
+    ],
+  })
+}
+
+// ---------- Warm-up: the same rocking with the fingers towards the knees ----------
+{
+  const KNEE: V = [-0.5, 0.06, 0], WRIST: V = [0, 0.035, 0.19]
+  const rock = (thigh: number) => {
+    const b = (deg: number) => { const j = body([0, 0, 0], { lumbar: dir(deg - 3), thorax: dir(deg + 3), head: dir(deg + 4), shrug: -4, thigh: () => mul(dir(thigh), -1), shin: () => dir(269), foot: () => dir(266) }); return move(j, sub(KNEE, [j.kneeL[0], j.kneeL[1], 0])) }
+    const gap = (deg: number) => Math.hypot(...sub(b(deg).shoulderR, WRIST)) - (L.upperArm + L.forearm - 0.0005)
+    let lo = 60, hi = 118; if (gap(lo) * gap(hi) > 0) throw new Error('no trunk angle keeps the arms straight')
+    for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (gap(lo) * gap(mid) <= 0) hi = mid; else lo = mid }
+    const j = b((lo + hi) / 2); for (const s of S) arm(j, s, [WRIST[0] - L.palm, WRIST[1], side(s) * WRIST[2]], [-1, 0, 0], [-1, -1, side(s) * 0.3]); return j
+  }
+  const contacts = ['wristL', 'wristR', 'handL', 'handR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR']
+  save('warmup-palm-rock-reversed', {
+    views: ['side'], anchor: ['kneeL', 'kneeR'], props: [{ kind: 'floor', from: -1.25, to: 0.5 }],
+    poses: [{ move: 1.8, hold: 0.3, says: 0, contacts, joints: rock(16) }, { move: 1.8, hold: 0.8, contacts, joints: rock(1) }],
+  })
+}
+
+// ---------- Banded external rotation, right arm, the elbow at shoulder height ----------
+{
+  const OUT = 62, POST: V = [1.05, 1.36, 0.2]
+  /** `up`: how far the forearm has turned up from level, in degrees. The palm faces the way it came from. */
+  const pose = (up: number) => {
+    const j = stand({ hip: [0, 0.925, 0], lean: 1, feet: { L: [0, 0.13], R: [0, 0.13] } }), ahead = level(OUT - 90), a = up * rad
+    armAlong(j, 'L', [0.02, -1, 0.16], [0.1, -1, 0.08]); armAlong(j, 'R', level(OUT, 1), add(mul(ahead, Math.cos(a)), [0, Math.sin(a), 0]))
+    return { joints: j, palms: { R: r3(add(mul(ahead, Math.sin(a)), [0, -Math.cos(a), 0])), L: [0, 0, 1] as V } }
+  }
+  save('warmup-band-rotation', {
+    views: ['side', 'front'], drawn_side: 'right', anchor: ANKLES, close_on: ['shoulderR', 'elbowR', 'wristR', 'handR', 'head'], seen_from: [0.2, 0.2, 1],
+    props: [{ kind: 'floor', from: -0.45, to: 1.2 }, column(POST[0] + 0.03, POST[2], 1.9), { kind: 'cable', from: POST, to: 'R', grip: 'handle', elastic: true }],
+    poses: [{ move: 2, hold: 0.3, says: 0, contacts: FEET, ...pose(-5) }, { move: 1.2, hold: 0.7, contacts: FEET, ...pose(86) }],
+  })
+}
+
+// ---------- Kneeling with the elbows on a bench, sinking the chest ----------
+{
+  const TOP = 0.45, KNEE: V = [0, 0.06, 0], WIDE = 0.17
+  /** `drop`: how far the shoulders are below the elbows. The hips stay above the knees, `back` degrees behind them. */
+  const trunk = (back: number, deg: number, arch: number) => { const j = body([0, 0, 0], { lumbar: dir(deg - arch), thorax: dir(deg + arch), head: dir(deg + 45), shrug: 16, thigh: () => mul(dir(-back), -1), shin: () => dir(269), foot: () => dir(266) }); return move(j, sub(KNEE, [j.kneeL[0], j.kneeL[1], 0])) }
+  const place = (drop: number, arch: number, back: number) => { let lo = 60, hi = 125; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (trunk(back, mid, arch).shoulderR[1] > TOP + 0.042 - drop) lo = mid; else hi = mid } return trunk(back, (lo + hi) / 2, arch) }
+  const high = place(-0.1, 0, 3), ELBOW: V = [high.shoulderR[0] + Math.sqrt(L.upperArm ** 2 - 0.1 ** 2 - (high.shoulderR[2] - WIDE) ** 2), TOP + 0.042, WIDE], fore = unit([-0.12, 1, -0.12])
+  /** The hips move so that the shoulders stay one upper arm away from the elbows. */
+  const pose = (drop: number, arch: number) => {
+    let lo = -12, hi = 25; const far = (b: number) => len(sub(place(drop, arch, b).shoulderR, ELBOW)) - L.upperArm
+    for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (far(mid) < 0) lo = mid; else hi = mid }
+    const j = place(drop, arch, (lo + hi) / 2)
+    for (const s of S) { const m = (v: V): V => [v[0], v[1], side(s) * v[2]]; j[`elbow${s}`] = m(ELBOW); j[`wrist${s}`] = add(m(ELBOW), mul(m(fore), L.forearm)); j[`hand${s}`] = add(j[`wrist${s}`], mul(m(fore), L.palm)) }
+    return j
+  }
+  const contacts = ['kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR', 'elbowL', 'elbowR', 'handL', 'handR'], palms = INWARD, x = ELBOW[0] + 0.135
+  save('warmup-chest-sink', {
+    views: ['side'], anchor: ['kneeL', 'kneeR'], close_on: ['head', 'shoulderR', 'elbowR', 'handR', 'waist'], seen_from: [0.25, 0.14, 1],
+    props: [{ kind: 'floor', from: -0.65, to: 1.3 }, { kind: 'cushion', at: r3([x, TOP - 0.04, 0]), size: [0.3, 0.08, 1.1] }, ...[-0.42, 0.42].map(z => ({ kind: 'beam', from: r3([x, 0.02, z]), to: r3([x, TOP - 0.08, z]), width: 0.05 }))],
+    poses: [{ move: 1, hold: 0.6, says: 0, contacts, palms, joints: pose(-0.1, 0) }, { move: 1, hold: 0, through: true, says: 1, contacts, palms, joints: pose(-0.03, 2) }, { move: 1.2, hold: 3, says: 1, contacts, palms, joints: pose(0.025, 4) }, { move: 1, hold: 0, through: true, says: 0, contacts, palms, joints: pose(-0.03, 2) }],
+  })
+}
+
+// ---------- One light dumbbell, the right forearm on a bench: curling the wrist, and tilting it from side to side ----------
+{
+  const TOP = 0.45, WIDE = 0.17
+  const j0 = body([0, 0, 0], { lumbar: dir(46), thorax: dir(54), head: dir(66), shrug: -8, thigh: () => mul(dir(-28), -1), shin: () => dir(269), foot: () => dir(266) })
+  move(j0, sub([0, 0.06, 0], [j0.kneeL[0], j0.kneeL[1], 0]))
+  const sh = j0.shoulderR, y = TOP + 0.042, ex = sh[0] + Math.sqrt(L.upperArm ** 2 - (sh[1] - y) ** 2 - (sh[2] - WIDE) ** 2), far = ex + L.forearm - 0.05
+  const pose = (bend: number) => {
+    const j = structuredClone(j0)
+    for (const s of S) { const z = side(s) * WIDE, right = s === 'R'; j[`elbow${s}`] = [ex, y, z]; const flat = unit([1, -0.03, 0]); j[`wrist${s}`] = add(j[`elbow${s}`], mul(flat, L.forearm)); j[`hand${s}`] = add(j[`wrist${s}`], mul(right ? [Math.cos(bend * rad), Math.sin(bend * rad), 0] : flat, L.palm)) }
+    return j
+  }
+  const contacts = ['kneeL', 'kneeR', 'ankleL', 'ankleR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'handL'], LEFT: V = [0, -1, 0]
+  const common = (seen: V) => ({ views: ['side'], drawn_side: 'right', seen_from: seen, anchor: ['kneeL', 'kneeR'], close_on: ['elbowR', 'wristR', 'handR'],
+    props: [{ kind: 'floor', from: -0.6, to: 0.9 }, { kind: 'cushion', at: r3([far - 0.15, TOP - 0.04, 0]), size: [0.3, 0.08, 1.1] }, ...[-0.42, 0.42].map(z => ({ kind: 'beam', from: r3([far - 0.15, 0.02, z]), to: r3([far - 0.15, TOP - 0.08, z]), width: 0.05 })), { kind: 'dumbbell', to: 'R' }] })
+  const up = (b: number): V => r3([-Math.sin(b * rad), Math.cos(b * rad), -0.15])
+  save('warmup-wrist-curl', { ...common([0.5, 0.35, 1]), poses: [{ move: 2, hold: 0.3, says: 0, contacts, palms: { R: up(-45), L: LEFT }, joints: pose(-45) }, { move: 1.4, hold: 0.4, contacts, palms: { R: up(45), L: LEFT }, joints: pose(45) }] })
+  const inward = { R: [0, 0, -1] as V, L: LEFT }
+  save('warmup-wrist-tilt', { ...common([0.35, 0.25, 1]), poses: [{ move: 1.6, hold: 0.4, says: 0, contacts, palms: inward, joints: pose(-28) }, { move: 1.6, hold: 0.4, contacts, palms: inward, joints: pose(20) }] })
+}
+
+// ---------- Sitting with both knees bent, dropping them from side to side ----------
+{
+  const HIP: V = [0, 0.105, 0], ANKLE: V = [0.565, 0.085, 0.3], REACH = Math.sqrt(L.thigh ** 2 + L.shin ** 2)
+  /** `tip`: how far the knees have dropped to the right, in degrees. The outer knee goes further than the one that turns in. */
+  const pose = (tip: number) => {
+    const roll = tip / 75, j = body(HIP, { lumbar: dir(-20), thorax: dir(-14), head: dir(2), shrug: -4, ...straightDown })
+    for (const s of S) {
+      const outer = side(s) * tip > 0, a = tip * (outer ? 1 : 0.74) * rad, hip = j[`hip${s}`], flat = Math.abs(roll)
+      const at: V = [0, ANKLE[1] - 0.025 * flat, side(s) * ANKLE[2]]; at[0] = hip[0] + Math.sqrt(REACH ** 2 - (at[1] - hip[1]) ** 2 - (at[2] - hip[2]) ** 2)
+      const line = unit(sub(at, hip)), lay = (v: V): V => { const w = unit(sub(v, mul(line, dot(v, line)))), k = cross(line, w); return add(mul(w, Math.cos(a)), mul(k, Math.sin(a))) }
+      const rise = lay([0, 1, 0]), along = L.thigh ** 2 / REACH, out = L.thigh * L.shin / REACH
+      j[`knee${s}`] = add(hip, add(mul(line, along), mul(rise, out))); j[`ankle${s}`] = at
+      // The foot keeps its angle to the shin and rolls onto its edge.
+      j[`toe${s}`] = add(at, mul(unit(add(mul(line, 0.94), mul(rise, -0.33 + 0.1 * flat))), L.foot))
+      arm(j, s, [-0.24, 0.035, side(s) * 0.29], [-0.6, 0, side(s) * 0.8], [-0.8, -0.6, side(s) * 0.3])
+    }
+    return j
+  }
+  const contacts = ['pelvis', 'handL', 'handR'], stop = (tip: number, says: number, hold: number, move = 1.2) => ({ move, hold, says, contacts, joints: pose(tip) }), by = (tip: number, says: number) => ({ move: 0.6, hold: 0, through: true, says, contacts, joints: pose(tip) })
+  save('warmup-hip-rotation', {
+    views: ['front', 'side'], look_down: 28, seen_from: [1, 0.5, 0.35], anchor: ['pelvis'], guided: ['ankleL', 'ankleR'], close_on: ['hipL', 'hipR', 'kneeL', 'kneeR', 'toeL', 'toeR'],
+    props: [{ kind: 'floor', from: -0.7, to: 1 }],
+    poses: [stop(0, 0, 0.4, 0.6), by(38, 1), stop(75, 1, 0.6, 0.6), by(38, 2), by(0, 2), by(-38, 2), stop(-75, 2, 0.6, 0.6), by(-38, 0)],
   })
 }
 

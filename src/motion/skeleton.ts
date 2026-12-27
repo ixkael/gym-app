@@ -71,7 +71,7 @@ export function reach(j: Joints, [root, mid, end]: [Joint, Joint, Joint], target
 
 export interface Moment { from: number; to: number; share: number; wrapped: boolean }
 /** Anything with key poses in time: a whole figure or a hand. */
-export interface Timed { poses: { move: number; hold: number; through?: boolean }[] }
+export interface Timed { poses: { move: number; hold: number; through?: boolean }[]; steady?: boolean }
 export const duration = (f: Timed) => f.poses.reduce((s, p) => s + p.move + p.hold, 0)
 
 /** From one stop to the next, over the in-between positions: speed rises and falls once. `end` may be the number of poses. */
@@ -90,7 +90,7 @@ export function momentAt(f: Timed, t: number): Moment {
     const { end, length } = run(f, i)
     // The small allowance keeps rounding from stopping just short of a key pose.
     if (left < length - 1e-6) {
-      let on = length * (1 - Math.cos(Math.PI * left / length)) / 2
+      let on = f.steady ? left : length * (1 - Math.cos(Math.PI * left / length)) / 2
       for (let k = i; ; k++) { const to = (k + 1) % n, move = f.poses[to].move; if (on < move - 1e-6 || k === end - 1) return { from: k, to, share: Math.min(1, on / move), wrapped: to === 0 }; on = Math.max(0, on - move) }
     }
     left = Math.max(0, left - length); i = end
@@ -102,7 +102,7 @@ export function timeOf(f: Timed, i: number): number {
   let t = 0
   for (let k = 0; k < i;) {
     t += f.poses[k].hold; const { end, length } = run(f, k)
-    if (end > i) { let on = 0; for (let m = k + 1; m <= i; m++) on += f.poses[m].move; return t + length * Math.acos(1 - 2 * on / length) / Math.PI }
+    if (end > i) { let on = 0; for (let m = k + 1; m <= i; m++) on += f.poses[m].move; return t + (f.steady ? on : length * Math.acos(1 - 2 * on / length) / Math.PI) }
     t += length; k = end
   }
   return t
