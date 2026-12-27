@@ -1,8 +1,8 @@
 // Offline support. Each release is saved whole in its own cache, and the app
 // keeps using the release it started with until the page asks to switch. So a
 // new release can download at any time without replacing the app mid-session.
-const VERSION = '0c807e179b36'
-const FILES = ["./","assets/index-Czm4u0hV.js","assets/scene-teJcdaGv.js","assets/body-jy5P-ETB.bin","assets/index-BirpMnIr.css","manifest.webmanifest","icon-180.png","icon-512.png"]
+const VERSION = 'd3f08a344640'
+const FILES = ["./","assets/index-BSqZq0Ix.js","assets/scene-Bua7cBdj.js","assets/body-mC92RduH.bin","assets/index-BirpMnIr.css","manifest.webmanifest","icon-180.png","icon-512.png"]
 const PREFIX = 'gym-app-'
 const POINTER = PREFIX + 'current'
 const KEY = new URL('./__current', self.registration.scope).href
