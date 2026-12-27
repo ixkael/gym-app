@@ -609,6 +609,271 @@ function reachForward(j: Joints, deg: number) {
   })
 }
 
+// ---------- Monday and Friday, the leg days ----------
+/** The foot's direction when the sole is level; `heel` lifts the heel (negative: drops it), in degrees. */
+const FLAT = 19.3, footAt = (heel = 0) => dir(90 + FLAT + heel)
+/** A foot at right angles to a shin along dir(shin), pointing `down` degrees further away from it. */
+const footOn = (shin: number, down = 0) => dir(shin - 90 + FLAT + down)
+/** Height of the ball of the foot above the ground it stands on. */
+const BALL = FLOOR_ANKLE - L.foot * Math.sin(FLAT * rad)
+/** Puts an ankle at `ankle` by bending the leg, with the knee towards `knee`. */
+function leg(j: Joints, s: 'L' | 'R', ankle: V, foot: V, knee: V) {
+  const d = Math.hypot(...sub(ankle, j[`hip${s}`])); if (d > L.thigh + L.shin) throw new Error(`leg ${s} is ${((d - L.thigh - L.shin) * 100).toFixed(1)} cm too short`)
+  j[`knee${s}`] = add(j[`hip${s}`], knee)
+  reach(j, [`hip${s}`, `knee${s}`, `ankle${s}`], ankle, L.thigh, L.shin); j[`toe${s}`] = add(ankle, mul(unit(foot), L.foot))
+}
+/** Where the ankle is when the ball of the foot is at `ball`. */
+const above = (ball: V, foot: V): V => sub(ball, mul(unit(foot), L.foot))
+const straightDown = { thigh: (): V => [0, -1, 0], shin: (): V => [0, -1, 0], foot: (): V => [1, -0.35, 0] }
+const r3 = (v: V) => v.map(n => Math.round(n * 1000) / 1000) as V
+/** Two short handles, one beside each hip, for the hands on a machine. */
+const handles = (x: number, y: number, z: number) => [-1, 1].map(k => ({ kind: 'bar', from: [r3([x - 0.07, 0, 0])[0], y, k * z], to: [r3([x + 0.07, 0, 0])[0], y, k * z] }))
+/** Closes both hands on those handles, which lie in the palms, 3 cm inside the middle of the hands. */
+const holdOn = (j: Joints, x: number, y: number, z: number) => { for (const s of S) arm(j, s, [x, y, side(s) * (z + 0.033)], [0.25, -1, 0], [-0.6, -0.5, side(s) * 0.7]); return j }
+const INWARD = pair([0, 0, -1])
+
+// ---------- Split squat, right foot in front on a step ----------
+{
+  const STEP = 0.08, FRONT: V = [0.36, STEP + FLOOR_ANKLE, 0.1], BACK: V = [-0.4, BALL, -0.1]
+  const pose = (hip: V, heel: number, lean: number) => {
+    const j = body(hip, { lumbar: dir(lean), thorax: dir(lean), head: dir(lean * 0.5), shrug: -13, ...straightDown }), foot = footAt(heel)
+    leg(j, 'R', FRONT, footAt(), [0.4, 0.1, 0]); leg(j, 'L', above(BACK, foot), foot, [0.4, -0.4, 0])
+    for (const s of S) armAlong(j, s, [0, -1, 0.16], [0.03, -1, 0.05])
+    return j
+  }
+  const contacts = ['ankleR', 'toeR', 'toeL']
+  save('split-squat', {
+    views: ['side'], drawn_side: 'right', one_side: { quads: 'R', glutes: 'R', adductors: 'R' }, seen_from: [0.6, 0.15, 1], anchor: ['pelvis'], toes_flat: ['L'],
+    props: [{ kind: 'floor', from: -0.75, to: 0.8 }, { kind: 'cushion', at: [0.42, STEP / 2, 0.1], size: [0.44, STEP, 0.36], hard: true }, { kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }, { kind: 'straps' }],
+    poses: [
+      { move: 1.2, hold: 0.4, contacts, joints: pose([-0.04, 0.86, 0], 31, 4) },
+      { move: 2.2, hold: 0.4, contacts, joints: pose([0.06, 0.525, 0], 78, 10) },
+    ],
+  })
+}
+
+// ---------- 45 degree back extension, hugging a plate ----------
+{
+  const HIP: V = [0, 0.92, 0], down = dir(225), front = dir(135)
+  const pose = (lumbar: number, thorax: number, head: number) => {
+    const j = body(HIP, { lumbar: dir(lumbar), thorax: dir(thorax), head: dir(head), shrug: -10, thigh: () => down, shin: () => down, foot: () => footOn(225) })
+    const up = dir(thorax), forward = dir(thorax + 90)
+    for (const s of S) {
+      const at = add(j.neck, add(mul(up, s === 'R' ? -0.15 : -0.25), add([0, 0, -side(s) * 0.06], mul(forward, 0.2))))
+      arm(j, s, at, add([0, 0, -side(s)], mul(up, 0.25)), add(mul(up, -1), add([0, 0, side(s) * 0.3], mul(forward, 0.1))))
+    }
+    return j
+  }
+  const straight = pose(45, 45, 45), at = (along: number, forward: number, z = 0): V => r3(add(HIP, add(mul(down, along), add(mul(front, forward), [0, 0, z]))))
+  const contacts = ['pelvis', 'ankleL', 'ankleR', 'kneeL', 'kneeR']
+  save('back-extension-45', {
+    views: ['side'], anchor: ['pelvis'], held: ['handL', 'handR'],
+    props: [
+      { kind: 'floor', from: -1, to: 0.85 }, { kind: 'plate' },
+      { kind: 'cushion', at: at(0.17, 0.14, 0.1), size: [0.08, 0.24, 0.17], tilt: 45 }, { kind: 'cushion', at: at(0.17, 0.14, -0.1), size: [0.08, 0.24, 0.17], tilt: 45 },
+      { kind: 'beam', from: at(0.17, 0.2), to: at(0.95, 0.2), width: 0.06 }, { kind: 'beam', from: at(0.3, 0.2), to: [0.02, 0.03, 0], width: 0.06 }, { kind: 'beam', from: [-0.85, 0.03, 0], to: [0.3, 0.03, 0], width: 0.06 }, { kind: 'beam', from: at(0.95, 0.2), to: [-0.6, 0.03, 0], width: 0.06 },
+      { kind: 'cushion', at: at(0.945, 0.07), size: [0.34, 0.025, 0.4], tilt: 45, hard: true },
+      { kind: 'beam', from: at(0.76, -0.085, -0.2), to: at(0.76, -0.085, 0.2), width: 0.09, soft: true }, { kind: 'beam', from: at(0.76, -0.085), to: at(0.76, 0.2), width: 0.03 },
+    ],
+    poses: [
+      { move: 1.3, hold: 0.6, contacts, joints: straight },
+      { move: 2.2, hold: 0.4, contacts, joints: pose(122, 126, 122) },
+    ],
+  })
+}
+
+// ---------- Cable chop: the cable on the right, turning to the left ----------
+{
+  /** Degrees towards the cable. */
+  const ahead = (deg: number): V => [Math.cos(deg * rad), 0, Math.sin(deg * rad)], rightOf = (deg: number): V => [-Math.sin(deg * rad), 0, Math.cos(deg * rad)]
+  const pose = (chest: number, hips: number) => {
+    const j = body([0, 0.915, 0], { lumbar: dir(0), thorax: dir(0), head: dir(2), right: rightOf(chest), hipRight: rightOf(hips), shrug: -12, ...straightDown })
+    for (const s of S) {
+      leg(j, s, [0, FLOOR_ANKLE, side(s) * 0.19], unit([0.94, -0.33, side(s) * 0.2]), [0.3, -0.4, side(s) * 0.05])
+      const c = rightOf(chest), f = ahead(chest); arm(j, s, add(j.neck, add(add(mul(f, 0.525), mul(c, side(s) * 0.032)), [0, s === 'R' ? -0.23 : -0.32, 0])), add(f, mul(c, -side(s) * 0.12)), add(mul(c, side(s) * 0.4), [0, -1, 0]))
+    }
+    return { joints: j, palms: { R: r3(mul(rightOf(chest), -1)), L: r3(rightOf(chest)) } }
+  }
+  save('cable-chop', {
+    views: ['front'], look_down: 20, drawn_side: 'right', one_side: { obliques: 'R' }, anchor: ANKLES, held: ['handL', 'handR'],
+    props: [{ kind: 'floor', from: -0.5, to: 0.8 }, column(0.35, 1.0, 1.7), { kind: 'cable', from: [0.35, 0.98, 0.93], to: 'R', grip: 'handle', shared: true }],
+    poses: [
+      { move: 3, hold: 0.4, contacts: FEET, ...pose(40, 12) },
+      { move: 1.3, hold: 0.5, contacts: FEET, ...pose(-42, -14) },
+    ],
+  })
+}
+
+// ---------- Standing calf raise: balls of the feet on a block, pads on the shoulders ----------
+{
+  const TOP = 0.2, toe: V = [0, TOP + BALL, 0]
+  const pose = (heel: number, lean: number) => {
+    const j = body([0, 0, 0], { lumbar: dir(lean), thorax: dir(1), head: dir(2), shrug: -12, thigh: () => dir(180 + lean - 3), shin: () => dir(180 + lean + 3), foot: () => footAt(heel) })
+    move(j, sub(toe, [j.toeL[0], j.toeL[1], 0]))
+    for (const s of S) arm(j, s, [j.neck[0] + 0.3, j.neck[1] - 0.06, side(s) * 0.27], [0.7, 0.7, 0], [0.2, -1, side(s) * 0.4])
+    return j
+  }
+  const contacts = ['toeL', 'toeR']
+  save('standing-calf-raise', {
+    views: ['side'], anchor: contacts, guided: ['handL', 'handR'], toes_flat: ['L', 'R'],
+    props: [{ kind: 'floor', from: -0.5, to: 0.9 }, { kind: 'cushion', at: [0.14, TOP / 2, 0], size: [0.34, TOP, 0.62], hard: true }, column(0.75, 0, 1.95),
+      { kind: 'beam', from: [0.75, 1.62, -0.27], to: [0.75, 1.62, 0.27], width: 0.05 },
+      ...S.map(s => ({ kind: 'rider', on: [`shoulder${s}`], by: [0.02, 0.075, -side(s) * 0.045], size: [0.24, 0.07, 0.12], pivot: [0.75, 1.62, side(s) * 0.14] })),
+      ...S.map(s => ({ kind: 'arm', pivot: [0.75, 1.62, side(s) * 0.27], to: s }))],
+    poses: [
+      { move: 2, hold: 2, contacts, palms: INWARD, joints: pose(-17, 4) },
+      { move: 1, hold: 0.6, contacts, palms: INWARD, joints: pose(34, 1) },
+    ],
+  })
+}
+
+// ---------- Tibialis raise, back against a wall ----------
+{
+  const WALL = -0.135, ANKLE: V = [WALL + 0.34, FLOOR_ANKLE, 0]
+  /** The foot turns about the back of the heel, 5 cm behind and 7 cm below the ankle. The legs stay straight, so the back slides up a little. */
+  const pose = (lift: number) => {
+    const c = Math.cos(lift * rad), n = Math.sin(lift * rad), x = ANKLE[0] - 0.05 + 0.05 * c - 0.07 * n, y = ANKLE[1] - 0.07 + 0.05 * n + 0.07 * c, j = body([0, y + Math.sqrt(0.848 ** 2 - x ** 2 - 0.015 ** 2), 0], { lumbar: dir(0), thorax: dir(0), head: dir(2), shrug: -12, ...straightDown })
+    for (const s of S) { leg(j, s, [x, y, side(s) * 0.11], footAt(-lift), [0.4, -0.3, 0]); armAlong(j, s, [-0.02, -1, 0.16], [0.03, -1, 0.06]) }
+    return j
+  }
+  save('tibialis-raise', {
+    views: ['side'], anchor: ['pelvis'], guided: ANKLES,
+    props: [{ kind: 'floor', from: WALL, to: 0.65 }, { kind: 'wall', x: WALL, height: 1.85 }],
+    poses: [
+      { move: 2.5, hold: 0.3, contacts: [], joints: pose(0) },
+      { move: 0.9, hold: 0.7, contacts: [], joints: pose(25) },
+    ],
+  })
+}
+
+// ---------- Hip thrust at a machine: the upper back turns over the edge of the pad ----------
+{
+  const EDGE: V = [-0.41, 0.5, 0], FOOT = 0.43
+  const pose = (trunk: number, tuck: number, head: number) => {
+    const b: Body = { lumbar: dir(trunk - tuck), thorax: dir(trunk), head: dir(head), shrug: -12, ...straightDown }, j = body([0, 0, 0], b)
+    move(j, sub(add(EDGE, mul(dir(trunk), 0.1)), j.neck))
+    for (const s of S) {
+      leg(j, s, [FOOT, FLOOR_ANKLE, side(s) * 0.13], unit([0.94, -0.33, side(s) * 0.15]), [0.3, 0.4, 0])
+      const pad = add(add(j.pelvis, mul(dir(trunk - tuck), 0.02)), mul(dir(trunk - tuck + 90), 0.235)); arm(j, s, add(pad, [0, 0, side(s) * 0.25]), dir(trunk + 180), [0.1, -0.6, side(s) * 0.8])
+    }
+    return j
+  }
+  const contacts = FEET, turn = (deg: number) => pair(r3(mul(dir(deg + 90), -1)))
+  save('hip-thrust', {
+    views: ['side'], seen_from: [0.25, 0.1, 1], anchor: ['neck'], guided: ['handL', 'handR'],
+    props: [{ kind: 'floor', from: -1.05, to: 0.75 }, { kind: 'cushion', at: [-0.5, 0.32, 0], size: [0.24, 0.13, 0.62] }, { kind: 'beam', from: [-0.5, 0.02, 0], to: [-0.5, 0.26, 0], width: 0.1 },
+      { kind: 'roller', bone: ['waist', 'pelvis'], share: 0.91, front: 0.16, lies: 'across', length: 0.72, width: 0.11, pivot: [-0.72, 0.42, 0], fork: true },
+      ...[-0.36, 0.36].map(z => ({ kind: 'beam', from: [-0.72, 0.02, z], to: [-0.72, 0.46, z], width: 0.06 })), { kind: 'beam', from: [-0.72, 0.03, -0.36], to: [-0.72, 0.03, 0.36], width: 0.06 }],
+    poses: [
+      { move: 2.2, hold: 0.3, contacts, palms: turn(303), joints: pose(303, 0, 322) },
+      { move: 1.1, hold: 1, contacts, palms: turn(271), joints: pose(271, 5, 300) },
+    ],
+  })
+}
+
+// ---------- Adductor machine, seated ----------
+{
+  const HIP: V = [0, 0.56, 0], HOLD = [0, 0.47, 0.32] as const
+  const pose = (open: number) => {
+    const out = (s: 'L' | 'R', y: number): V => [Math.cos(open * rad), y, side(s) * Math.sin(open * rad)]
+    const j = body(HIP, { lumbar: dir(-10), thorax: dir(-10), head: dir(-2), shrug: -12, thigh: s => out(s, 0.02), shin: () => [0, -1, 0], foot: s => out(s, -0.35) })
+    return holdOn(j, ...HOLD)
+  }
+  save('adductor-machine', {
+    views: ['front'], look_down: 24, anchor: ['pelvis'],
+    props: [{ kind: 'floor', from: -0.5, to: 0.8 }, { kind: 'cushion', at: [0.06, 0.415, 0], size: [0.4, 0.08, 0.4] }, { kind: 'beam', from: [0, 0.02, 0], to: [0, 0.37, 0], width: 0.09 },
+      { kind: 'cushion', at: [-0.22, 0.86, 0], size: [0.07, 0.62, 0.34], tilt: -10 }, ...handles(...HOLD),
+      ...S.map(s => ({ kind: 'roller', bone: [`hip${s}`, `knee${s}`], share: 0.82, front: 0, side: -side(s) * 0.095, lies: 'along', length: 0.2, width: 0.075 }))],
+    poses: [
+      { move: 2.5, hold: 0.6, contacts: ['pelvis', 'handL', 'handR'], palms: INWARD, joints: pose(40) },
+      { move: 1.2, hold: 0.7, contacts: ['pelvis', 'handL', 'handR'], palms: INWARD, joints: pose(5) },
+    ],
+  })
+}
+
+// ---------- Cable knee drive, right leg, the cable behind ----------
+{
+  const pose = (thigh: number, shin: number, foot: number) => {
+    const j = body([0, 0.925, 0], { lumbar: dir(1), thorax: dir(1), head: dir(2), shrug: -12, thigh: () => dir(thigh), shin: () => dir(shin), foot: () => dir(foot) })
+    leg(j, 'L', [0.01, FLOOR_ANKLE, -0.09], footAt(), [0.3, -0.4, 0])
+    arm(j, 'L', [0.532, 1.12, -0.303], [1, 0.1, 0], [0.1, -1, -0.4]); armAlong(j, 'R', [-0.02, -1, 0.2], [0.25, -1, 0.05])
+    return j
+  }
+  const contacts = ['ankleL', 'toeL', 'handL'], palms = { L: [0, 0, 1], R: [0, 0, -1] }
+  save('cable-knee-drive', {
+    views: ['side'], drawn_side: 'right', one_side: { 'hip-flexors': 'R' }, anchor: ['pelvis'],
+    props: [{ kind: 'floor', from: -1.05, to: 0.7 }, column(-0.98, 0.1, 1.5), { kind: 'cable', from: [-0.93, 0.16, 0.1], to: 'R', grip: 'ankle' }, { kind: 'bar', from: [0.53, 0.02, -0.27], to: [0.53, 1.3, -0.27] }],
+    poses: [
+      { move: 2.2, hold: 0.3, contacts: [...contacts, 'pelvis'], palms, joints: pose(190, 224, 134) },
+      { move: 1, hold: 0.6, contacts: [...contacts, 'pelvis'], palms, joints: pose(70, 186, 112) },
+    ],
+  })
+}
+
+// ---------- 45 degree leg press ----------
+{
+  const HIP: V = [0, 0.42, 0], TRUNK = -72, HOLD = [-0.02, 0.33, 0.3] as const, way = dir(45), sole = dir(-45)
+  /** `far`: from the hips to the ankles, along the rails. The feet are 17 cm up the plate, so that the heels can stay down. */
+  const pose = (far: number) => {
+    const j = body(HIP, { lumbar: dir(TRUNK), thorax: dir(TRUNK), head: dir(TRUNK + 14), shrug: -12, ...straightDown })
+    for (const s of S) leg(j, s, add(add(HIP, add(mul(way, far), mul(sole, 0.168))), [0, 0, side(s) * 0.15]), add(dir(45 - 90 + FLAT), [0, 0, side(s) * 0.12]), [-0.3, 0.6, side(s) * 0.12])
+    return holdOn(j, ...HOLD)
+  }
+  const top = pose(0.823), mid = add(HIP, mul(dir(TRUNK), 0.3)), back = dir(TRUNK - 90), rail = (d: number, z: number): V => r3(add(add(HIP, mul(way, d)), add(mul(sole, -0.07), [0, 0, z])))
+  save('leg-press-45', {
+    views: ['side'], seen_from: [-0.25, 0.35, 1], anchor: ['pelvis'], guided: ANKLES,
+    props: [{ kind: 'floor', from: -0.95, to: 1.25 }, { kind: 'cushion', at: r3(add(mid, mul(back, 0.15))), size: [0.08, 0.8, 0.44], tilt: TRUNK }, { kind: 'cushion', at: [0.05, 0.27, 0], size: [0.24, 0.08, 0.44], tilt: -12 },
+      ...[-0.36, 0.36].flatMap(z => [{ kind: 'beam', from: rail(0.3, z), to: rail(1.2, z), width: 0.05 }, { kind: 'beam', from: rail(1.2, z), to: [rail(1.2, z)[0], 0.02, z], width: 0.05 }]), { kind: 'beam', from: r3(add(mid, mul(back, 0.2))), to: [r3(mid)[0] - 0.05, 0.02, 0], width: 0.07 },
+      { kind: 'rider', on: ANKLES, by: r3(add(mul(way, FLOOR_ANKLE + 0.02), mul(sole, 0.02))), size: [0.04, 0.52, 0.66], tilt: -45, hard: true }, ...handles(...HOLD)],
+    poses: [
+      { move: 1.3, hold: 0.4, contacts: ['pelvis', 'handL', 'handR'], palms: INWARD, joints: top },
+      { move: 2.4, hold: 0.3, contacts: ['pelvis', 'handL', 'handR'], palms: INWARD, joints: pose(0.6) },
+    ],
+  })
+}
+
+// ---------- Leg curl and leg extension: the same seat, the pad behind or in front of the shins ----------
+for (const [name, pad, straight, bent] of [['seated-leg-curl', -0.075, 5, 112], ['leg-extension', 0.085, 4, 98]] as const) {
+  const HIP: V = [0, 0.66, 0], HOLD = [-0.02, 0.55, 0.3] as const, KNEE: V = [0.43, 0.66, 0]
+  const pose = (bend: number) => holdOn(body(HIP, { lumbar: dir(-14), thorax: dir(-14), head: dir(-4), shrug: -12, thigh: () => dir(90), shin: () => dir(90 + bend), foot: () => footOn(90 + bend) }), ...HOLD)
+  const contacts = ['pelvis', 'kneeL', 'kneeR', 'handL', 'handR'], curl = name === 'seated-leg-curl'
+  save(name, {
+    views: ['side'], anchor: ['pelvis'], ...(curl ? { seen_from: [0.7, 0.06, 1] } : {}),
+    props: [{ kind: 'floor', from: -0.55, to: 1.1 }, { kind: 'cushion', at: [0.12, 0.525, 0], size: [0.46, 0.08, 0.44] }, { kind: 'beam', from: [0.05, 0.02, 0], to: [0.05, 0.48, 0], width: 0.09 }, { kind: 'cushion', at: [-0.25, 0.95, 0], size: [0.07, 0.66, 0.38], tilt: -14 }, ...handles(...HOLD),
+      ...(curl ? [{ kind: 'beam', from: [0.33, 0.785, -0.2], to: [0.33, 0.785, 0.2], width: 0.1, soft: true }] : []),
+      { kind: 'roller', bone: ['kneeR', 'ankleR'], share: 0.84, front: pad, side: -0.095, lies: 'across', length: 0.4, width: 0.1, pivot: KNEE }],
+    poses: curl
+      ? [{ move: 2.5, hold: 0.4, contacts, palms: INWARD, joints: pose(straight) }, { move: 1.2, hold: 1, contacts, palms: INWARD, joints: pose(bent) }]
+      : [{ move: 3, hold: 0.4, contacts, palms: INWARD, joints: pose(bent) }, { move: 1.1, hold: 0.5, contacts, palms: INWARD, joints: pose(straight) }],
+  })
+}
+
+// ---------- Seated calf raise ----------
+{
+  const TOP = 0.12, TOE: V = [0.56, TOP + BALL, 0], HIP: V = [0, 0.52, 0]
+  const pose = (heel: number) => {
+    const j = body(HIP, { lumbar: dir(2), thorax: dir(4), head: dir(4), shrug: -12, ...straightDown }), foot = footAt(heel)
+    for (const s of S) leg(j, s, above([TOE[0], TOE[1], side(s) * 0.1], foot), foot, [0.4, 0.2, 0])
+    const along = unit(sub(j.kneeR, j.hipR)), pad = add(add(j.hipR, mul(along, 0.93 * L.thigh)), mul([-along[1], along[0], 0], 0.19))
+    for (const s of S) arm(j, s, [pad[0], pad[1], side(s) * 0.2], [1, -0.2, 0], [0, -1, side(s) * 0.7])
+    return j
+  }
+  // The arm keeps its length when its pivot is equally far from the pad's two ends of travel.
+  const middle = (j: Joints) => { const a = unit(sub(j.kneeR, j.hipR)); return add(add(j.hipR, mul(a, 0.93 * L.thigh)), mul([-a[1], a[0], 0], 0.115)) }
+  const [p, q] = [pose(-16), pose(33)].map(middle), PIVOT = Math.round(((q[0] ** 2 + q[1] ** 2 - p[0] ** 2 - p[1] ** 2) / 2 - (q[0] - p[0])) / (q[1] - p[1]) * 1000) / 1000
+  const contacts = ['pelvis', 'toeL', 'toeR'], palms = pair([-0.2, -1, 0])
+  save('seated-calf-raise', {
+    views: ['side'], anchor: ['pelvis'], guided: ['handL', 'handR'], toes_flat: ['L', 'R'],
+    props: [{ kind: 'floor', from: -0.4, to: 1.1 }, { kind: 'cushion', at: [0.02, 0.38, 0], size: [0.36, 0.08, 0.4] }, { kind: 'beam', from: [0, 0.02, 0], to: [0, 0.34, 0], width: 0.09 },
+      { kind: 'cushion', at: [0.68, TOP / 2, 0], size: [0.3, TOP, 0.5], hard: true }, column(1, 0, PIVOT + 0.06),
+      { kind: 'roller', bone: ['hipR', 'kneeR'], share: 0.93, front: 0.115, side: -0.095, lies: 'across', length: 0.56, width: 0.1, pivot: [1, PIVOT, 0] }],
+    poses: [
+      { move: 2, hold: 2, contacts, palms, joints: pose(-16) },
+      { move: 1, hold: 0.6, contacts, palms, joints: pose(33) },
+    ],
+  })
+}
+
 // ---------- Standing still, for the body map only ----------
 {
   const j = body([0, 0.93, 0], { lumbar: dir(0), thorax: dir(0), head: dir(3), shrug: -12, thigh: s => [0, -1, side(s) * 0.07], shin: s => [0, -1, side(s) * 0.05], foot: s => [0.8, -0.35, side(s) * 0.25] })

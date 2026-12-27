@@ -1,7 +1,7 @@
 // Where every piece of the 3D anatomy goes for a pose. No WebGL here, so it can be tested on its own.
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { PoseFile } from './schema.ts'
-import { across, add, chestFrame, cross, dot, len, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
+import { across, add, chestFrame, cross, dot, len, mul, slerp, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
 export interface Part { id: string; group?: string | null; kind: 'bone' | 'muscle'; side: 'mid' | 'right'; start: number; count: number; first: number; verts: number; fibres?: boolean }
 export interface Body { vertices: number; indices: number; lo: V; hi: V; segments: string[]; joints: Record<string, V>; parts: Part[] }
@@ -46,7 +46,7 @@ export function palm(f: PoseFile, { joints: j, turnOut, palms }: Figure, s: Limb
   return inward
 }
 /** Whether this hand is closed round something. */
-const holds = (f: PoseFile, s: Limb) => f.props.some(p => p.kind === 'rings' || p.kind === 'bar' || (p.kind === 'lever' || p.kind === 'cable' || p.kind === 'arm' || p.kind === 'dumbbell') && (p.to === s || p.to === 'both'))
+const holds = (f: PoseFile, s: Limb) => f.props.some(p => p.kind === 'rings' || p.kind === 'bar' || (p.kind === 'lever' || p.kind === 'cable' || p.kind === 'arm' || p.kind === 'dumbbell') && (p.to === s || p.to === 'both' || p.kind === 'cable' && p.shared) && !(p.kind === 'cable' && p.grip === 'ankle'))
 /** Hands that carry the body on the floor lie flat; so do empty hands. */
 export const onFloor = (f: PoseFile, s: Limb) => !holds(f, s) && f.poses.some(p => p.contacts.some(k => k === `hand${s}` || k === `wrist${s}`))
 export const flatHand = (f: PoseFile, s: Limb) => onFloor(f, s) || !f.held?.includes(`hand${s}`) && !holds(f, s)
@@ -61,7 +61,7 @@ export function gripAxis(body: Body, hand: Matrix4, s: Limb): V {
 }
 
 /** One matrix per segment, for one side. The left side is worked out in a mirror (z reversed), so the same mesh serves both. */
-export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false): Matrix4[] {
+export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false, toesFlat = false): Matrix4[] {
   const m = (v: V): V => s === 'R' ? v : [v[0], v[1], -v[2]], R = body.joints, side = (v: V): V => s === 'R' ? m(v) : mul(m(v), -1)
   const g = (k: string) => m(j[(k + s) as Joint]), chest = chestFrame(j, square), up = m(chest.up), forward = m(chest.forward), right = side(chest.right)
   const neck = m(j.neck), waist = m(j.waist), pelvis = m(j.pelvis), out: Record<string, Matrix4> = {}
@@ -110,8 +110,17 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   const at = (M: Matrix4, v: V) => new Vector3(...v).applyMatrix4(M).toArray() as V
   out.clavicle = limb(at(out.thorax, R.sc), at(out.scapula, R.ac), R.sc, R.ac, up, [0, 1, 0])
 
-  // Legs. Hips, knees and ankles bend about the line through the hips, so that line gives every front.
-  const hip = g('hip'), kn = g('knee'), an = g('ankle'), toe = g('toe'), ahead_ = (a: V, b: V) => cross(hips, unit(sub(b, a)))
+  // Legs. A bent knee is a hinge, which shows where the leg is turned; a straight leg faces the way the hips do.
+  const hip = g('hip'), kn = g('knee'), an = g('ankle'), toe = g('toe'), hinge = cross(unit(sub(an, kn)), unit(sub(kn, hip))), share = (v: number) => Math.min(1, Math.max(0, v))
+  const sure = share((Math.atan2(len(hinge), dot(unit(sub(an, kn)), unit(sub(kn, hip)))) / rad - 12) / 25) * share((dot(unit(hinge), hips) - 0.2) / 0.3)
+  const axis = unit(add(mul(hips, 1 - sure), mul(unit(hinge), sure))), ahead_ = (a: V, b: V) => cross(axis, unit(sub(b, a)))
   out.thigh = limb(hip, kn, R.hip, R.knee, ahead_(hip, kn)); out.shin = limb(kn, an, R.knee, R.ankle, ahead_(kn, an)); out.foot = limb(an, toe, R.ankle, R.toe, ahead_(an, toe), [0, 1, 0])
+  // The toes go on in line with the foot, or lie flat while the heel moves.
+  const top = across(ahead_(an, toe), unit(sub(toe, an))), outward = cross(unit(sub(toe, an)), top), sky: V = [0, 1, 0]
+  out.toes = toesFlat ? carry(frame(R.toe, sky, sub(R.toe, R.ankle)), frame(toe, sky, cross(sky, outward))) : out.foot
+  // The kneecap glides round the end of the thigh bone, turning about 0.7 times as far as the shin.
+  const cap = slerp(unit(sub(kn, hip)), unit(sub(an, kn)), 0.7); out.kneecap = carry(frame(R.knee, sub(R.ankle, R.knee), X), frame(kn, cap, cross(axis, cap)))
+  // The Achilles tendon runs straight from the back of the shin to the heel.
+  const cord = at(out.shin, R.cordTop), heel = at(out.foot, R.heel); out.cord = limb(cord, heel, R.cordTop, R.heel, ahead_(cord, heel))
   return body.segments.map(k => out[k])
 }

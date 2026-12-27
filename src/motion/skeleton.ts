@@ -129,9 +129,15 @@ export function figureAt(f: PoseFile, t: number): Figure {
       const foot = sub(j[`toe${s}`], j[k])
       reach(j, l.leg, target, length(l.leg[1], l.leg[0]), length(l.leg[2], l.leg[1]))
       j[`toe${s}`] = add(j[k], foot)
+    } else if (k.startsWith('toe')) {
+      // The ball of the foot stays put while the heel rises or drops.
+      const foot = sub(j[k], j[`ankle${s}`])
+      reach(j, l.leg, sub(target, foot), length(l.leg[1], l.leg[0]), length(l.leg[2], l.leg[1]))
+      j[k] = add(j[`ankle${s}`], foot)
     }
   }
-  for (const k of A.contacts) if (B.contacts.includes(k)) put(k, lerp(a[k], b[k], share))
+  const both = A.contacts.filter(k => B.contacts.includes(k))
+  for (const k of both) if (!k.startsWith('toe') || !both.includes(k.replace('toe', 'ankle') as Joint)) put(k, lerp(a[k], b[k], share))
   for (const k of f.guided ?? []) put(k, lerp(a[k], b[k], share))
   if (f.held) {
     const c0 = chestFrame(first), c = chestFrame(j)

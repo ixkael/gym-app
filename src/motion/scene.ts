@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import binary from './body.bin?url'
 import about from './body.json'
 import { mirrored } from './mirror.ts'
-import { bandWay, beltAt, ropeDepth } from './kit.ts'
+import { bandWay, beltAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
 import { cameraOf, frame as flatFrame, TENDONS, type Marks } from './draw.ts'
 import { flatHand, gripAxis, gripPoint, palm, segments, type Body, type Limb, type Part } from './rig.ts'
 import type { PoseFile } from './schema.ts'
@@ -16,6 +16,7 @@ type Role = 'bone' | 'main' | 'helping' | 'other' | 'cuff'
 export const LOOK = { bone: '#d9cfb8', main: '#d8442b', helping: '#3f9dff', other: '#8f6a63', cuff: '#c98276', cord: '#f4ecd6', tendon: '#6fd0c5' }
 const body = about as unknown as Body, SIDES: Limb[] = ['R', 'L'], rad = Math.PI / 180
 const BLADE = body.segments.indexOf('scapula'), HUMERUS = body.segments.indexOf('humerus'), HAND = body.segments.indexOf('hand')
+const CUFF = ['rotator-cuff']
 /** The deltoid lies between two extremes: straight fibres (1) cut into the joint, turning with the joint (0) sags. */
 const STRAIGHT = 0.5
 /** The rings lean outwards, so that the straps pass outside the arms. */
@@ -183,7 +184,7 @@ export class Scene {
   }
   private pose(t: number): Figure {
     const g = figureAt(this.file, t)
-    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g, s), this.file.square_chest).forEach((M, i) => this.seg[s][i].copy(M))
+    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g, s), this.file.square_chest, this.file.toes_flat?.includes(s)).forEach((M, i) => this.seg[s][i].copy(M))
     return g
   }
 
@@ -194,7 +195,7 @@ export class Scene {
     const depth = middle[0] * c.look[0] + middle[1] * c.look[1] + middle[2] * c.look[2], at = add(add(mul(c.right, x + w / 2), mul(c.up, -(y + h / 2))), mul(c.look, depth))
     this.aims.whole = { at: z(at), from: z(mul(c.look, -1)), high: h * 1.04, wide: w * 1.04 }
 
-    this.aims.close = this.closeOn(this.marks.main.length ? this.marks.main : this.marks.helping); this.aims.cuff = this.closeOn(['rotator-cuff'])
+    this.aims.close = this.closeOn(this.marks.main.length ? this.marks.main : this.marks.helping); this.aims.cuff = this.closeOn(CUFF)
   }
   /** The view that holds these muscles through the whole movement. */
   private closeOn(groups: string[]) {
@@ -206,7 +207,7 @@ export class Scene {
       if (!lead) pts.push(joints.wristL, joints.wristR, joints.elbowR, joints.elbowL, joints.handL, joints.handR)
       for (const p of body.parts) if (groups.includes(p.group ?? '')) for (const s of sides === 'both' && !only ? SIDES : [side]) for (let i = p.first; i < p.first + p.verts; i += 9) pts.push(this.skin(i, s))
     }
-    let from = unit(way); if (f.props.some(p => p.kind === 'floor') && from[1] < 0.06) from = unit([from[0], 0.06, from[2]])
+    let from = unit(f.seen_from && groups !== CUFF ? f.seen_from : way); if (f.props.some(p => p.kind === 'floor') && from[1] < 0.06) from = unit([from[0], 0.06, from[2]])
     // Straight from above there is no telling which way is up, so stay a little to the side.
     if (Math.abs(from[1]) > 0.9) from = unit([from[0], Math.sign(from[1]) * 0.9 * Math.hypot(from[0], from[2]) / 0.436, from[2]])
     const right = unit([from[2], 0, -from[0]]), up: V = [from[1] * right[2] - from[2] * right[1], from[2] * right[0] - from[0] * right[2], from[0] * right[1] - from[1] * right[0]]
@@ -258,7 +259,9 @@ export class Scene {
       if (p.kind === 'lever') { const a = rod(0.0175, grey), b = rod(0.0175, grey), grip = rod(0.017, wood); todo.push(() => { const h = this.grip(p.to), corner: V = [h[0], p.pivot[1], h[2]]; span(a, p.pivot, corner); span(b, corner, h); span(grip, add(h, [0, 0.07, 0]), sub(h, [0, 0.07, 0])) }) }
       if (p.kind === 'arm') { const a = rod(0.0175, grey), grip = rod(0.016, wood); todo.push(() => { const h = this.grip(p.to), b = mul(this.bar(p.to), 0.06); span(a, p.pivot, h); span(grip, add(h, b), sub(h, b)) }) }
       if (p.kind === 'bar') span(rod(0.015, wood), p.from, p.to)
-      if (p.kind === 'cushion') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), pad)); x.position.set(...p.at); x.rotation.z = -p.tilt * rad }
+      if (p.kind === 'cushion') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)); x.position.set(...p.at); x.rotation.z = -p.tilt * rad }
+      if (p.kind === 'rider') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)), rodTo = p.pivot && rod(0.02, grey); x.rotation.z = -p.tilt * rad; todo.push(j => { const at = riderAt(j, p); x.position.set(...at); if (rodTo) span(rodTo, p.pivot!, at) }) }
+      if (p.kind === 'roller') { const x = rod(p.width / 2, pad), rods = p.pivot ? [0, 1].slice(p.fork ? 0 : 1).map(() => rod(0.02, grey)) : []; todo.push(j => { const r = rollerAt(j, p); span(x, ...r.ends); r.arms.forEach((a, i) => span(rods[i], ...a)) }) }
       if (p.kind === 'dumbbell') { const rods = [rod(0.014, grey), rod(0.045, dark), rod(0.045, dark)]; todo.push(() => { const h = this.grip(p.to), b = this.bar(p.to), at = (d: number) => add(h, mul(b, d)); span(rods[0], at(-0.07), at(0.07)); span(rods[1], at(0.065), at(0.125)); span(rods[2], at(-0.065), at(-0.125)) }) }
       if (p.kind === 'straps') for (const s of SIDES) { const x = rod(0.034, dark), tail = rod(0.009, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)); span(x, wr, add(wr, mul(b, 0.035))); span(tail, add(wr, mul(sub(this.grip(s), j[`hand${s}`]), 0.8)), this.grip(s)) }) }
       if (p.kind === 'band') { const rods = [0, 1, 2].map(() => rod(0.008, dark)); todo.push(j => { const way = bandWay(j, this.held(j, 'L'), this.held(j, 'R')); rods.forEach((r, i) => span(r, way[i], way[i + 1])) }) }
@@ -270,7 +273,8 @@ export class Scene {
       if (p.kind === 'cable') {
         const wheel = put(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), dark)), line = rod(0.003, cord); wheel.position.set(...p.from)
         if (p.grip === 'cuff') { const s = p.to as Limb, cuff = rod(0.037, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)), at = (n: number) => add(wr, mul(b, n)); span(cuff, at(0.015), at(0.06)); span(line, p.from, at(0.035)) }) }
-        if (p.grip === 'handle') { const s = p.to as Limb, grip = rod(0.015, wood); todo.push(() => { const h = this.grip(s); const b = mul(this.bar(s), 0.065); span(grip, add(h, b), sub(h, b)); span(line, p.from, h) }) }
+        if (p.grip === 'ankle') { const s = p.to as Limb, cuff = rod(0.045, dark); todo.push(j => { const c = cuffAt(j, s); span(cuff, ...c); span(line, p.from, lerp(...c, 0.5)) }) }
+        if (p.grip === 'handle') { const s = p.to as Limb, grip = rod(0.015, wood); todo.push(() => { const h = p.shared ? lerp(this.grip('L'), this.grip('R'), 0.5) : this.grip(s), b = mul(this.bar(s), p.shared ? 0.105 : 0.065); span(grip, add(h, b), sub(h, b)); span(line, p.from, h) }) }
         if (p.grip === 'bar') { const bar = rod(0.015, wood); todo.push(() => { const L = this.grip('L'), R = this.grip('R'), out = mul(unit(sub(R, L)), 0.09); span(bar, sub(L, out), add(R, out)); span(line, p.from, lerp(L, R, 0.5)) }) }
         if (p.grip === 'rope') { const ropes = SIDES.map(() => rod(0.013, wood)); todo.push(() => { const L = this.grip('L'), R = this.grip('R'), mid = lerp(L, R, 0.5), knot = add(mid, mul(unit(sub(p.from, mid)), ropeDepth(p.rope, L, R))); SIDES.forEach((s, i) => { const h = this.grip(s); span(ropes[i], knot, add(h, mul(unit(sub(h, knot)), 0.06))) }); span(line, p.from, knot) }) }
       }

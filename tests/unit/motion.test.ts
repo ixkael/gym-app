@@ -6,7 +6,7 @@ import { draw, MUSCLES, TENDON_NAMES } from '../../src/motion/draw.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
 import { bandPoints, handAt } from '../../src/motion/hand.ts'
 import { exerciseMovement } from '../../src/ui/Motion.tsx'
-import { BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, momentAt, sub, timeOf, type Joints, type V } from '../../src/motion/skeleton.ts'
+import { BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, lerp, momentAt, sub, timeOf, type Joints, type V } from '../../src/motion/skeleton.ts'
 
 const { data } = loadFromDisk(process.cwd())
 const files = Object.entries(data.poses)
@@ -36,8 +36,8 @@ function jump(f: PoseFile) {
 }
 const inChest = (j: Joints, p: V) => { const c = chestFrame(j), o = sub(p, j.neck); return [dot(o, c.up), dot(o, c.right), dot(o, c.forward)] as V }
 
-it('every exercise of Wednesday, Thursday and the wrist-light session has a picture', () => {
-  for (const s of ['ring-push', 'wrist-light', 'bar-pull', 'bar-pull-silks']) for (const i of data.programme.sessions[s].items) {
+it('every exercise of Monday, Wednesday, Thursday, Friday and the wrist-light session has a picture', () => {
+  for (const s of ['machine-legs', 'ring-push', 'wrist-light', 'bar-pull', 'bar-pull-silks', 'floor-legs']) for (const i of data.programme.sessions[s].items) {
     const stage = data.programme.settings_defaults.skill_stages[i.exercise], m = exerciseMovement(data, data.exercises[i.exercise], stage)
     expect(m, i.exercise).not.toBeNull()
     // Each key position has its own words.
@@ -45,7 +45,23 @@ it('every exercise of Wednesday, Thursday and the wrist-light session has a pict
   }
 })
 
+/** How far the leg joints are bent, in degrees: hip and knee forward and back from straight, ankle up (+) or down (-) from a right angle. */
+function legAngles(j: Joints, s: 'L' | 'R') {
+  const u = (a: V, b: V) => { const d = sub(b, a), l = len(d); return [d[0] / l, d[1] / l, d[2] / l] as V }, right = u(j.hipL, j.hipR), deg = 180 / Math.PI
+  const thigh = u(j[`hip${s}`], j[`knee${s}`]), shin = u(j[`knee${s}`], j[`ankle${s}`]), foot = u(j[`ankle${s}`], j[`toe${s}`]), down = u(j.waist, j.pelvis)
+  /** The angle from a to b, positive when b is turned forwards (about the line through the hips). */
+  const turn = (a: V, b: V) => Math.sign(dot([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], right) || 1) * Math.acos(Math.min(1, Math.max(-1, dot(a, b)))) * deg
+  // The line from the ankle to the ball of the foot slopes 19 degrees when the sole is level.
+  return { hip: turn(down, thigh), knee: -turn(thigh, shin), ankle: turn(shin, foot) - (90 - 19.3) }
+}
+/** Furthest any leg joint goes beyond what a real one can do, in degrees. A foot pointed 70 degrees is one pressed down when kneeling. */
+function beyond(f: PoseFile) {
+  const over = (v: number, lo: number, hi: number) => Math.max(0, lo - v, v - hi)
+  return Math.max(...times(f).flatMap(t => (['L', 'R'] as const).map(s => { const a = legAngles(figureAt(f, t).joints, s); return Math.max(over(a.hip, -30, 125), over(a.knee, -5, 145), over(a.ankle, -70, 30)) })))
+}
+
 describe.each(files)('%s', (_, f) => {
+  it('hips, knees and ankles stay within human range', () => expect(beyond(f)).toBeLessThan(1))
   it('no limb changes length by 1%', () => expect(stretch(f)).toBeLessThan(0.01))
   it('fixed hands and feet stay within 1 cm', () => expect(slip(f)).toBeLessThan(0.01))
   it('moves without jumps, also where the loop closes', () => expect(jump(f)).toBeLessThan(0.05))
@@ -62,6 +78,7 @@ describe('the checks fail on a broken pose', () => {
   it('a stretched shin', () => { const b = copy(f); b.poses[1].joints.ankleL[1] -= 0.03; expect(stretch(b)).toBeGreaterThan(0.01) })
   it('a hand that slides 4 cm', () => { const b = copy(f); for (const k of ['handL', 'handR'] as const) b.poses[1].joints[k][0] += 0.04; expect(slip(b)).toBeGreaterThan(0.01) })
   it('a hand out of reach', () => { const b = copy(f); for (const k of JOINTS) if (!/hand/.test(k)) b.poses[1].joints[k][1] += 0.5; expect(Math.max(slip(b), stretch(b))).toBeGreaterThan(0.01) })
+  it('a knee bent the wrong way', () => { const b = copy(f), j = b.poses[1].joints; j.ankleR = [j.kneeR[0] + 0.3, j.kneeR[1] - 0.29, j.kneeR[2]]; expect(beyond(b)).toBeGreaterThan(5) })
   it('a position reached too fast', () => { const b = copy(f); b.poses[1].move = 0.02; expect(jump(b)).toBeGreaterThan(0.05) })
 })
 
@@ -145,6 +162,44 @@ describe('the new movements do what their texts say', () => {
     for (const j of [b, c]) { expect(Math.abs(j.elbowR[1] - j.shoulderR[1])).toBeLessThan(0.1); expect(j.elbowR[2]).toBeGreaterThan(j.shoulderR[2] + 0.2) }
     expect(Math.abs(b.handR[1] - b.head[1])).toBeLessThan(0.08); expect(c.handR[1] - c.elbowR[1]).toBeGreaterThan(0.3); expect(Math.abs(c.handR[0] - c.elbowR[0])).toBeLessThan(0.05)
   })
+  const bend = (id: string, i: number, s: 'L' | 'R' = 'R') => legAngles(key(id, i), s)
+  it('split squat: back knee just above the floor, front knee over the toes, front foot still on the step, trunk hardly leaning', () => {
+    const j = key('split-squat', 1), all = over('split-squat'); expect(j.kneeL[1]).toBeGreaterThan(0.05); expect(j.kneeL[1]).toBeLessThan(0.14); expect(j.kneeR[0] - j.ankleR[0]).toBeGreaterThan(0.08)
+    for (const k of ['ankleR', 'toeR'] as const) expect(spreadOf(all.map(p => p[k][1]))).toBeLessThan(0.005); expect(Math.min(...all.map(p => p.kneeL[1]))).toBeGreaterThan(0.05)
+  })
+  it('back extension: from straight to a fold at the hips, with a flat back', () => {
+    expect(Math.abs(bend('back-extension-45', 0).hip)).toBeLessThan(3); expect(bend('back-extension-45', 1).hip).toBeGreaterThan(70)
+    for (const j of over('back-extension-45')) expect(angle(j.pelvis, j.waist, j.neck)).toBeGreaterThan(170)
+  })
+  it('chop: the chest turns about 80 degrees, the hips a little, the arms stay long, 3 s back', () => {
+    const way = (a: V, b: V) => Math.atan2(b[0] - a[0], b[2] - a[2]) * 180 / Math.PI, all = over('cable-chop')
+    expect(spreadOf(all.map(j => way(j.shoulderL, j.shoulderR)))).toBeGreaterThan(70); const hips = spreadOf(all.map(j => way(j.hipL, j.hipR))); expect(hips).toBeGreaterThan(15); expect(hips).toBeLessThan(35)
+    for (const j of all) expect(Math.min(elbow(j, 'L'), elbow(j, 'R'))).toBeGreaterThan(125); expect(data.poses['cable-chop'].poses[0].move).toBe(3)
+  })
+  it.each([['standing-calf-raise', -10, 10], ['seated-calf-raise', 60, 110]] as const)('%s: the heel goes from below to well above the ball of the foot, 2 s pause low', (id, lo, hi) => {
+    const [a, b] = [key(id, 0), key(id, 1)]; expect(a.ankleR[1] - a.toeR[1]).toBeLessThan(0.03); expect(b.ankleR[1] - a.ankleR[1]).toBeGreaterThan(0.09); expect(data.poses[id].poses[0].hold).toBe(2)
+    for (const i of [0, 1]) { const k = bend(id, i).knee; expect(k).toBeGreaterThan(lo); expect(k).toBeLessThan(hi) }
+  })
+  it('tibialis raise: the back stays on the wall, the heel on the floor, the toes rise', () => {
+    const all = over('tibialis-raise'); for (const k of ['neck', 'pelvis'] as const) expect(spreadOf(all.map(j => j[k][0]))).toBeLessThan(0.001); expect(spreadOf(all.map(j => j.toeR[1]))).toBeGreaterThan(0.07)
+    // The heel: 5 cm behind and 7 cm below the ankle when the foot is flat.
+    const heel = all.map(j => { const d = sub(j.toeR, j.ankleR), a = Math.atan2(d[1], d[0]) + 19.3 * Math.PI / 180; return [j.ankleR[0] - 0.05 * Math.cos(a) + 0.07 * Math.sin(a), j.ankleR[1] - 0.05 * Math.sin(a) - 0.07 * Math.cos(a)] })
+    for (const i of [0, 1]) expect(spreadOf(heel.map(h => h[i]))).toBeLessThan(0.01)
+  })
+  it('hip thrust: hips level with the knees and shins upright at the top, the back turning over the edge of the pad', () => {
+    const j = key('hip-thrust', 1); expect(Math.abs(j.hipR[1] - j.kneeR[1])).toBeLessThan(0.05); expect(Math.abs(j.kneeR[0] - j.ankleR[0])).toBeLessThan(0.05); expect(key('hip-thrust', 0).hipR[1]).toBeLessThan(j.hipR[1] - 0.18)
+    const edge = over('hip-thrust').map(p => lerp(p.neck, p.waist, 0.1 / 0.29)); for (const i of [0, 1]) expect(spreadOf(edge.map(e => e[i]))).toBeLessThan(0.01)
+  })
+  it('adductors: the knees go from wide to together', () => { const w = (i: number) => key('adductor-machine', i).kneeR[2] - key('adductor-machine', i).kneeL[2]; expect(w(0)).toBeGreaterThan(0.65); expect(w(1)).toBeLessThan(0.3) })
+  it('knee drive: from behind the body to above the hip, standing tall', () => { const [a, b] = [0, 1].map(i => key('cable-knee-drive', i)); expect(a.kneeR[0]).toBeLessThan(a.hipR[0] - 0.05); expect(b.kneeR[1]).toBeGreaterThan(b.hipR[1] + 0.05); expect(spreadOf(over('cable-knee-drive').map(j => j.neck[0]))).toBeLessThan(0.001) })
+  it('leg press: the feet travel along the 45 degree rails, the hips stay on the pad', () => {
+    const all = over('leg-press-45'), f = all.map(j => j.ankleR); expect(spreadOf(f.map(p => p[0] - p[1]))).toBeLessThan(0.005); expect(spreadOf(f.map(p => p[0]))).toBeGreaterThan(0.14); expect(spreadOf(all.map(j => j.pelvis[1]))).toBeLessThan(0.001)
+    expect(bend('leg-press-45', 0).knee).toBeGreaterThan(5); expect(bend('leg-press-45', 1).knee).toBeGreaterThan(80)
+  })
+  it.each([['seated-leg-curl', 0, 1], ['leg-extension', 1, 0]] as const)('%s: only the knees move, between straight and well bent', (id, straight, bent) => {
+    expect(bend(id, straight).knee).toBeLessThan(8); expect(bend(id, bent).knee).toBeGreaterThan(90); expect(spreadOf(over(id).map(j => j.kneeR[1]))).toBeLessThan(0.001)
+  })
+  it('leg extension: 3 s down; leg curl: 1 s squeeze', () => { expect(data.poses['leg-extension'].poses[0].move).toBe(3); expect(data.poses['seated-leg-curl'].poses[1].hold).toBe(1) })
   it('the listed tempos are kept', () => {
     const keys: Record<string, string[]> = { 'cuff-lateral-raise': ['down', 'bottom', 'up', 'top'], 'cable-pushdown': ['up', 'top', 'down', 'bottom'], 'pec-deck': ['open', 'stretch', 'close', 'squeeze'], 'rear-delt-cable-flye': ['close', '', 'open', 'hold'] }
     for (const [id, k] of Object.entries(keys)) { const T = data.exercises[id].motion!.tempo_seconds!, [a, b] = data.poses[id].poses; expect([a.move, a.hold, b.move, b.hold], id).toEqual(k.map(x => x ? T[x] : 0)) }

@@ -1,5 +1,6 @@
 // Where equipment that hangs on the body goes; shared by the 3D body and the drawing.
-import { add, cross, dot, lerp, mul, sub, unit, type Joints, type V } from './skeleton.ts'
+import type { PoseFile } from './schema.ts'
+import { across, add, cross, dot, lerp, mul, sub, unit, type Joints, type V } from './skeleton.ts'
 
 /** How far the knot of a rope is ahead of the point between the hands, for a rope of fixed length. */
 export const ropeDepth = (rope: number | undefined, L: V, R: V) => rope ? Math.sqrt(Math.max(0.0009, rope ** 2 - Math.hypot(...sub(R, L)) ** 2 / 4)) : 0.17
@@ -18,3 +19,16 @@ export function beltAt(j: Joints) {
   const middle = lerp(j.pelvis, j.waist, 0.3), front = add(middle, mul(forward, 0.12)), top: V = add(front, [0.075, -0.2, 0])
   return { up, forward, right, middle, sides: [-0.09, 0.09].map(z => add(front, add(mul(right, z), mul(forward, -0.02)))), top, plate: add(top, [0, -0.12, 0]) as V }
 }
+
+type Prop<K> = Extract<PoseFile['props'][number], { kind: K }>
+/** The middle of a machine pad that travels with the body. */
+export const riderAt = (j: Joints, p: Prop<'rider'>): V => add(mul(p.on.reduce<V>((s, k) => add(s, j[k]), [0, 0, 0]), 1 / p.on.length), p.by)
+/** A round pad against a limb: its middle and its two ends. */
+export function rollerAt(j: Joints, p: Prop<'roller'>) {
+  const [a, b] = p.bone.map(k => j[k]), along = unit(sub(b, a)), right = across(sub(j.hipR, j.hipL), along)
+  const middle = add(lerp(a, b, p.share), add(mul(cross(right, along), p.front), mul(right, p.side))), half = mul(p.lies === 'along' ? along : right, p.length / 2)
+  const ends: [V, V] = [sub(middle, half), add(middle, half)], q = p.pivot
+  return { middle, ends, arms: !q ? [] : p.fork ? ends.map(e => [[q[0], q[1], e[2]], e] as [V, V]) : [[q, middle] as [V, V]] }
+}
+/** An ankle cuff: its lower and upper edge. */
+export function cuffAt(j: Joints, s: 'L' | 'R'): [V, V] { const up = unit(sub(j[`knee${s}`], j[`ankle${s}`])); return [0.05, 0.1].map(d => add(j[`ankle${s}`], mul(up, d))) as [V, V] }
