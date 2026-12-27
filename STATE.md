@@ -12,7 +12,9 @@
 - 2026-12-27: the nine other Wednesday and wrist-light movements drawn, plus the bar version of the pushdown: 14 moving pictures in all. New: cables, cuffs, rope, machine arm, a hand close-up (`src/motion/hand.ts`), mirroring, a view from behind. 158 unit and 24 browser tests pass. A fresh reviewer compared stills with the texts: the rear-delt flye was misleading from the front (looked like a lateral raise, muscle hidden), now drawn from behind; the punch path was straightened. Small points left: the shoulder-blade reach of the punch is small (about 7 cm), and the closed finger-band position is crowded. Corrected flye not re-reviewed by the fresh reader. Not checked: real iPhone, owner's eye. Published 2026-12-27.
 - 2026-12-27: owner finds the 14 pictures fine. Added a free order of exercises: Menu, "Do another exercise next" (`doNext` in `src/store/workout.ts`); what is left comes back afterwards, pairs stay together, easy sets move with their exercise. 161 unit and 25 browser tests pass. Published 2026-12-27.
 - 2026-12-27: owner asked for a prototype with real anatomy (BodyParts3D, CC BY 4.0) on the ring dip and lateral raise, not published in the app.
-- NEXT: owner looks at the 14 pictures and uses the app for a real Wednesday; then Thursday's movements.
+- 2026-12-27: prototype finished: private page https://claude.ai/artifact/57mfraWrkyAMgq6tcB5Uhp (slug 21568bcb-4209-4631-a731-29ea090a7d6b), code on the LOCAL, unpushed branch `anatomy-prototype`, `explore/anatomy/` (README there: sources, how to rebuild, limits). 80,000 triangles, 2.3 MB of anatomy; about 30 pictures per second in Safari's engine and Chrome on the laptop; all buttons and turning tested. Joints coincide with the pose files. Not in the app. Not checked: the private page itself as served, a real iPhone.
+- Gap that matters: the source has no latissimus and no rectus abdominis. The latissimus is a main muscle on Thursday (pull-ups, pulldown). Z-Anatomy has them, under CC BY-SA 4.0 (adapted meshes must be shared alike).
+- NEXT: owner compares the 3D page with the drawings on the phone and chooses the style; no more pictures are drawn before that.
 
 ## Decided by default (change in the file named)
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
@@ -49,31 +51,32 @@
 - Working and published for the whole week. Every exercise of Wednesday and of the wrist-light session has a moving picture. Other days still show texts, except for shared exercises. One of the six push-day warm-up steps has a picture.
 - Biggest open risk: nothing has been checked on the real phone or judged by eye by the owner.
 
-## Work planned: Thursday's pictures (`BUILD_BRIEF.md`, step 4)
-1. Corrections from the owner on the 14 pictures and from a real session.
-2. Seven movements: `muscle-up-transition.2`, `weighted-pull-up`, `chest-supported-row`, `cross-body-hammer-curl`, `one-arm-cable-pulldown`, `wrist-curl-pair`, and `face-pull` (silks weeks). The flye is done. New equipment: pull-up bar, dumbbells, belt weight, incline bench.
-- Same thresholds: bone length 1%, fixed hands and feet 1 cm, jumps 5 cm per 1/60 s, balance on the rings 4 cm. Then a fresh review of stills, then publish.
+## Work planned: the 3D body in the app (if chosen; plan not written yet)
+1. Missing muscles: latissimus and rectus abdominis from Z-Anatomy, fitted to this skeleton. Passes if ends lie on their bones (within 1 cm, value chosen here) and the back looks right to a fresh reviewer; else keep drawings for back movements.
+2. Into the app: new `src/motion/` viewer, `src/ui/Motion.tsx`, three.js in `package.json`, anatomy file in `public/`, offline script. All 14 pictures; hand close-ups stay drawings; the drawing stays as fallback. Passes if all tests pass, the app works offline, and the picture runs at 25 per second or more (value chosen here).
+3. Fresh review of stills against the texts, then publish.
+- If the drawings are kept: bigger muscles and a close-up in `src/motion/draw.ts`, then Thursday's seven: `muscle-up-transition.2`, `weighted-pull-up`, `chest-supported-row`, `cross-body-hammer-curl`, `one-arm-cable-pulldown`, `wrist-curl-pair`, `face-pull`. Thresholds: bone length 1%, fixed hands and feet 1 cm, jumps 5 cm per 1/60 s, balance on the rings 4 cm.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Time and cost | Main risk |
 |---|---|---|---|---|---|
-| Step by step (A, normal) | corrections, then two or three pictures at a time | about 4: after each group | 1 reviewer | no paid compute | slow |
-| **Standard (B, normal)** | corrections, then Thursday's seven | none expected, then the end | 1 reviewer | no paid compute | the muscle-up looks wrong although tests pass |
-| Long run (C, long) | Thursday, then Friday, Saturday, Sunday and Monday | only if a movement cannot be made readable | up to 6 reviewers | several times the standard run | a style fault copied into some 30 pictures |
-- Recommendation: standard, because the owner has not yet judged the first 14.
-- I would decide on my own: grips and equipment variants; viewing angles.
-- Likely problem: the muscle-up transition, where hands, rings and elbows move together; early sign: the hand or bone-length test fails; I would add key positions.
-- Gates: the tests above and the fresh review. Stops at any level: none expected.
-- Not forecast: a view from behind for the rear-delt flye; an own picture for the rope pushdown.
+| Step by step (A, normal) | the two missing muscles | 1: after them | none | no paid compute | slow |
+| **Standard (B, normal)** | missing muscles, then the 3D body in the app for the 14 pictures | none expected, then the end | 1 reviewer | no paid compute | a movement looks wrong although tests pass |
+| Long run (C, long) | the same, then Thursday's seven | only if the missing muscles cannot be fitted | about 3 reviewers | about twice the standard run (guess) | a fault in the shoulder copied into 21 pictures |
+- Recommendation: standard, because the phone has not been tried yet.
+- I would decide on my own: viewing angles, which muscles fade; both reversible.
+- Likely problem: hanging with arms overhead distorts the shoulder more than these two movements; early sign: stretched or folded muscle there; I would add intermediate shoulder positions.
+- Gates: the tests above and the fresh review. Stops at any level: none expected; the prompt approves the edits in `src/`.
+- Not forecast: the missing latissimus, which decides whether Thursday can use this source alone.
 
 ## Next session prompt
 /resume
-do:     apply my corrections, then draw Thursday's seven movements
-why:    every exercise on Thursday shows how it is done, as Wednesday now does
+do:     add the missing muscles, then put the 3D body into the app
+why:    show the real shape and position of the muscles in every exercise
 level:  B        <- A checkpoint | B gated | C autonomous
 run:    normal   <- normal | long
-- the 14 pictures ............... a   <- a good | b corrections in notes
-- "left side" of side bend ...... a   <- a lying on the left | b working the left
-- rear-delt flye from behind .... a   <- a keep | b back to the front
+- style of the pictures ......... a   <- a 3D anatomy | b better drawings | c keep as now
+- first view .................... a   <- a close-up, working muscles | b whole body
+- missing back and abs .......... a   <- a from Z-Anatomy, share-alike | b leave out, say so
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
