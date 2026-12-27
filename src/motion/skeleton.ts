@@ -1,0 +1,127 @@
+// Moves a figure between key poses without changing the length of any limb.
+// World axes in metres: x is where the person faces when upright, y is up, z is their right.
+import type { PoseFile } from './schema.ts'
+
+export type V = [number, number, number]
+export type Joints = Record<Joint, V>
+/** Every bone, as [end, start]. The order matters: a start is always placed before its end. */
+export const BONES = [
+  ['waist', 'pelvis'], ['neck', 'waist'], ['head', 'neck'],
+  ['shoulderL', 'neck'], ['elbowL', 'shoulderL'], ['wristL', 'elbowL'], ['handL', 'wristL'],
+  ['shoulderR', 'neck'], ['elbowR', 'shoulderR'], ['wristR', 'elbowR'], ['handR', 'wristR'],
+  ['hipL', 'pelvis'], ['kneeL', 'hipL'], ['ankleL', 'kneeL'], ['toeL', 'ankleL'],
+  ['hipR', 'pelvis'], ['kneeR', 'hipR'], ['ankleR', 'kneeR'], ['toeR', 'ankleR'],
+] as const
+export type Joint = 'pelvis' | (typeof BONES)[number][0]
+export const JOINTS: Joint[] = ['pelvis', ...BONES.map(b => b[0])]
+
+export const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+export const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k]
+export const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const len = (a: V) => Math.hypot(...a)
+export const unit = (a: V): V => { const l = len(a); return l < 1e-9 ? [0, 1, 0] : mul(a, 1 / l) }
+export const lerp = (a: V, b: V, t: number): V => add(a, mul(sub(b, a), t))
+/** The part of `a` at right angles to the unit vector `n`, made one unit long. */
+export const across = (a: V, n: V): V => unit(sub(a, mul(n, dot(a, n))))
+
+/** Turns direction a towards b along the shortest arc. */
+export function slerp(a: V, b: V, t: number): V {
+  const angle = Math.acos(Math.min(1, Math.max(-1, dot(a, b))))
+  if (angle < 1e-5) return b
+  const side = across(b, a)
+  return add(mul(a, Math.cos(angle * t)), mul(side, Math.sin(angle * t)))
+}
+
+/** The chest as three directions: along the spine, forward, and to the person's right. */
+export function chestFrame(j: Joints) {
+  const up = unit(sub(j.neck, j.waist)), right = across(sub(j.shoulderR, j.shoulderL), up)
+  return { up, right, forward: cross(up, right) }
+}
+
+/** Bends a two-bone limb so that its end lands on `target`; the middle joint stays on the side it was. */
+export function reach(j: Joints, [root, mid, end]: [Joint, Joint, Joint], target: V, a: number, b: number) {
+  const line = sub(target, j[root]), axis = unit(line)
+  const d = Math.min(a + b, Math.max(Math.abs(a - b), len(line)))
+  const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along))
+  const bend = across(sub(j[mid], j[root]), axis)
+  j[mid] = add(j[root], add(mul(axis, along), mul(bend, out)))
+  j[end] = add(j[root], mul(axis, d))
+}
+
+export interface Moment { from: number; to: number; share: number; wrapped: boolean }
+export const duration = (f: PoseFile) => f.poses.reduce((s, p) => s + p.move + p.hold, 0)
+
+/** Where time `t` falls: which two key poses, and how far between them (eased, so it starts and stops gently). */
+export function momentAt(f: PoseFile, t: number): Moment {
+  const n = f.poses.length
+  let left = ((t % duration(f)) + duration(f)) % duration(f)
+  for (let i = 0; i < n; i++) {
+    if (left < f.poses[i].hold) return { from: i, to: i, share: 0, wrapped: false }
+    left -= f.poses[i].hold
+    const to = (i + 1) % n, move = f.poses[to].move
+    if (left < move) return { from: i, to, share: (1 - Math.cos(Math.PI * left / move)) / 2, wrapped: to === 0 }
+    left -= move
+  }
+  return { from: 0, to: 0, share: 0, wrapped: false }
+}
+/** The time at which key pose `i` is reached. */
+export function timeOf(f: PoseFile, i: number): number {
+  let t = 0
+  for (let k = 0; k < i; k++) t += f.poses[k].hold + f.poses[k + 1].move
+  return t
+}
+
+const limb = (s: 'L' | 'R') => ({ arm: [`shoulder${s}`, `elbow${s}`, `wrist${s}`] as [Joint, Joint, Joint], leg: [`hip${s}`, `knee${s}`, `ankle${s}`] as [Joint, Joint, Joint] })
+
+/** The whole figure at time `t`. `turnOut` is the ring angle in degrees. */
+export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: number } {
+  const { from, to, share } = momentAt(f, t), A = f.poses[from], B = f.poses[to]
+  const a = A.joints, b = B.joints, first = f.poses[0].joints
+  const length = (end: Joint, start: Joint) => len(sub(first[end], first[start]))
+  const j = { pelvis: lerp(a.pelvis, b.pelvis, share) } as Joints
+  for (const [end, start] of BONES)
+    j[end] = add(j[start], mul(slerp(unit(sub(a[end], a[start])), unit(sub(b[end], b[start])), share), length(end, start)))
+
+  // Slide the whole body so that the joints it stands or hangs on stay put.
+  const shift = mul(f.anchor.reduce<V>((s, k) => add(s, sub(lerp(a[k], b[k], share), j[k])), [0, 0, 0]), 1 / f.anchor.length)
+  for (const k of JOINTS) j[k] = add(j[k], shift)
+
+  // Then close what is left over by bending the arms and legs.
+  const put = (k: Joint, target: V) => {
+    const s = k.at(-1) as 'L' | 'R', l = limb(s)
+    if (k.startsWith('hand')) {
+      const palm = sub(j[k], j[`wrist${s}`])
+      reach(j, l.arm, sub(target, palm), length(l.arm[1], l.arm[0]), length(l.arm[2], l.arm[1]))
+      j[k] = add(j[`wrist${s}`], palm)
+    } else if (k.startsWith('ankle')) {
+      const foot = sub(j[`toe${s}`], j[k])
+      reach(j, l.leg, target, length(l.leg[1], l.leg[0]), length(l.leg[2], l.leg[1]))
+      j[`toe${s}`] = add(j[k], foot)
+    }
+  }
+  for (const k of A.contacts) if (B.contacts.includes(k)) put(k, lerp(a[k], b[k], share))
+  if (f.held) {
+    const c0 = chestFrame(first), c = chestFrame(j)
+    for (const k of f.held) {
+      const o = sub(first[k], first.neck)
+      put(k, add(j.neck, add(mul(c.up, dot(o, c0.up)), add(mul(c.right, dot(o, c0.right)), mul(c.forward, dot(o, c0.forward))))))
+    }
+  }
+  return { joints: j, turnOut: A.turn_out + (B.turn_out - A.turn_out) * share }
+}
+
+// Share of body mass and position of its centre along each segment, from standard
+// anthropometric tables (Winter, Biomechanics and Motor Control of Human Movement).
+const MASS: [Joint, Joint, number, number][] = [
+  ['neck', 'head', 0.081, 1], ['pelvis', 'neck', 0.497, 0.5],
+  ...(['L', 'R'] as const).flatMap((s): [Joint, Joint, number, number][] => [
+    [`shoulder${s}`, `elbow${s}`, 0.028, 0.436], [`elbow${s}`, `wrist${s}`, 0.016, 0.43], [`wrist${s}`, `hand${s}`, 0.006, 0.5],
+    [`hip${s}`, `knee${s}`, 0.1, 0.433], [`knee${s}`, `ankle${s}`, 0.0465, 0.433], [`ankle${s}`, `toe${s}`, 0.0145, 0.5]]),
+]
+/** Centre of mass of the body, without any equipment. */
+export const centreOfMass = (j: Joints): V => {
+  const total = MASS.reduce((s, m) => s + m[2], 0)
+  return mul(MASS.reduce<V>((s, [a, b, m, at]) => add(s, mul(lerp(j[a], j[b], at), m)), [0, 0, 0]), 1 / total)
+}

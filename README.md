@@ -8,9 +8,10 @@ A phone web app for the whole training week, with a free choice of workout. See 
 | Try the app on this computer | `npm run dev` |
 | Test the rules and the log | `npm test` |
 | Test the screens at iPhone size | `npm run build && npm run test:browser` |
+| Rebuild the moving pictures after changing body angles | `npm run make-poses` |
 | Make the files to publish (`dist/`) | `npm run build` |
 
 **To change the programme or coaching text**, edit `programme.yaml` or `exercises.yaml`, then build. No code changes are needed.
 A mistake stops the build and says where it is. Sessions already logged keep their own copy of the targets.
 
-`src/rules` holds the training rules, `src/data` the file checks, `src/store` the log, `src/ui` the screens and `src/sw.js` offline use.
+`scripts/make-poses.ts` holds the body angles, `poses/` the resulting positions and `src/motion` the drawing. `src/rules` holds the training rules, `src/data` the file checks, `src/store` the log, `src/ui` the screens and `src/sw.js` offline use.

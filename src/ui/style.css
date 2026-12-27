@@ -35,6 +35,14 @@ button:active{filter:brightness(1.25)}button:focus-visible,input:focus-visible{o
 .banner+.exercise{--top:0px}
 .bar{display:flex;align-items:center;min-height:56px}.bar span{margin-right:auto;color:var(--soft);font-weight:600}
 .picture{flex:1 1 120px;min-height:70px;border:1.5px dashed var(--line);border-radius:16px;display:grid;place-items:center;padding:14px;overflow:hidden}.picture figcaption{display:grid;gap:6px;text-align:center;color:var(--soft);font-size:17px;max-width:30ch}
+.moving{position:relative;display:flex;justify-content:center;gap:10px;border:0;padding:8px;width:100%}.moving .figure{flex:1 1 0;min-width:0;height:100%}.figure{display:block;overflow:visible}
+.enlarge{position:absolute;right:10px;bottom:6px;font-size:24px;color:var(--soft)}
+.above{position:absolute;left:8px;bottom:8px;width:104px;background:var(--bg);border-radius:10px;padding:4px;font-weight:400}.above svg{display:block;width:100%}.above figcaption{font-size:13px;line-height:1.1;text-align:center;color:var(--soft)}
+.moving .above{position:static;order:1;align-self:end;flex:none;width:84px}.moving .figure+.figure{order:2}
+.stage{position:relative;height:44dvh;background:var(--panel);border-radius:16px;overflow:hidden;padding:8px}.stage .figure{width:100%;height:100%}.viewer header{padding-top:12px}.saying{font-size:19px;min-height:2.8em}
+.controls{display:flex;flex-wrap:wrap;gap:8px}.controls button{flex:1 1 30%;padding:8px}.controls button[aria-pressed=true]{background:var(--ink);color:#16181a;border-color:var(--ink)}
+.sheet .legend{list-style:none;padding:0;margin-top:8px}.legend li{display:flex;gap:10px}.legend svg{width:20px;height:20px;flex:none;margin-top:3px}
+.bodymap{display:flex;justify-content:center;gap:24px}.bodymap svg{height:240px;display:block}.bodymap figcaption{text-align:center;color:var(--soft);font-size:17px}
 .facts{display:grid;gap:8px}.target{display:flex;justify-content:space-between;align-items:end;gap:12px}.target>div:first-child b{display:block;font-size:64px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.target span{font-size:19px}
 .setno{text-align:right;display:grid;gap:4px}.setno b{font-size:30px}.side{color:var(--rest);font-size:21px}
 .rir{font-weight:650;color:var(--wood);font-size:20px}.cue{font-size:19px}.last{border-top:1px solid var(--line);padding-top:8px}

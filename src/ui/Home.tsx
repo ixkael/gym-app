@@ -6,7 +6,8 @@ import { blockWeek, history } from '../store/workout.ts'
 import type { Activity, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { Choice, Main, niceDate, today } from './parts.tsx'
 
-export function Home({ data, settings, workouts, sets, activities, start, openSettings, openActivity, save }: {
+export function Home({ data, settings, workouts, sets, activities, start, openSettings, openMovements, openActivity, save }: {
+  openMovements: () => void
   data: GymData; settings: Settings; workouts: Workout[]; sets: LoggedSet[]; activities: Activity[]; openActivity: (a: Activity | null) => void; start: (id: string) => void; openSettings: () => void; save: (s: Settings) => void
 }) {
   const [update, setUpdate] = useState(false)
@@ -60,6 +61,7 @@ export function Home({ data, settings, workouts, sets, activities, start, openSe
     })}</ul>}
 
     <button className="big" onClick={() => openActivity(null)}>Log something else</button>
+    <button className="big" onClick={openMovements}>Look at the movements</button>
 
     {recent.length > 0 && <section><h2 className="small">Recent sessions</h2><ul className="plain">
       {recent.map(r => <li key={r.id}>{r.activity

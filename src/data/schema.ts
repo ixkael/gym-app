@@ -1,6 +1,7 @@
 // Shape and range checks for exercises.yaml and programme.yaml.
 // Used at build time only: a mistake stops the build with a readable message.
 import { z } from 'zod'
+import type { PoseFile } from '../motion/schema.ts'
 
 const range = (lo: number, hi: number) =>
   z.tuple([z.number().min(lo).max(hi), z.number().min(lo).max(hi)])
@@ -135,4 +136,5 @@ export type Programme = z.infer<typeof programmeFile>
 export type Session = Programme['sessions'][string]
 export type Status = z.infer<typeof status>
 export type BlockName = 'A' | 'B' | 'C'
-export interface GymData { exercises: Record<string, Exercise>; programme: Programme }
+/** `poses` holds the moving pictures by file name, e.g. "ring-dip" or "handstand-practice.2". */
+export interface GymData { exercises: Record<string, Exercise>; programme: Programme; poses: Record<string, PoseFile> }

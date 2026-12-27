@@ -6,6 +6,7 @@ import type { Activity, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { ActivityScreen } from './Activity.tsx'
 import { Home } from './Home.tsx'
 import { CheckInScreen } from './CheckIn.tsx'
+import { MovementsScreen } from './Motion.tsx'
 import { SettingsScreen } from './Settings.tsx'
 import { WorkoutScreen } from './Workout.tsx'
 
@@ -20,7 +21,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [sets, setSets] = useState<LoggedSet[]>([])
-  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity'>('home')
+  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity' | 'movements'>('home')
   const [activities, setActivities] = useState<Activity[]>([])
   const [editing, setEditing] = useState<Activity | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -58,6 +59,7 @@ export function App() {
     discard={async () => { await save(() => db.discardWorkout(active.id)); await reload(); setView('home') }} /></>
   if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} workouts={workouts} activities={activities}
     save={storeSettings} done={() => setView('home')} reload={reload} /></>
+  if (view === 'movements') return <>{banner}<MovementsScreen data={data} close={() => setView('home')} /></>
   if (view === 'activity') return <>{banner}<ActivityScreen existing={editing} close={() => setView('home')}
     save={a => { void phone.askPersistence(); setActivities(all => [...all.filter(x => x.id !== a.id), a]); void save(() => db.saveActivity(a)) }}
     remove={id => { setActivities(all => all.filter(x => x.id !== id)); void save(() => db.deleteActivity(id)) }} /></>
@@ -65,5 +67,5 @@ export function App() {
     cancel={() => setView('home')}
     start={w => { void phone.askPersistence(); setView('home'); void update(w) }} /></>
   return <>{banner}<Home data={data} settings={settings} workouts={workouts} sets={sets} activities={activities} openActivity={a => { setEditing(a); setView('activity') }} save={s => void storeSettings(s)}
-    start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} /></>
+    start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} openMovements={() => setView('movements')} /></>
 }

@@ -516,6 +516,7 @@ exercises:
     motion:
       loop: true
       views: [side, front]
+      inset: Ring seen from above, turning out at the top.
       poses:
         - Locked support, rings turned out.
         - Elbows bent, slight forward lean, rings close to the body.

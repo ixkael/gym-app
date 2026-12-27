@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -14,7 +14,7 @@ const gymData = (): Plugin => ({
   resolveId: id => (id === ID ? '\0' + ID : undefined),
   load(id) {
     if (id !== '\0' + ID) return
-    for (const f of ['exercises.yaml', 'programme.yaml']) this.addWatchFile(join(root, f))
+    for (const f of ['exercises.yaml', 'programme.yaml', ...readdirSync(join(root, 'poses')).map(p => `poses/${p}`)]) this.addWatchFile(join(root, f))
     return `export default ${JSON.stringify(loadFromDisk(root).data)}`
   },
 })

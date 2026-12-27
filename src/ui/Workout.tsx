@@ -5,6 +5,7 @@ import type { PlannedItem } from '../rules/plan.ts'
 import type { Draft, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { advance, current, lastTime, LEAD_IN, logSet, prefill, secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
 import { Confirm, Main, mmss, niceDate, range, resultLine, Stepper, useNow, useSignal, words } from './parts.tsx'
+import { exerciseMovement, SmallPicture, Viewer, warmupMovement, type Movement } from './Motion.tsx'
 import { Summary } from './Summary.tsx'
 
 export type Update = (w: Workout, change?: { add?: LoggedSet; remove?: string }) => Promise<void>
@@ -49,15 +50,17 @@ function Warmup({ data, workout: w, update, openMenu }: Props & { openMenu: () =
   useSignal(left === 0, () => phone.beep('loud'))
   const tick = (n: number) => phase.done.includes(n) ? phase.done.filter(x => x !== n) : [...phase.done, n]
   const sore = w.check.wristsSore
-  return <main className="page"><header className="top"><h1>Warm-up</h1><button className="quiet" onClick={openMenu}>Menu</button></header>
+  const [shown, setShown] = useState<Movement | null>(null)
+  return <main className="page">{shown && <Viewer m={shown} close={() => setShown(null)} />}<header className="top"><h1>Warm-up</h1><button className="quiet" onClick={openMenu}>Menu</button></header>
     <p className="lead">About {wu.minutes} minutes, then {w.plan.sessionName}</p>
     {w.plan.note && <p className="note">{w.plan.note}</p>}
     {w.plan.dropped?.length > 0 && <p className="note">Left out to stay under {data.programme.rules.max_session_minutes} minutes: {w.plan.dropped.join(', ')}.</p>}
     <ol className="checks">{wu.steps.map((s, n) => {
-      const running = t?.step === n, done = phase.done.includes(n)
+      const running = t?.step === n, done = phase.done.includes(n), picture = warmupMovement(data, s)
       return <li key={n} className={running && left === 0 ? 'ring' : ''}>
         <button className="tick" role="checkbox" aria-checked={done} aria-label={s.text} onClick={() => set({ done: tick(n), timer: running ? null : t })}>{done ? '✓' : ''}</button>
         <span>{s.text}{s.loads_wrists && sore && <em> Skip if sore.</em>}</span>
+        {picture && <button className="time" aria-label={`Show how: ${s.text}`} onClick={() => setShown(picture)}>Show</button>}
         {s.seconds && !done && <button className="time" aria-label={running ? 'Stop timer' : `Start ${mmss(s.seconds)} timer`} onClick={() => { phone.unlockSound(localStorage.soundOnSilent === '1'); set({ timer: running ? null : { step: n, startedAt: Date.now() } }) }}>
           {running ? (left ? mmss(left) : 'Done') : `▶ ${mmss(s.seconds)}`}</button>}
       </li>
@@ -119,7 +122,7 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
       {item.rir && <button className="toggle" aria-pressed={ph.draft.harder} onClick={() => set({ ...ph, draft: { ...ph.draft, harder: !ph.draft.harder } })}>{ph.draft.harder ? '✓ ' : ''}Harder than planned</button>}
       {step.rest && <p className="muted">Rest is already running: {mmss(secondsSince(ph.doneAt, now))}</p>}
     </div> : <>
-      <Picture ex={ex} item={item} now={running} />
+      <Picture data={data} ex={sub ? undefined : ex} item={item} now={running} />
       <div className="facts">
         {running && hold ? <HoldBar hold={item.hold!} elapsed={elapsed} lead={lead} />
           : running && left !== null ? <p className={`clock ${left === 0 ? 'ring' : ''}`} role="timer">{mmss(left)}</p>
@@ -153,8 +156,10 @@ function Head({ w, item, name, openMenu, openSheet }: { w: Workout; item: Planne
   </header>
 }
 
-/** Stands in for the animation until its pose file exists (step 2 of the brief). */
-function Picture({ ex, item, now }: { ex?: Exercise; item: PlannedItem; now: boolean }) {
+/** The moving picture, or a text until its pose file exists. */
+function Picture({ data, ex, item, now }: { data: GymData; ex?: Exercise; item: PlannedItem; now: boolean }) {
+  const movement = exerciseMovement(data, ex, item.stage)
+  if (movement) return <SmallPicture m={movement} />
   const m = item.stage ? ex?.stages?.[item.stage]?.motion : ex?.motion
   return <figure className={`picture ${now ? 'small' : ''}`}><figcaption><b>Picture to come</b>{m?.poses[0]}</figcaption></figure>
 }

@@ -2,6 +2,7 @@
 // that lists every problem found.
 import { parse } from 'yaml'
 import type { z } from 'zod'
+import { poseSchema } from '../motion/schema.ts'
 import { exercisesFile, programmeFile, type GymData } from './schema.ts'
 
 export class DataError extends Error {
@@ -29,9 +30,10 @@ function where(file: string, raw: any, path: PropertyKey[]): string {
 const issues = (file: string, raw: any, error: z.ZodError) =>
   error.issues.map(i => `${where(file, raw, i.path)}: ${i.message}`)
 
-/** `poseFiles`: names present in poses/. Missing ones are warnings, not errors. */
-export function validate(exercisesText: string, programmeText: string, poseFiles: string[] = []):
+/** `poseTexts`: the files in poses/ by name. Missing ones are warnings; faulty ones are errors. */
+export function validate(exercisesText: string, programmeText: string, poseTexts: Record<string, string> = {}):
   { data: GymData; warnings: string[] } {
+  const poseFiles = Object.keys(poseTexts)
   const EX = 'exercises.yaml', PR = 'programme.yaml'
   const rawE = read(EX, exercisesText), rawP = read(PR, programmeText)
   const e = exercisesFile.safeParse(rawE), p = programmeFile.safeParse(rawP)
@@ -124,6 +126,20 @@ export function validate(exercisesText: string, programmeText: string, poseFiles
   for (const x of e.data.exercises)
     if (x.stages && !pr.settings_defaults.skill_stages[x.id]) problems.push(`${PR} > skill_stages: no default stage for "${x.id}"`)
 
+  const poses: GymData['poses'] = {}
+  for (const [file, source] of Object.entries(poseTexts)) {
+    const at = `poses/${file}`, name = file.replace(/\.json$/, ''), [id, stage] = name.split('.')
+    const motion = stage ? exercises[id]?.stages?.[stage]?.motion : exercises[id]?.motion
+    if (!motion && !steps.has(name)) { problems.push(`${at}: no exercise, stage or warm-up step has this name`); continue }
+    let raw: unknown
+    try { raw = JSON.parse(source) } catch (e) { problems.push(`${at}: ${(e as Error).message}`); continue }
+    const parsed = poseSchema.safeParse(raw)
+    if (!parsed.success) { problems.push(...issues(at, raw, parsed.error)); continue }
+    if (motion && motion.views.join() !== parsed.data.views.join()) problems.push(`${at}: views are "${parsed.data.views.join(', ')}" but ${EX} says "${motion.views.join(', ')}"`)
+    for (const m of Object.keys(parsed.data.one_side ?? {})) if (!e.data.vocabulary.muscles.includes(m)) problems.push(`${at}: muscle "${m}" is not in the vocabulary`)
+    poses[name] = parsed.data
+  }
+
   if (problems.length) throw new DataError(problems)
-  return { data: { exercises, programme: pr }, warnings }
+  return { data: { exercises, programme: pr, poses }, warnings }
 }
