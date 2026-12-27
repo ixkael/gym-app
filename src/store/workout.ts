@@ -1,5 +1,6 @@
 // How a workout moves forward. Pure functions: each returns the next state.
 import { weekOfBlock } from '../rules/plan.ts'
+import { restOf, type Step } from '../rules/steps.ts'
 import type { GymData } from '../data/schema.ts'
 import type { Past } from '../rules/plan.ts'
 import type { Activity, Draft, LoggedSet, Settings, Workout } from './types.ts'
@@ -60,6 +61,33 @@ export function skipExercise(w: Workout): Workout {
   const steps = w.steps.filter((s, n) => n < w.step || s.item !== item)
   if (steps.length) steps[steps.length - 1] = { ...steps[steps.length - 1], rest: null }
   return { ...w, steps, phase: w.step >= steps.length ? { name: 'summary' } : { name: 'ready' } }
+}
+/** The exercises still to do, in order: item numbers, with the two halves of a pair together. */
+export function remaining(w: Workout): number[][] {
+  const groups: number[][] = []
+  for (const { item } of w.steps.slice(w.step)) {
+    const pair = w.plan.items[item].pair, group = groups.find(g => g.includes(item) || (pair && w.plan.items[g[0]].pair === pair))
+    if (!group) groups.push([item]); else if (!group.includes(item)) group.push(item)
+  }
+  return groups
+}
+/** Does these exercises next; everything else that is left keeps its order and comes after. */
+export function doNext(w: Workout, items: number[]): Workout {
+  const left = w.steps.slice(w.step), first = left.filter(s => items.includes(s.item)), rest = left.filter(s => !items.includes(s.item))
+  if (!first.length) return w
+  const steps = [...w.steps.slice(0, w.step), ...first, ...rest]
+  // The very last step has no rest after it. A step that is no longer last gets its own rest back.
+  const fixed = steps.map((s, n): Step => {
+    const item = w.plan.items[s.item]
+    if (n === steps.length - 1) return { ...s, rest: null }
+    return n >= w.step && s.kind === 'set' && s.side !== 'left' ? { ...s, rest: restOf(item) } : s
+  })
+  return { ...w, steps: fixed, phase: w.phase.name === 'warmup' || w.phase.name === 'resting' ? w.phase : { name: 'ready' } }
+}
+/** Which exercise of the session this is, counting skipped ones as passed. */
+export function place(w: Workout): number {
+  const order = [...new Set(w.steps.map(s => s.item))]
+  return order.indexOf(w.steps[w.step].item) + 1 + w.plan.items.length - order.length
 }
 /** Week of the block. While the block is paused it stays where it was. */
 export const blockWeek = (s: Settings, today: string) =>

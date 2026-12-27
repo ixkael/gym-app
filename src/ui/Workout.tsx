@@ -3,7 +3,7 @@ import * as phone from '../phone.ts'
 import type { Exercise, GymData } from '../data/schema.ts'
 import type { PlannedItem } from '../rules/plan.ts'
 import type { Draft, LoggedSet, Settings, Workout } from '../store/types.ts'
-import { advance, current, lastTime, LEAD_IN, logSet, prefill, secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
+import { advance, current, doNext, lastTime, LEAD_IN, logSet, place, prefill, remaining,secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
 import { Confirm, Main, mmss, niceDate, range, resultLine, Stepper, useNow, useSignal, words } from './parts.tsx'
 import { exerciseMovement, SmallPicture, Viewer, warmupMovement, type Movement } from './Motion.tsx'
 import { Summary } from './Summary.tsx'
@@ -29,13 +29,17 @@ export function WorkoutScreen(p: Props) {
 }
 
 function Menu({ workout: w, sets, update, discard, close }: Props & { close: () => void }) {
-  const cur = current(w), undo = undoLast(w, sets)
+  const cur = current(w), undo = undoLast(w, sets), others = remaining(w).slice(1)
   const act = (next: Workout, change?: { remove?: string }) => { void update(next, change); close() }
   return <main className="page"><header className="top"><h1>Session</h1><button className="quiet" onClick={close}>Close</button></header>
     {undo && <button onClick={() => act(undo.workout, { remove: undo.remove })}>Correct the last set</button>}
     {cur && w.phase.name !== 'warmup' && <>
       <button onClick={() => act(advance(w, null))}>Skip this set</button>
       <button onClick={() => act(skipExercise(w))}>Skip {cur.item.name}</button></>}
+    {cur && w.phase.name === 'logging' && <p className="muted">Save this set first if you want to change the order.</p>}
+    {cur && w.phase.name !== 'logging' && others.length > 0 && <section className="reorder"><h2>Do another exercise next</h2>
+      <p className="muted">What you leave comes back afterwards. The programme puts skills and heavy work first, while you are fresh.</p>
+      {others.map(g => <button key={g[0]} onClick={() => act(doNext(w, g))}>{g.map(i => w.plan.items[i].name).join(' + ')}</button>)}</section>}
     <button onClick={() => act({ ...w, phase: { name: 'summary' } })}>Finish now</button>
     <Confirm sure="This deletes this session and every set logged in it." onYes={discard}>Discard this session</Confirm>
   </main>
@@ -149,9 +153,8 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
 }
 
 function Head({ w, item, name, openMenu, openSheet }: { w: Workout; item: PlannedItem; name?: string; openMenu: () => void; openSheet: () => void }) {
-  const n = w.plan.items.indexOf(item)
   return <header className="exhead">
-    <div className="bar"><span>{n + 1} of {w.plan.items.length}</span><button className="quiet" onClick={openSheet}>How to</button><button className="quiet" onClick={openMenu}>Menu</button></div>
+    <div className="bar"><span>{place(w)} of {w.plan.items.length}</span><button className="quiet" onClick={openSheet}>How to</button><button className="quiet" onClick={openMenu}>Menu</button></div>
     <h1>{name ?? item.name}</h1>
   </header>
 }

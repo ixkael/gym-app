@@ -21,6 +21,14 @@ test('rest time is right after the phone was locked', async ({ page }) => {
   await expect(clock).toHaveText(/0:(40|3\d)/)
   await page.clock.fastForward(60_000); await expect(clock).toHaveText('Go')
 })
+test('do the exercises in another order, and come back', async ({ page }) => {
+  await setup(page, './', true); await checkIn(page); await btn(page, /^Full/).click(); await beginTraining(page)
+  await btn(page, 'Menu').click(); await btn(page, 'Finger-extensor band').click()
+  await expect(page.getByRole('heading', { name: 'Finger-extensor band' })).toBeVisible(); await expect(page.getByText('1 of 8')).toBeVisible()
+  await page.reload(); await expect(page.getByRole('heading', { name: 'Finger-extensor band' })).toBeVisible()
+  const order = await play(page)
+  expect(order[0]).toBe('Finger-extensor band'); expect(order).toContain('Handstand practice'); expect(order.lastIndexOf('Finger-extensor band')).toBeLessThan(order.indexOf('Handstand practice'))
+})
 test('correct a saved set', async ({ page }) => {
   await setup(page); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page); await play(page, 2)
   await btn(page, 'Correct it').click(); await btn(page, 'Seconds up').click(); await btn(page, 'Save set').click()

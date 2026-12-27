@@ -11,7 +11,7 @@ export interface Step {
   rest: Range | null
 }
 
-const restOf = (i: PlannedItem): Range | null => i.rest && i.rest[1] > 0 ? i.rest : null
+export const restOf =(i: PlannedItem): Range | null => i.rest && i.rest[1] > 0 ? i.rest : null
 
 export function buildSteps(plan: Plan, warmup: Programme['warmups'][string]): Step[] {
   const steps: Step[] = []

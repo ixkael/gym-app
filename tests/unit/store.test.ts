@@ -4,7 +4,7 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { buildPlan } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
 import * as db from '../../src/store/db.ts'
-import { advance, averageReading, blockWeek, current, history, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import { advance, averageReading, blockWeek, current, doNext, history, lastTime, logSet, place, prefill, remaining, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
 import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -47,6 +47,23 @@ it('undo returns to the same set with its values', () => {
 it('skipping half a pair keeps the other half', () => {
   const w = skipExercise(at(workout('a'), '5a'))
   expect(w.steps.slice(w.step).map(s => w.plan.items[s.item].slot)).toEqual(['5b', '5b', '5b', '6', '6'])
+})
+const slots = (w: Workout) => w.steps.slice(w.step).filter(s => s.kind === 'set').map(s => w.plan.items[s.item].slot)
+it('another exercise can come first; nothing is lost and rests stay right', () => {
+  const w = workout('a'), sort = (x: Workout) => slots(x).sort(), last = remaining(w).at(-1)!
+  const moved = doNext(w, last)
+  expect(slots(moved).slice(0, 3)).toEqual(['6', '6', '1']); expect(sort(moved)).toEqual(sort(w)); expect(place(moved)).toBe(1)
+  expect(moved.steps[1].rest).toEqual([45, 45]); expect(moved.steps.at(-1)!.rest).toBeNull()
+})
+it('changing the order mid-exercise keeps what is done and brings the rest back', () => {
+  const r = logSet(at(workout('a'), '3'), draft(null, 10), 5, 'x', null).workout, pair = remaining(r).find(g => g.length === 2)!
+  const w = doNext(r, pair)
+  expect(w.phase).toEqual(r.phase); expect(w.steps.slice(0, r.step)).toEqual(r.steps.slice(0, r.step))
+  expect(slots(w).slice(0, 4)).toEqual(['5a', '5a', '5b', '5a']); expect(slots(w).filter(s => s === '3')).toHaveLength(2)
+})
+it('the easy sets move with their exercise', () => {
+  const w = workout('a'), n = w.steps.find(s => s.kind === 'easy')!.item, m = doNext(w, [n])
+  expect(m.steps.slice(0, 3).map(s => [s.kind, s.item])).toEqual([['easy', n], ['easy', n], ['set', n]])
 })
 it('backup, delete, restore brings everything back', async () => {
   const r = logSet(at(workout('a'), '3'), draft(null, 10), 5, 'x', null)
