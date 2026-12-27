@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { unlockSound } from '../phone.ts'
+import type { Choice as Reasons } from '../data/schema.ts'
 import type { Range } from '../rules/plan.ts'
 import type { LoggedSet } from '../store/types.ts'
 
@@ -23,6 +24,10 @@ export function useSignal(when: boolean, run: () => void) {
   const was = useRef(when)
   useEffect(() => { if (when && !was.current) run(); was.current = when })
 }
+
+/** Why this exercise and not a similar one. */
+export const WhyThis = ({ of }: { of: Reasons }) => <details className="whythis"><summary>Why this exercise, and not a similar one?</summary>
+  <p>{of.here}</p><dl>{of.others.map(o => <div key={o.name}><dt>{o.name}</dt><dd>{o.why}</dd></div>)}</dl></details>
 
 /** The large button. Ignores taps for a moment after it appears, so a double tap cannot skip a step. */
 export function Main({ children, onClick, tone = '' }: { children: ReactNode; onClick: () => void; tone?: string }) {

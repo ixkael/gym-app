@@ -77,6 +77,7 @@ test('tips: one per set in turn, three while resting, all four under How to', as
   await expect(page.locator('.rest .tips li')).toHaveCount(3); await fits(page)
   await page.clock.fastForward(400); await btn(page, 'Skip rest').click(); await expect(tip).toHaveText(/^Feel it:/)
   await btn(page, 'How to').click(); await expect(page.locator('.sheet .tips dt')).toHaveText(['Form', 'Feel it', 'Full set', 'Why'])
+  await page.getByText('Why this exercise, and not a similar one?').click(); await expect(page.getByText('Standing dumbbell side bend')).toBeVisible()
 })
 test('the extra set is flagged, and can be left out', async ({ page }) => {
   await atSideBend(page); for (let n = 0; n < 6; n++) { await expect(page.locator('.extra')).toHaveCount(0); await doSet(page) }

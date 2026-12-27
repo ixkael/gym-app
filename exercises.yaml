@@ -10,6 +10,10 @@
 #                            change if elsewhere. full_set: pace, and when to stop. why: goal.
 #                            At most 115 characters each. Sets, reps and reps in reserve
 #                            are not repeated here, because they change with the week.
+#   choice                   ADDED too. here: its place in this week. others: similar
+#                            exercises, and what each does better or worse. The week's rules
+#                            (no standing barbell lifts, grip and lower back fresh for Cyr)
+#                            are the PDF's; the comparisons are general training knowledge.
 #
 # IDs are permanent. Never rename or reuse one: the workout log points at them.
 #
@@ -78,6 +82,15 @@ exercises:
         fix: Push tall again, or come down and rest.
       - see: Attempts get worse
         fix: Stop there. Quality ends the practice, not the clock.
+    choice:
+      here: It comes first because balance needs fresh shoulders and a clear head. Two short practices a week teach it better than one long one.
+      others:
+        - name: Handstand push-ups
+          why: They build pressing strength, but your limit is balance. They make sense once you hold a free handstand for 20 seconds.
+        - name: Longer holds against the wall
+          why: Good for the line and for endurance. They do not teach you to catch your balance, which is what is missing.
+        - name: Shoulder press alone
+          why: It makes the shoulders stronger, and you have it on Saturday. Balance only improves by being upside down.
     muscles:
       primary: [front-delts, upper-mid-back, serratus]
       secondary: [triceps, front-abs, forearms-grip]
@@ -155,6 +168,15 @@ exercises:
         fix: Press down harder, or shorten the hold.
       - see: Rings drift away from the body
         fix: Squeeze them in and turn out a little less.
+    choice:
+      here: A skill that every ring exercise rests on, so it comes before the dips, while the elbows can still lock.
+      others:
+        - name: Support on parallel bars
+          why: The bars do not move, so the shoulders learn less about steadying themselves. Use them if the rings shake too much today.
+        - name: Plank or push-up hold
+          why: Much lighter, with the arms in front of you. It does not prepare the top of a dip or muscle-up.
+        - name: More ring dips
+          why: Dips pass through the support quickly. Holding it is what teaches straight elbows and turned-out rings.
     muscles:
       primary: [chest, triceps, lats]
       secondary: [front-delts, serratus, front-abs, forearms-grip]
@@ -236,6 +258,15 @@ exercises:
         fix: Bend the knees to finish the hold.
       - see: Shoulders rise
         fix: Press down before lifting the legs.
+    choice:
+      here: You already have it, so one hold keeps it. It fits here because you are already in support.
+      others:
+        - name: Hanging leg raise
+          why: Trains similar muscles through a longer range, but it uses your grip, and Thursday's pulling needs that.
+        - name: Dead bug
+          why: The same steady trunk with far less load. It is in the wrist-light session, for days when support on the hands is too much.
+        - name: More sets of L-sit
+          why: They would help towards a longer hold or a V-sit. That is not a goal now, and the time goes to dips.
     muscles:
       primary: [hip-flexors, front-abs]
       secondary: [triceps, lats, quads]
@@ -274,6 +305,15 @@ exercises:
         fix: Bring the elbows back towards the ribs.
       - see: Rings slide apart at the bottom
         fix: Shorten the range slightly and squeeze the rings in.
+    choice:
+      here: Kept in the library as a lighter press on rings. It is not in your present week, where dips do this work.
+      others:
+        - name: Push-up on the floor
+          why: Easier to load and steadier. The rings add a deeper stretch and shoulder control.
+        - name: Bench press
+          why: Better for pure chest strength, because the weight is easy to increase. The bench also holds the shoulder blades still.
+        - name: Ring dip
+          why: Heavier and closer to the muscle-up. The push-up is the step before it, or the choice when dips bother the shoulder.
     muscles:
       primary: [chest, serratus]
       secondary: [triceps, front-delts, front-abs]
@@ -316,6 +356,15 @@ exercises:
         fix: Pause briefly in the stretch.
       - see: Lifting well past straight
         fix: Finish in one line.
+    choice:
+      here: Steering the Cyr wheel needs strong sides. This loads them through a long stretch, and the plate lets you add weight.
+      others:
+        - name: Standing dumbbell side bend
+          why: Simple, but there is almost no load when you stand upright, and the grip works too. The bench loads the whole upper half.
+        - name: Side plank
+          why: It trains holding still, not bending and returning. It is the replacement when the bench is taken, with hip dips.
+        - name: Russian twists
+          why: They turn the trunk, with little load on the sides. Friday's cable chop trains turning better.
     muscles:
       primary: [obliques]
       secondary: [glutes]
@@ -367,6 +416,13 @@ exercises:
         fix: Pin them to your ribs and lower the weight.
       - see: Shoulders push the weight down
         fix: Stand taller and keep the upper arms still.
+    choice:
+      here: Kept in the library as simple triceps work. It is not in your present week, where dips and the overhead extension do the job.
+      others:
+        - name: Overhead extension
+          why: It stretches the long part of the triceps, which probably builds more muscle. That is why it has the place on Saturday.
+        - name: Close-grip bench press
+          why: Heavier, but it adds more pressing for the chest and shoulders, which already get enough.
     muscles:
       primary: [triceps]
       secondary: [forearms-grip]
@@ -404,6 +460,15 @@ exercises:
         fix: Reach out, not up, and lower the weight.
       - see: Torso leans or swings
         fix: Stand still and start each rep from a stop.
+    choice:
+      here: Dips and presses do little for the side of the shoulder, so it needs its own exercise. The cuff keeps grip and wrists out of it.
+      others:
+        - name: Dumbbell lateral raise
+          why: It trains the same muscle about as well. But it is light at the bottom, and it uses the grip. A good second choice.
+        - name: Upright row
+          why: It also reaches the side delts, but lifts the elbows with the arms turned in, which bothers some shoulders.
+        - name: More shoulder press
+          why: Pressing mainly works the front of the shoulder, which already gets plenty from dips and handstands.
     muscles:
       primary: [side-delts]
       secondary: [front-delts, upper-mid-back]
@@ -439,6 +504,13 @@ exercises:
         fix: Rest the forearm on your thigh and keep the wrist level.
       - see: Fingers snap shut
         fix: Count three seconds, or use a lighter band.
+    choice:
+      here: Silks, rings and pull-ups all close the hand. This is the only exercise in the week that opens it.
+      others:
+        - name: Reverse wrist curl
+          why: It bends the wrist back, on Thursdays in weeks without silks. It does not open the fingers against resistance.
+        - name: Hand gripper or more hangs
+          why: They train closing the hand, which your week already does a lot.
     muscles:
       primary: [finger-extensors]
       secondary: []
@@ -474,6 +546,15 @@ exercises:
     mistakes:
       - see: Shoulders roll forward
         fix: Keep the chest up and stop a little earlier.
+    choice:
+      here: "For the wrist-light session: sore wrists, yoga the same day, or a Yellow Wednesday. The chest works while the hands carry almost nothing."
+      others:
+        - name: Bench or dumbbell press
+          why: They build more pressing strength, but the weight rests on the wrists, and this session avoids that.
+        - name: Cable fly
+          why: Very similar. It needs more balance and grip. A good second choice if the machine is taken.
+        - name: Ring dip or push-up
+          why: Both load the wrists or need steady support. They return when the wrists feel normal.
     muscles:
       primary: [chest]
       secondary: [front-delts]
@@ -507,6 +588,15 @@ exercises:
     mistakes:
       - see: Wrists bend at the bottom
         fix: Lower the weight and stop with the hands beside the thighs.
+    choice:
+      here: "For wrist-light days: the rope lets the wrists stay straight, and the load is easy to keep gentle."
+      others:
+        - name: Straight-bar pushdown
+          why: A little more weight, but the bar fixes the hands and can bend the wrists.
+        - name: Overhead extension
+          why: It gives a bigger stretch and also more load on the elbow tendon. Better on Saturday, not on a gentle day.
+        - name: Dips
+          why: Much heavier, with your weight on the hands. They wait until the wrists have settled.
     muscles:
       primary: [triceps]
       secondary: [forearms-grip]
@@ -539,6 +629,15 @@ exercises:
     mistakes:
       - see: Shoulders shrug
         fix: Lower the weight and reach outwards.
+    choice:
+      here: A small muscle that rows only partly reach. Training it alone, with cuffs, adds no work for a grip that is already tired.
+      others:
+        - name: Bent-over dumbbell raise
+          why: The same muscle, but bending forward tires the lower back, and dumbbells use the grip.
+        - name: Reverse pec deck
+          why: Almost as good and very steady. A good choice if the cables are taken.
+        - name: Face pull
+          why: It adds the outward turn of the shoulder. It replaces this exercise in silks weeks, and is in Sunday's session otherwise.
     muscles:
       primary: [rear-delts]
       secondary: [upper-mid-back]
@@ -572,6 +671,15 @@ exercises:
     mistakes:
       - see: Lower back lifts
         fix: Reach less far.
+    choice:
+      here: It keeps the abs working on wrist-light days. Lying on the back, the hands carry nothing.
+      others:
+        - name: Plank or hollow plank
+          why: A similar effect, but a high plank rests on the wrists, and there is less movement to control.
+        - name: Cable crunch
+          why: Heavier and better for building the abs. It has its place on Saturday. Today's aim is light and controlled.
+        - name: Hollow hold
+          why: Close to the handstand shape, but harder to do well. A good step up once this feels easy.
     muscles:
       primary: [front-abs]
       secondary: [hip-flexors, obliques]
@@ -611,6 +719,15 @@ exercises:
         fix: Go less deep and squeeze the rings in.
       - see: Shoulders roll forward
         fix: Stop higher and keep the chest open.
+    choice:
+      here: Half of the muscle-up is a dip on rings. This is the main press of the day, and it trains the skill and the chest together.
+      others:
+        - name: Bar dip
+          why: Steadier, so you can add more weight. You do it on Saturday as the heavy version. The two complete each other.
+        - name: Bench press
+          why: It builds the chest well and is easy to load. But it does not train support on rings, and chest is not a priority for you.
+        - name: Ring push-up
+          why: Easier, and good for learning control. You are past needing it as the main exercise.
     muscles:
       primary: [chest]
       secondary: [triceps, front-delts]
@@ -648,6 +765,15 @@ exercises:
         fix: Keep the chest square and use less weight.
       - see: Shoulder shrugs up
         fix: Reach forward, not up.
+    choice:
+      here: The serratus holds the shoulder blade against the ribs. Most presses do not take the arm far enough forward to train it.
+      others:
+        - name: Bench press
+          why: The bench holds the shoulder blades still, so this last reach never happens.
+        - name: Push-up with an extra push
+          why: A real alternative and the replacement here. It loads the wrists, which already carried handstands and dips today.
+        - name: Plank
+          why: It asks the serratus only to hold. Here it moves through its range, with a weight you can adjust.
     muscles:
       primary: [serratus]
       secondary: []
@@ -705,6 +831,15 @@ exercises:
         fix: Stop the descent earlier.
       - see: Knees fall inwards
         fix: Push them out over the toes, or use less weight.
+    choice:
+      here: You need strong legs on Monday morning and a fresh lower back, grip and balance for Cyr in the evening. The machine gives both.
+      others:
+        - name: Barbell squat
+          why: An excellent leg exercise, but it loads the spine. Your programme leaves it out because Cyr and silks already tire the back.
+        - name: Hack squat machine
+          why: Close to this one, with more bend at the knee. It is fine too, but puts more load through the shoulders and trunk.
+        - name: Split squat
+          why: It trains balance as well, so it is on Friday. On Monday it would tire the legs' steadiness before Cyr.
     muscles:
       primary: [quads]
       secondary: [glutes]
@@ -752,6 +887,15 @@ exercises:
     mistakes:
       - see: Hips lift off the seat
         fix: Tighten the thigh pad and use less weight.
+    choice:
+      here: Leg presses hardly train the hamstrings. Sitting keeps them long at the hip, which seems to build more muscle than lying.
+      others:
+        - name: Lying leg curl
+          why: It works too, but the hamstrings are shorter there. The programme uses it on Friday if the back-extension bench is taken.
+        - name: Romanian deadlift
+          why: Very good for hamstrings and glutes, but it loads the lower back and grip, and both have Cyr tonight.
+        - name: Nordic curl
+          why: Very strong at slow lowering and hard to dose. It often makes the hamstrings sore for days.
     muscles:
       primary: [hamstrings]
       secondary: []
@@ -785,6 +929,15 @@ exercises:
     mistakes:
       - see: The weight is kicked up
         fix: Start each rep from a stop.
+    choice:
+      here: Slow lowering loads the patellar tendon in a controlled way. It also trains the rectus femoris, the thigh muscle that leg presses work little.
+      others:
+        - name: More leg press
+          why: More of the same main muscle. But one part of the front thigh also crosses the hip, and the press trains it little.
+        - name: Sissy squat
+          why: It trains the same part and needs no machine, but the load on the knee is hard to adjust.
+        - name: Lunges
+          why: Good legs and balance, already covered on Friday. They make it harder to load the knee tendon by exact steps.
     muscles:
       primary: [quads]
       secondary: []
@@ -817,6 +970,15 @@ exercises:
     mistakes:
       - see: Bouncing out of the bottom
         fix: Count two seconds in the stretch.
+    choice:
+      here: With the knee bent, the deeper calf muscle, the soleus, does most of the work. The standing version is on Friday.
+      others:
+        - name: Standing calf raise
+          why: It works both calf muscles and probably builds more overall. That is why you also do it. This one adds soleus work.
+        - name: Calf press on the leg press
+          why: The knees are straight, so it is like the standing version. It would repeat Friday.
+        - name: Running or skipping
+          why: They load the calves, but with impact and without the long stretch. They also count as extra leg work.
     muscles:
       primary: [calves]
       secondary: []
@@ -850,6 +1012,15 @@ exercises:
     mistakes:
       - see: Hips leave the wall
         fix: Stay flat on the wall. Move the feet closer to make it easier.
+    choice:
+      here: Nothing else in the week trains the front of the shin. It needs no equipment, so it fits between calf sets.
+      others:
+        - name: Shin machine or plate on the toes
+          why: Easier to load, so a good step up when the wall version becomes too easy.
+        - name: Banded foot pulls
+          why: The same muscle, but the band is weakest in the stretch and awkward to fix.
+        - name: Walking on the heels
+          why: Gentle and useful as a warm-up, but the toes move very little.
     muscles:
       primary: [tibialis]
       secondary: []
@@ -897,6 +1068,15 @@ exercises:
         fix: Go back to an easier version and stay even.
       - see: The rings drift away from the chest
         fix: Pull lower and keep them touching you.
+    choice:
+      here: You already have the pull-ups and the dips. The turn between them is what is missing, so you practise exactly that, fresh.
+      others:
+        - name: More pull-ups and dips
+          why: They make both ends stronger, but the turn happens in a position that neither of them trains.
+        - name: Muscle-up on a bar
+          why: "A different path: the bar cannot move past the body. It helps rings only a little."
+        - name: Swinging muscle-up
+          why: The swing skips the slow turn you are trying to learn, and puts sudden load on elbows and shoulders.
     muscles:
       primary: [lats, chest, triceps]
       secondary: [upper-mid-back, biceps-brachialis, forearms-grip]
@@ -981,6 +1161,15 @@ exercises:
         fix: Bring the chest up instead, or use less weight.
       - see: Legs swing
         fix: Pause in the hang between reps.
+    choice:
+      here: The heavy pull of the week. It trains the lats and the pulling half of the muscle-up, and weight is easy to add.
+      others:
+        - name: Lat pulldown
+          why: Trains nearly the same muscles and is easier to adjust. The pull-up adds control of your own body, which rings and silks need.
+        - name: Ring pull-up
+          why: Kinder to wrists and elbows, because the hands can turn. It is harder to keep steady with a heavy belt.
+        - name: Chin-up, palms towards you
+          why: More for the biceps and also a good exercise. Your elbows already bend a lot in silks and curls.
     muscles:
       primary: [lats]
       secondary: [upper-mid-back, biceps-brachialis, forearms-grip]
@@ -1015,6 +1204,15 @@ exercises:
     mistakes:
       - see: Chest lifts off the pad
         fix: Use less weight.
+    choice:
+      here: This is your heavy row. The pad holds the body, so the upper back is the limit, not the lower back or the grip.
+      others:
+        - name: Barbell or bent-over row
+          why: It builds the same muscles, but the lower back holds you up throughout. Cyr and silks already tire it.
+        - name: Seated cable row
+          why: A good second choice. The lower back works a little more, and it is easier to cheat by leaning.
+        - name: Ring row
+          why: It trains control, but is hard to load. It is Sunday's row, in weeks without silks.
     muscles:
       primary: [upper-mid-back]
       secondary: [lats, biceps-brachialis, rear-delts]
@@ -1061,6 +1259,15 @@ exercises:
     mistakes:
       - see: Body swings
         fix: Use less weight and start from a stop.
+    choice:
+      here: Pull-ups work the biceps. With the palm in, more of the work goes to the brachialis and the forearm beside it.
+      others:
+        - name: Barbell curl
+          why: More for the biceps, but it fixes both wrists in one position, which can bother the elbows.
+        - name: Normal dumbbell curl
+          why: Better for the biceps. Sunday's Zottman curl covers it in weeks without silks. In silks weeks, pull-ups do most of that work.
+        - name: More chin-ups
+          why: They bend the elbows with more weight, but the back tires too, and the pulling total is already high.
     muscles:
       primary: [biceps-brachialis]
       secondary: [forearms-grip]
@@ -1094,6 +1301,15 @@ exercises:
     mistakes:
       - see: Leaning to the side
         fix: Stay tall and use less weight.
+    choice:
+      here: More work for the lats after the heavy pull-ups, without your whole body hanging from tired hands.
+      others:
+        - name: More pull-ups
+          why: They would work, but grip and elbows are the first to tire, and you need them for silks.
+        - name: Two-arm lat pulldown
+          why: The same muscles in half the time, and the replacement here. One arm at a time shows left and right differences.
+        - name: Straight-arm pulldown
+          why: The lats work with little help from the biceps, so you use less weight. Useful before front lever work.
     muscles:
       primary: [lats]
       secondary: [biceps-brachialis]
@@ -1143,6 +1359,15 @@ exercises:
     mistakes:
       - see: Forearm lifts off the bench
         fix: Use less weight.
+    choice:
+      here: Slow lowering gives the tendons on both sides of the elbow a steady, known load. Silks and rings load them unevenly.
+      others:
+        - name: Dead hangs
+          why: They train closing the hand, not moving the wrist, and you already hang in pull-ups and silks.
+        - name: Farmer's walk
+          why: Good for grip, but it is one more long squeeze for forearms that already get many.
+        - name: Wrist roller
+          why: It trains both sides, but tires them quickly and makes slow, even lowering difficult.
     muscles:
       primary: [forearms-grip]
       secondary: [finger-extensors]
@@ -1192,6 +1417,15 @@ exercises:
     mistakes:
       - see: Lower back arches
         fix: Step one foot back and use less weight.
+    choice:
+      here: It trains the back of the shoulder and turns the arm outwards in one movement. Pressing and pull-ups do neither well.
+      others:
+        - name: Rear-delt flye
+          why: The rear delt alone, without the outward turn. You have it on Thursday in weeks without silks.
+        - name: Row with high elbows
+          why: Heavier and good for the upper back, but the arm does not turn outwards at the end.
+        - name: Band pull-apart
+          why: Handy anywhere, and the replacement here. The band is hard to load precisely.
     muscles:
       primary: [rear-delts, rotator-cuff]
       secondary: [upper-mid-back]
@@ -1246,6 +1480,17 @@ exercises:
         fix: Take a longer stance.
       - see: Wobbling side to side
         fix: Set the feet hip width apart, not in one line.
+    choice:
+      here: One leg at a time gives each leg a hard set with light dumbbells. The raised front foot lets the knee and hip bend further.
+      others:
+        - name: Barbell squat
+          why: Heavier for both legs together, but the bar loads the spine. Your programme has no standing barbell lifts.
+        - name: Bulgarian split squat
+          why: A very close cousin with the back foot raised. It is harder to balance, and the back leg's hip gets a strong stretch.
+        - name: Leg press
+          why: Easier to push hard, and you do it on Monday. It does not train balance or steady hips.
+        - name: Walking lunges
+          why: Also good, but every step lands differently, and they often leave the legs sorer.
     muscles:
       primary: [quads, glutes]
       secondary: [adductors]
@@ -1295,6 +1540,15 @@ exercises:
     mistakes:
       - see: Lower back rounds or arches
         fix: Shorten the range and brace the stomach.
+    choice:
+      here: Bending at the hips trains the hamstrings and glutes in a stretch. Monday's leg curl trains the hamstrings at the knee instead.
+      others:
+        - name: Romanian deadlift
+          why: A great exercise for the same muscles. It needs a heavy weight in hands that pulled yesterday, and loads the lower back more.
+        - name: Good morning
+          why: A similar movement with a bar on the back. Your programme avoids that kind of load.
+        - name: Kettlebell swing
+          why: Fast and good for fitness, but there is no slow stretch, and the grip works again.
     muscles:
       primary: [hamstrings, glutes]
       secondary: []
@@ -1346,6 +1600,15 @@ exercises:
         fix: Keep the hands in front of the chest.
       - see: Lower back twists
         fix: Let the hips turn a little.
+    choice:
+      here: Wednesday bends the trunk sideways. This one turns it, which you need for the wheel and for turning in the air.
+      others:
+        - name: Russian twist
+          why: The weight pulls downwards, not round, so it hardly resists the turn. The cable pulls sideways all the way.
+        - name: Pallof press
+          why: It trains not turning. That is useful, but the wheel and silks need you to turn with control.
+        - name: Medicine ball throw
+          why: Good for speed, but harder to measure, and it needs space and a wall.
     muscles:
       primary: [obliques]
       secondary: []
@@ -1392,6 +1655,15 @@ exercises:
     mistakes:
       - see: Knees bend to help
         fix: Keep them straight and use less weight.
+    choice:
+      here: With straight knees both calf muscles work, and the long pause loads the Achilles tendon in a stretch.
+      others:
+        - name: Seated calf raise
+          why: Mostly the deeper calf muscle. You do it on Monday, so the week has both.
+        - name: Single-leg raise on a step
+          why: Just as good, and it needs no machine. It adds balance but takes twice as long. Use it if the machine is taken.
+        - name: Jumping or skipping
+          why: It trains spring more than muscle size. It also counts as leg work, so it would need its own place in the week.
     muscles:
       primary: [calves]
       secondary: []
@@ -1424,6 +1696,15 @@ exercises:
     mistakes:
       - see: Lower back arches at the top
         fix: Keep the ribs down and stop level.
+    choice:
+      here: Loads the glutes most at the top, with the hips straight. The split squat loads them at the bottom, so the two add up.
+      others:
+        - name: Deadlift
+          why: It trains the glutes too, but also the lower back and grip, which your programme protects.
+        - name: Deeper split squats
+          why: They build the glutes as well. After those, this gives more glute work without tiring the thighs further.
+        - name: Glute bridge on the floor
+          why: The same idea with less range. Fine at home, but soon too light.
     muscles:
       primary: [glutes]
       secondary: [hamstrings]
@@ -1456,6 +1737,15 @@ exercises:
     mistakes:
       - see: The weight snaps the legs open
         fix: Use less weight and slow down.
+    choice:
+      here: It loads the inner thigh in a wide position, at a weight you choose. Straddles in silks need exactly that.
+      others:
+        - name: Copenhagen plank
+          why: Very effective and needs no machine, but the load is high from the start. A good later step.
+        - name: Wide squat
+          why: It trains the inner thigh too, but with weight on the back or in the hands.
+        - name: Stretching alone
+          why: It improves the range, but adds little strength at the end of it, where the groin gets hurt.
     muscles:
       primary: [adductors]
       secondary: []
@@ -1490,6 +1780,15 @@ exercises:
     mistakes:
       - see: Leaning back to lift the knee
         fix: Stand tall and use less weight.
+    choice:
+      here: Lifts one knee against a cable, with the hands free. Hip flexors get little other direct work in your week.
+      others:
+        - name: Hanging leg raise
+          why: It trains them as well, but the grip and lats work too, and you pulled yesterday.
+        - name: Sit-ups
+          why: They train the hip flexors too, but the abs share the work, both legs move together, and small weight steps are harder.
+        - name: More L-sit
+          why: It holds one position. This moves through the whole range, and the weight can grow in small steps.
     muscles:
       primary: [hip-flexors]
       secondary: [front-abs]
@@ -1539,6 +1838,15 @@ exercises:
     mistakes:
       - see: Shoulders roll forward at the bottom
         fix: Stop higher and keep the chest open.
+    choice:
+      here: The heavy press of the week. The bars do not move, so all the effort can go into weight.
+      others:
+        - name: Ring dip
+          why: It trains control and the muscle-up, on Wednesday. On rings the shaking, not the muscle, limits the weight.
+        - name: Bench press
+          why: Probably as good for the chest, or better. The dip is closer to the top half of the muscle-up, and chest is not a priority for you.
+        - name: Dip machine
+          why: Easier to load and balance. A good choice on a tired day, but with less control of your own body.
     muscles:
       primary: [chest]
       secondary: [triceps, front-delts]
@@ -1571,6 +1879,15 @@ exercises:
     mistakes:
       - see: Lower back arches
         fix: Keep the ribs down and the back on the pad.
+    choice:
+      here: Overhead strength for handstands. The back is supported, and each arm works alone.
+      others:
+        - name: Standing barbell press
+          why: It builds the shoulders well, but the lower back holds the bar up. Your programme leaves it out.
+        - name: Shoulder press machine
+          why: Just as good for muscle. Dumbbells let the shoulders find their own path, and show left and right differences.
+        - name: Handstand push-up
+          why: Closer to your goal, but hard to dose, and it loads the wrists. Saturday has no handstands on purpose.
     muscles:
       primary: [front-delts]
       secondary: [side-delts, triceps]
@@ -1603,6 +1920,15 @@ exercises:
     mistakes:
       - see: Elbows flare wide
         fix: Bring them closer to the ribs.
+    choice:
+      here: Dips push downwards. This pushes up and forwards, which reaches the upper chest.
+      others:
+        - name: Barbell bench press
+          why: It allows more weight. But the bar fixes the hands, and the flat angle repeats more of what dips do.
+        - name: Flat dumbbell press
+          why: Good too, but closer to the dips you have just done. The incline adds something different.
+        - name: Cable fly
+          why: It trains the chest alone and tires you less. This also works the shoulders and triceps.
     muscles:
       primary: [chest]
       secondary: [triceps, front-delts]
@@ -1636,6 +1962,15 @@ exercises:
     mistakes:
       - see: Elbows swing forward and back
         fix: Fix the upper arms and use less weight.
+    choice:
+      here: The long part of the triceps crosses the shoulder. With the arms overhead it is stretched, which seems to build more muscle.
+      others:
+        - name: Pushdown
+          why: The same muscle, less stretched. It is in the wrist-light session, where gentle matters more.
+        - name: More dips
+          why: They already train the triceps heavily twice a week, but the long part of the muscle works less there.
+        - name: Lying extension with a bar
+          why: A good exercise with a stretch too, but it often bothers the elbows more than a rope.
     muscles:
       primary: [triceps]
       secondary: []
@@ -1668,6 +2003,15 @@ exercises:
     mistakes:
       - see: Hips sit back
         fix: Keep the thighs upright.
+    choice:
+      here: It bends the trunk against a weight you can increase, so the abs can grow stronger like any other muscle.
+      others:
+        - name: Sit-ups
+          why: The hip flexors do much of the work, and they are hard to load in small steps.
+        - name: Plank
+          why: It trains holding still, and soon becomes a test of patience. Your L-sit already covers holding.
+        - name: Hanging leg raise
+          why: Good for the same goal, but the grip works, and silks usually comes tomorrow.
     muscles:
       primary: [front-abs]
       secondary: []
@@ -1700,6 +2044,15 @@ exercises:
     mistakes:
       - see: Elbow leaves the towel
         fix: Use less weight.
+    choice:
+      here: Small muscles steady the shoulder joint. A light, slow exercise lets them work without the big ones taking over.
+      others:
+        - name: Face pull
+          why: It turns the arm out too, but the rear delt and upper back share the work. You have it on other days.
+        - name: Band rotation
+          why: Fine as a warm-up, where you use it. The cable pulls evenly and is easier to adjust.
+        - name: Dumbbell rotation lying on the side
+          why: A good second choice. The load is mostly at the bottom and disappears towards the top.
     muscles:
       primary: [rotator-cuff]
       secondary: [rear-delts]
@@ -1734,6 +2087,17 @@ exercises:
     mistakes:
       - see: Hips sag
         fix: Tighten the glutes, or lower the feet.
+    choice:
+      here: "Your second row of the week, for control rather than weight: the shoulder blades move freely, and the whole body holds a line."
+      others:
+        - name: Row machine
+          why: Better for building the back, because you can add weight easily. You do that on Thursday, with straps.
+        - name: Heavy barbell or dumbbell row
+          why: It tires the lower back or the grip, and Cyr is tomorrow. The heavy row is on Thursday, when there is time to recover.
+        - name: Pull-up
+          why: It pulls down from above, also on Thursday. This pulls the elbows back, for the middle of the upper back.
+        - name: If this gets too easy
+          why: Pause at the ribs, lower more slowly, or wear a weighted vest before you change the exercise.
     muscles:
       primary: [upper-mid-back]
       secondary: [lats, biceps-brachialis, rear-delts]
@@ -1767,6 +2131,15 @@ exercises:
     mistakes:
       - see: Lowering too fast
         fix: Choose a weight you can lower slowly.
+    choice:
+      here: "Two exercises in one: the palm-up lift works the biceps, and the palm-down lowering works the forearm."
+      others:
+        - name: Barbell curl
+          why: More weight for the biceps, but nothing for the top of the forearm, and the wrists cannot turn.
+        - name: Preacher curl
+          why: Also a good stretch for the biceps, with much load on the tendon at the elbow. Silks and pull-ups already load it.
+        - name: Hammer curl
+          why: It works the muscle under the biceps, and you do it on Thursday. The two complete each other.
     muscles:
       primary: [biceps-brachialis]
       secondary: [forearms-grip]
@@ -1801,6 +2174,15 @@ exercises:
     mistakes:
       - see: Shoulders shrug
         fix: Use less weight and reach outwards.
+    choice:
+      here: The lower trapezius turns the shoulder blade when you reach overhead. Rows and shrugs mostly train the parts above it.
+      others:
+        - name: Shrug
+          why: It trains the upper trapezius, which already works in handstands and presses.
+        - name: Face pull
+          why: It trains the rear of the shoulder, just before this. The arm does not go overhead there.
+        - name: Y-raise with dumbbells on a bench
+          why: The same exercise with a different pull, and the replacement here. It is hardest at the top, where you are weakest.
     muscles:
       primary: [upper-mid-back]
       secondary: [side-delts, rotator-cuff]
@@ -1852,6 +2234,15 @@ exercises:
         fix: Tuck tighter or end the hold.
       - see: Elbows bend
         fix: End the hold. It only counts with straight arms.
+    choice:
+      here: Straight-arm pulling, which nothing else in the week trains heavily. It comes first, fresh, and only in Block B.
+      others:
+        - name: Weighted pull-up
+          why: It builds the strength behind the lever, but with bent arms. Straight arms need their own practice.
+        - name: Straight-arm pulldown
+          why: Easier to load in small steps, and good preparation. It does not teach you to hold the body level.
+        - name: Full front lever attempts
+          why: Too heavy for now. Tuck holds also load the front of the elbow and shoulder, but less. Stop if either hurts.
     muscles:
       primary: [lats]
       secondary: [upper-mid-back, front-abs, forearms-grip]
@@ -1887,6 +2278,15 @@ exercises:
         fix: Use a higher box.
       - see: Knee falls inwards
         fix: Push it out over the toes.
+    choice:
+      here: It trains strength, balance and ankle movement on one leg. It takes the place of split squats in Block C.
+      others:
+        - name: Split squat
+          why: Probably better for building muscle, because you can use more weight. Block C swaps it out to practise balance.
+        - name: Full pistol squat
+          why: A possible next step. The box sets the depth, so you can lower it little by little and stay in control.
+        - name: Leg press on one leg
+          why: More weight and no balance at all. You need the balance for the slackline.
     muscles:
       primary: [quads, glutes]
       secondary: [hip-flexors]

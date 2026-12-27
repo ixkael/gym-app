@@ -91,3 +91,8 @@ test('reduced motion shows still positions', async ({ page }) => {
   await page.clock.runFor(1500); expect(await page.locator('.moving').innerHTML()).toBe(a); await fits(page)
   await page.locator('.moving').click(); await expect(btn(page, 'Play')).toBeVisible()
 })
+test('the comparison with similar exercises can be read without starting a session', async ({ page }) => {
+  await open(page, /Ring row/); await page.getByText('Why this exercise, and not a similar one?').click()
+  await expect(page.getByText('Row machine', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})

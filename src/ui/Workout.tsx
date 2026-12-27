@@ -5,7 +5,7 @@ import type { PlannedItem } from '../rules/plan.ts'
 import { extraAdvice, isExtra } from '../rules/progress.ts'
 import type { Draft, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { advance, current, doNext, lastTime, LEAD_IN, leaveOutExtra, logSet, place, prefill, remaining,secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
-import { Confirm, Main, mmss, niceDate, range, resultLine, Stepper, useNow, useSignal, words } from './parts.tsx'
+import { Confirm, Main, mmss, niceDate, range, resultLine, Stepper, useNow, useSignal, WhyThis, words } from './parts.tsx'
 import { exerciseMovement, SmallPicture, substituteMovement, Viewer, warmupMovement, type Movement } from './Motion.tsx'
 import { Summary } from './Summary.tsx'
 
@@ -209,6 +209,7 @@ function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exerci
       {sub && replacement}
       <header className="top"><h1>{ex.name}</h1></header>
       {tips && <><h2>Tips</h2><Tips of={tips} /></>}
+      <WhyThis of={ex.choice} />
       {(cue || ex.how_to) && <><h2>From your programme</h2>{cue && <p>{cue}</p>}{ex.how_to && <p>{ex.how_to}</p>}</>}
       {stage && <p><b>Move on when:</b> {stage.standard}</p>}
       {item.rir && <><h2>Reps in reserve: {range(item.rir)}</h2><p>{data.programme.explanations.rir}</p></>}
@@ -221,7 +222,7 @@ function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exerci
       {ex.tendons.length > 0 && <p><b>Tendons loaded:</b> {ex.tendons.map(words).join(', ')}</p>}
       {!sub && replacement}
       <h2>Pain?</h2><p>{pain.signs} {pain.action} {pain.escalate}</p>
-      <p className="muted">Tips, setup, cues, mistakes and muscles were added for the app. They are not from your programme.</p>
+      <p className="muted">Tips, comparisons, setup, cues, mistakes and muscles were added for the app. They are not from your programme.</p>
     </div>
     <button className="big" onClick={close}>Back to the set</button>
   </div>

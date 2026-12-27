@@ -1,6 +1,6 @@
 // Shows a movement: the small picture on the exercise screen, the large view, and the list of all of them.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Exercise, GymData } from '../data/schema.ts'
+import type { Choice, Exercise, GymData } from '../data/schema.ts'
 import { camera, draw, frame, hasCuff, type Marks, type Shape, type Tone } from '../motion/draw.ts'
 import { drawHand, handFrame } from '../motion/hand.ts'
 import { mirrored } from '../motion/mirror.ts'
@@ -8,10 +8,10 @@ import type { Peel, Scene } from '../motion/scene.ts'
 import type { HandFile, PoseFile, View } from '../motion/schema.ts'
 import { duration, figureAt, momentAt, timeOf } from '../motion/skeleton.ts'
 import standing from '../motion/standing.json'
-import { words } from './parts.tsx'
+import { WhyThis, words } from './parts.tsx'
 
 export type Side = 'left' | 'right'
-export interface Movement { id: string; name: string; detail?: string; file: PoseFile | HandFile; marks: Marks; texts: string[] }
+export interface Movement { id: string; name: string; detail?: string; file: PoseFile | HandFile; marks: Marks; texts: string[]; choice?: Choice }
 const drawnSide = (m: Movement): Side | undefined => 'hand' in m.file ? undefined : m.file.drawn_side
 
 /** The key positions at which the movement can be stopped, by number. */
@@ -26,7 +26,7 @@ export function exerciseMovement(data: GymData, ex?: Exercise, stage?: string | 
   const file = picture(own) ?? picture(shared), id = picture(own) || !shared ? own : shared
   if (!file || !motion) return null
   return { id, name: ex.name, detail: s ? `Stage ${stage}: ${s.name}` : undefined, file, texts: (shared && data.exercises[shared]?.motion?.poses) || motion.poses,
-    marks: { main: ex.muscles.primary, helping: ex.muscles.secondary, tendons: ex.tendons } }
+    marks: { main: ex.muscles.primary, helping: ex.muscles.secondary, tendons: ex.tendons }, choice: ex.choice }
 }
 /** What to do when the equipment is taken. */
 export function substituteMovement(data: GymData, ex?: Exercise): Movement | null {
@@ -220,6 +220,7 @@ export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | n
       </div>}
       <Legend marks={m.marks} />
       {m.marks.main.length > 0 && <BodyMap marks={m.marks} />}
+      {m.choice && <WhyThis of={m.choice} />}
       {scene && <About />}
     </div>
     <button className="big" onClick={close}>Close</button>

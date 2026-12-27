@@ -25,6 +25,9 @@ const tips = z.strictObject({
   /** How to pace the set and when to stop. */ full_set: tip,
   /** Which goal it serves. */ why: tip,
 })
+const reason = text.max(170, 'a reason has at most 170 characters')
+/** Why this exercise and not a similar one: its place in this week, then what each alternative does better or worse. */
+const choice = z.strictObject({ here: reason, others: z.array(z.strictObject({ name: text.max(45), why: reason })).min(2).max(4) })
 const muscles = z.strictObject({ primary: z.array(text).min(1), secondary: z.array(text) })
 const stage = z.strictObject({
   name: text, work: text, standard: text, standard_sets: z.number().int().min(1).max(10).optional(),
@@ -43,6 +46,7 @@ export const exerciseSchema = z.strictObject({
   tendons: z.array(text),
   /** With stages, each stage has its own. */
   tips: tips.optional(),
+  choice,
   stages: z.record(z.string(), stage).optional(),
   motion: motion.optional(),
   /** Its picture is poses/<exercise-id>.substitute.json. Muscles and tendons are given only where they differ. */
@@ -146,6 +150,7 @@ export const programmeFile = z.strictObject({
 
 export type Exercise = z.infer<typeof exerciseSchema>
 export type Tips = z.infer<typeof tips>
+export type Choice = z.infer<typeof choice>
 export type Item = z.infer<typeof itemSchema>
 export type Programme = z.infer<typeof programmeFile>
 export type Session = Programme['sessions'][string]

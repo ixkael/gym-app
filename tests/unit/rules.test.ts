@@ -194,6 +194,7 @@ describe('data checks fail readably', () => {
   it('reversed range', () => bad(E, swap(P, 'reps: [6, 10]', 'reps: [10, 6]'), /must not be larger/))
   it('no tips', () => bad(swap(E, 'tips:', 'hints:'), P, /tips/))
   it('a tip too long for the phone', () => bad(E.replace(/(tips:\n +form: ).*/, `$1${'x'.repeat(116)}`), P, /tips > form/))
+  it('no comparison with similar exercises', () => bad(swap(E, 'choice:', 'chosen:'), P, /choice/))
   it('a replacement without tips', () => bad(E.replace(/(substitute:\n[\s\S]*?)tips:/, '$1hints:'), P, /substitute/))
   it('unknown muscle', () => bad(swap(E, 'primary: [obliques]', 'primary: [oblique]'), P, /muscle "oblique" is not in the vocabulary/))
   it('unknown field', () => bad(E, swap(P, 'tier: core, sets: 3, reps: [6, 10]', 'tier: core, set: 3, reps: [6, 10]'), /set/))
