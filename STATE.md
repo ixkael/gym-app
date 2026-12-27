@@ -67,31 +67,31 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Every exercise of Wednesday and of the wrist-light session has a moving picture, now on a 3D body with real muscle and bone shapes. Other days still show texts, except for shared exercises. One of the six push-day warm-up steps has a picture.
-- Biggest open risk: nothing has been checked on the real phone (speed, battery, heat over an hour).
+- Wednesday, Thursday and the wrist-light session are complete: every exercise moves on the 3D body. Without a picture: Friday 8, Monday 5 (one shared with Friday), Saturday 6, Sunday 3, most warm-up steps, and the other stages of the skills.
+- Biggest open risk: battery and heat over a full hour on the phone; the owner found the 3D body smooth, but a whole session has not been recorded.
 
 ## Work planned (plan not written yet)
-1. **Thursday's seven movements**: `muscle-up-transition.2`, `weighted-pull-up`, `chest-supported-row`, `cross-body-hammer-curl`, `one-arm-cable-pulldown`, `wrist-curl-pair`, `face-pull`. Body angles in `scripts/make-poses.ts`, poses in `poses/`; the 3D body follows by itself. New equipment: pull-up bar, belt with weight, bench, dumbbells. Pass: bone length 1%, fixed hands and feet 1 cm, jumps 5 cm per 1/60 s, balance on the rings 4 cm, shoulder blade within 15 mm of the ribs.
-2. **Fresh review** of stills, front and back, against the texts; serious faults fixed. Then publish.
-- Likely fault: hanging from a bar, where shoulder and latissimus are stretched most.
+1. **Friday's eight movements**: `split-squat`, `back-extension-45`, `cable-chop`, `standing-calf-raise`, `tibialis-raise`, `hip-thrust`, `adductor-machine`, `cable-knee-drive`. Angles in `scripts/make-poses.ts`. New equipment: low step, barbell or machine pad on the hips, thigh pads, ankle cuff. Heels and toes must be able to turn about the ball of the foot; the foot is one stiff piece now. Pass: bone length 1%, fixed hands and feet 1 cm, jumps 5 cm and turns 20 degrees per 1/60 s, knee and hip angles within human range (new check).
+2. **Fresh reviews** of stills and of the code; serious faults fixed. Then publish.
+- Likely fault: the calf raise (foot in one piece), and hip and thigh muscles in a deep fold, not tried so far.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Time and cost | Main risk |
 |---|---|---|---|---|---|
-| Step by step (A, normal) | pull-up and pulldown | 1: after them | none | no paid compute | slow |
-| **Standard (B, normal)** | Thursday's seven, review, publish | none expected, then the end | 1 reviewer | no paid compute | a movement looks wrong although tests pass |
-| Long run (C, long) | the same, then Monday's and Friday's | only if the shoulder cannot be made right when hanging | about 3 reviewers | about twice the standard run (guess) | a shoulder fault copied into many pictures |
-- Recommendation: standard, after trying the 3D body on the phone.
-- I would decide on my own: viewing angles, timings; both reversible.
-- Not forecast: the stuck position button; the need for a separate rule for the deltoid; the pec deck stopping too early.
+| Step by step (A, normal) | split squat and calf raise | 1: after them | none | no paid compute | slow |
+| Standard (B, normal) | Friday's eight, review, publish | none expected, then the end | 2 reviewers | no paid compute | a movement looks wrong although tests pass |
+| **Long run (C, long)** | the same, then Monday's four others | only if the hip or foot cannot be made right | about 4 reviewers | about 1.5 times the standard run (guess) | a hip fault copied into many pictures; the reviews would catch it |
+- Recommendation: long run; the leg movements share the same machinery, and Thursday's long run needed no stop.
+- I would decide on my own: type of machine, viewing angles, timings; all reversible.
+- Not forecast: the forearm fault in the published pictures; the shoulder snapping in the pull-up; the bar and the throat.
 
 ## Next session prompt
 /resume
-do:     draw Thursday's seven movements on the 3D body, review, publish
-why:    show how to do every exercise of the pull day
-level:  B        <- A checkpoint | B gated | C autonomous
-run:    normal   <- normal | long
-- 3D body on your phone ......... a   <- a smooth | b slow or hot | c not tried
-- small picture ................. a   <- a close-up and whole | b close-up only | c whole only
+do:     draw Friday's eight and Monday's leg movements on the 3D body, review, publish
+why:    show how to do every exercise of both leg days
+level:  C        <- A checkpoint | B gated | C autonomous
+run:    long     <- normal | long
+- Thursday's pictures ........... a   <- a fine | b corrections in notes | c not looked
+- your hip thrust ............... a   <- a machine | b barbell and bench
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
