@@ -1,0 +1,490 @@
+# Exercise library: everything needed for Wednesday (Ring Push) and its
+# wrist-light replacement.
+#
+# WHERE THE TEXT COMES FROM
+#   programme_cue            copied from the PDF programme.
+#   standard                 skill "move on" tests, from page 7 of the PDF.
+#   setup, cues, mistakes,   ADDED for the app, not in the PDF. General coaching
+#   muscles, tendons, motion knowledge for the owner to review.
+#
+# IDs are permanent. Never rename or reuse one: the workout log points at them.
+#
+# muscles.primary / secondary: typical involvement, not a measurement.
+# tendons: "loaded", never "activated". Show them separately from muscles.
+# motion: a description of the key poses. Numeric poses are created in step 2 of
+#   BUILD_BRIEF.md and saved as poses/<exercise-id>.json (or
+#   poses/<exercise-id>.<stage>.json for skills with stages).
+
+vocabulary:
+  muscles:
+    - chest
+    - lats
+    - upper-mid-back
+    - quads
+    - hamstrings
+    - glutes
+    - side-delts
+    - rear-delts
+    - front-delts
+    - triceps
+    - biceps-brachialis
+    - obliques
+    - calves
+    - tibialis
+    - forearms-grip
+    - finger-extensors
+    - rotator-cuff
+    - serratus
+    - front-abs
+    - adductors
+    - hip-flexors
+  tendons:
+    - patellar
+    - achilles
+    - hamstring-tendons
+    - adductor-tendons
+    - biceps-tendon
+    - inner-elbow-finger-flexors
+    - outer-elbow-finger-extensors
+    - triceps-tendon
+    - rotator-cuff-tendons
+    - wrist
+
+exercises:
+
+  # ---------- Wednesday: Ring Push ----------
+
+  - id: handstand-practice
+    name: Handstand practice
+    measure: practice-time
+    load: none
+    gear: [wall, parallettes]
+    programme_cue: Current stage from page 7. Stop when the quality drops.
+    setup:
+      - Clear the space to both sides so you can turn out safely.
+      - Hands shoulder width, fingers spread. Use parallettes if your wrists are sore.
+    cues:
+      - Push the floor away until your shoulders are by your ears.
+      - Ribs in, glutes tight, legs together.
+      - Balance with your fingertips, not by bending your elbows.
+    mistakes:
+      - see: Lower back arches
+        fix: Pull the ribs down and squeeze the glutes.
+      - see: Shoulders sink or drift forward
+        fix: Push tall again, or come down and rest.
+      - see: Attempts get worse
+        fix: Stop there. Quality ends the practice, not the clock.
+    muscles:
+      primary: [front-delts, upper-mid-back, serratus]
+      secondary: [triceps, front-abs, forearms-grip]
+    tendons: [wrist, rotator-cuff-tendons]
+    stages:
+      "1":
+        name: Chest to wall
+        work: Chest to wall, toe pulls, and practising the exit by turning out sideways.
+        standard: 3 × 45 s holds and a confident exit.
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - Chest-to-wall handstand, body in one line, toes touching the wall.
+            - Fingertips press and the toes come 2-3 cm off the wall.
+            - Toes return softly to the wall.
+      "2":
+        name: Back to wall
+        work: Back to wall, scissor legs, one foot at a time off the wall.
+        standard: 5 balances of 10 s in one session.
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - Back-to-wall handstand, both heels on the wall.
+            - One leg moves away from the wall, the other heel stays on it.
+            - Second heel leaves the wall and the legs meet in balance.
+            - One heel returns to the wall, then the other.
+      "3":
+        name: Free handstand
+        work: Free kick-ups, and slow lowering from a wall tuck handstand to crow.
+        standard: "Goal: 20 s free."
+        motion:
+          loop: true
+          views: [side]
+          poses:
+            - Lunge with hands on the floor, arms straight.
+            - Back leg swings up, front leg pushes off.
+            - Legs meet in a balanced handstand and hold.
+            - One leg lowers at a time, back to the lunge.
+    substitute: null
+
+  - id: ring-support-hold
+    name: Rings-turned-out support hold
+    measure: hold-seconds
+    load: none
+    gear: [rings]
+    programme_cue: Elbows locked, shoulders down, hollow body, rings turned out 30–45°.
+    setup:
+      - Rings at about hip height so you can step up rather than jump.
+      - Grip the centre of each ring, wrists straight.
+    cues:
+      - Press down until your shoulders are away from your ears.
+      - Lock the elbows before you turn the rings out.
+      - Keep the rings close to your hips.
+    mistakes:
+      - see: Elbows soften
+        fix: End the set. The hold only counts with locked arms.
+      - see: Shoulders creep up to the ears
+        fix: Press down harder, or shorten the hold.
+      - see: Rings drift away from the body
+        fix: Squeeze them in and turn out a little less.
+    muscles:
+      primary: [chest, triceps, lats]
+      secondary: [front-delts, serratus, front-abs, forearms-grip]
+    tendons: [biceps-tendon, rotator-cuff-tendons, wrist]
+    stages:
+      "1":
+        name: Rings parallel
+        work: Rings parallel, elbows locked.
+        standard: 3 × 30 s.
+        standard_sets: 3   # do not ask about the standard when fewer sets are planned
+        cue_override: Elbows locked, shoulders down, hollow body, rings parallel.
+        motion:
+          loop: true
+          views: [front, side]
+          poses:
+            - Support with rings parallel, elbows locked, shoulders down, slight hollow.
+            - Same position with a very small breathing sway.
+      "2":
+        name: Rings turned out
+        work: Rings turned out 30–45°.
+        standard: 3 × 30 s at 45°.
+        standard_sets: 3   # do not ask about the standard when fewer sets are planned
+        motion:
+          loop: true
+          views: [front, side]
+          inset: Ring seen from above, turning from parallel to 45° out.
+          poses:
+            - Support with rings parallel, elbows locked.
+            - Rings rotate out to 30-45°, palms facing slightly forward. Hold.
+            - Rings return to parallel.
+      "3":
+        name: Turned out with lean
+        work: Turned out with a slight forward lean.
+        standard: "Goal: 3 × 20 s."
+        standard_sets: 3   # do not ask about the standard when fewer sets are planned
+        motion:
+          loop: true
+          views: [side, front]
+          inset: Ring seen from above at 45° out.
+          poses:
+            - Turned-out support, body vertical.
+            - Whole body tilts slightly forward, shoulders just ahead of the rings. Hold.
+            - Return to vertical.
+    substitute: null
+
+  - id: l-sit-hold
+    name: L-sit hold
+    measure: hold-seconds
+    load: none
+    gear: [rings, parallettes]
+    programme_cue: "Already achieved. One 15 s hold after ring support on Wednesday keeps it."
+    setup:
+      - Start from a locked-out support.
+    cues:
+      - Shoulders down first, then lift the legs.
+      - Knees straight, toes pointed, heels at hip height.
+    mistakes:
+      - see: Legs drop below hip height
+        fix: Bend the knees to finish the hold.
+      - see: Shoulders rise
+        fix: Press down before lifting the legs.
+    muscles:
+      primary: [hip-flexors, front-abs]
+      secondary: [triceps, lats, quads]
+    tendons: [wrist]
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Straight support, legs hanging.
+        - Legs lifted straight to horizontal. Hold.
+        - Legs lower under control.
+    substitute: null
+
+  - id: ring-push-up
+    name: Ring push-up
+    measure: reps
+    load: bodyweight
+    gear: [rings]
+    programme_cue: Turn the rings out and push the shoulder blades apart at the top.
+    setup:
+      - Set the rings a few centimetres off the floor. Higher is easier.
+      - Body in one line from head to heels.
+    cues:
+      - Lower with elbows about 45° from the body.
+      - Keep the rings close to your chest on the way down.
+      - At the top, push the shoulder blades apart, then turn the rings out.
+    mistakes:
+      - see: Hips sag
+        fix: Tighten the glutes and tuck the pelvis. Raise the rings if it continues.
+      - see: Elbows flare wide
+        fix: Bring the elbows back towards the ribs.
+      - see: Rings slide apart at the bottom
+        fix: Shorten the range slightly and squeeze the rings in.
+    muscles:
+      primary: [chest, serratus]
+      secondary: [triceps, front-delts, front-abs]
+    tendons: [triceps-tendon, wrist, rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [side, front]
+      inset: Ring seen from above, turning out at the top.
+      tempo_seconds: {down: 2, bottom: 0, up: 1, top: 1}
+      poses:
+        - Top position, arms straight, shoulder blades apart, rings turned out.
+        - Halfway down, elbows about 45° from the body, rings turning to parallel.
+        - Bottom position, chest at ring height, body still in one line.
+        - Return through halfway to the top.
+    substitute: null
+
+  - id: side-bend-45
+    name: 45° side bend
+    measure: reps-per-side
+    load: plate
+    gear: [45-degree bench, plate]
+    programme_cue: On the back-extension bench. Hug a plate to your chest. Slow stretch at the bottom.
+    how_to: Lie sideways on the back-extension bench, hip on the pad, feet braced. Lower the ribs towards the floor, then lift until straight.
+    setup:
+      - Set the pad so the side of your hip rests on it and your waist can bend freely.
+      - Stagger your feet and brace them.
+    cues:
+      - Bend straight to the side, as if between two panes of glass.
+      - Take about 3 seconds down into the stretch.
+      - Stop when your body is straight.
+    mistakes:
+      - see: Chest rotates to the floor or ceiling
+        fix: Point the breastbone straight ahead and use a lighter plate.
+      - see: Swinging out of the bottom
+        fix: Pause briefly in the stretch.
+      - see: Lifting well past straight
+        fix: Finish in one line.
+    muscles:
+      primary: [obliques]
+      secondary: [glutes]
+    tendons: []
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {down: 3, bottom: 1, up: 1, top: 0}
+      poses:
+        - Body straight on the 45° bench, side of the hip on the pad, plate at the chest.
+        - Torso bent sideways towards the floor, legs and hips still.
+        - Return to a straight line.
+    substitute:
+      name: Side plank with hip dips
+      prescription: 3 × 12
+
+  - id: cable-pushdown
+    name: Cable pushdown
+    measure: reps
+    load: stack
+    gear: [cable]
+    programme_cue: Elbows pinned to your sides.
+    setup:
+      - Pulley high. Stand close with a slight forward lean.
+    cues:
+      - Only the forearms move.
+      - Straighten the elbows fully, then return under control.
+      - Keep the wrists in line with the forearms.
+    mistakes:
+      - see: Elbows drift forward
+        fix: Pin them to your ribs and lower the weight.
+      - see: Shoulders push the weight down
+        fix: Stand taller and keep the upper arms still.
+    muscles:
+      primary: [triceps]
+      secondary: [forearms-grip]
+    tendons: [triceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      tempo_seconds: {down: 1, bottom: 1, up: 2, top: 0}
+      poses:
+        - Elbows bent just past 90°, upper arms at the sides.
+        - Elbows straight, hands by the thighs, upper arms unmoved.
+        - Return to the start.
+    substitute: null
+
+  - id: cuff-lateral-raise
+    name: Cuff lateral raise
+    measure: reps
+    load: stack
+    gear: [cable, cuff]
+    # The PDF does not say "per arm" here. See open question 5 in the brief.
+    programme_cue: Raise slightly in front of the body, cuff above the wrist.
+    setup:
+      - Pulley low. Fasten the cuff just above the wrist.
+    cues:
+      - Lift out wide, slightly in front of the body.
+      - Stop at about shoulder height.
+      - Lower for about 2 seconds.
+    mistakes:
+      - see: Shoulder shrugs towards the ear
+        fix: Reach out, not up, and lower the weight.
+      - see: Torso leans or swings
+        fix: Stand still and start each rep from a stop.
+    muscles:
+      primary: [side-delts]
+      secondary: [front-delts, upper-mid-back]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {down: 2, bottom: 0, up: 1, top: 1}
+      poses:
+        - Arm by the side, cable under light tension.
+        - Arm raised to shoulder height, slightly in front of the body.
+        - Return slowly.
+    substitute: null
+
+  - id: finger-extensor-band
+    name: Finger-extensor band
+    measure: reps
+    load: band
+    gear: [band]
+    programme_cue: Open fast, close over 3 s. Balances all the gripping.
+    setup:
+      - Band around all five fingertips. Forearm supported, wrist straight.
+    cues:
+      - Spread every finger, including the thumb.
+      - Take a full 3 seconds to close.
+    mistakes:
+      - see: Wrist bends back
+        fix: Rest the forearm on your thigh and keep the wrist level.
+      - see: Fingers snap shut
+        fix: Count three seconds, or use a lighter band.
+    muscles:
+      primary: [finger-extensors]
+      secondary: []
+    tendons: [outer-elbow-finger-extensors]
+    motion:
+      loop: true
+      views: [hand-close-up]
+      tempo_seconds: {open: 0.5, hold: 0.5, close: 3}
+      poses:
+        - Fingertips together inside the band.
+        - Fingers and thumb spread wide.
+        - Slow return.
+    substitute: null
+
+  # ---------- Extra exercises for the wrist-light session ----------
+
+  - id: pec-deck
+    name: Pec deck
+    measure: reps
+    load: stack
+    gear: [machine]
+    programme_cue: null
+    setup:
+      - Set the seat so the handles or pads are at mid-chest height.
+    cues:
+      - Keep a soft, fixed bend in the elbows.
+      - Bring the upper arms together, then open slowly.
+    mistakes:
+      - see: Shoulders roll forward
+        fix: Keep the chest up and stop a little earlier.
+    muscles:
+      primary: [chest]
+      secondary: [front-delts]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {open: 2, stretch: 0, close: 1, squeeze: 1}
+      poses:
+        - Arms open to a comfortable stretch.
+        - Arms together in front of the chest.
+        - Return slowly.
+    substitute: null
+
+  - id: rope-pushdown
+    name: Rope pushdown
+    measure: reps
+    load: stack
+    gear: [cable, rope]
+    programme_cue: Wrists straight.
+    setup:
+      - Pulley high, rope attached, palms facing each other.
+    cues:
+      - Upper arms still, only the forearms move.
+      - Wrists stay in line with the forearms throughout.
+    mistakes:
+      - see: Wrists bend at the bottom
+        fix: Lower the weight and stop with the hands beside the thighs.
+    muscles:
+      primary: [triceps]
+      secondary: [forearms-grip]
+    tendons: [triceps-tendon]
+    motion:
+      loop: true
+      views: [side]
+      reuse_poses_from: cable-pushdown
+      poses:
+        - Same movement as the cable pushdown, with a rope and palms facing in.
+    substitute: null
+
+  - id: rear-delt-cable-flye
+    name: Rear-delt cuff flye
+    measure: reps
+    load: stack
+    gear: [cable, cuff]
+    # Also used on Thursday as "Rear-delt cable flye".
+    programme_cue: Arms long, no shrugging.
+    setup:
+      - Pulleys at about shoulder height, cuffs just above the wrists.
+    cues:
+      - Sweep the arms wide with long arms.
+      - Return slowly until the arms are in front again.
+    mistakes:
+      - see: Shoulders shrug
+        fix: Lower the weight and reach outwards.
+    muscles:
+      primary: [rear-delts]
+      secondary: [upper-mid-back]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {open: 1, hold: 1, close: 2}
+      poses:
+        - Arms long in front at shoulder height.
+        - Arms swept out to the sides at shoulder height.
+        - Return slowly.
+    substitute: null
+
+  - id: dead-bug
+    name: Dead bug
+    measure: reps-per-side
+    load: none
+    gear: [floor]
+    programme_cue: Slow.
+    setup:
+      - Lie on your back, arms up, hips and knees at 90°.
+    cues:
+      - Press the lower back into the floor and keep it there.
+      - Reach the opposite arm and leg away slowly.
+    mistakes:
+      - see: Lower back lifts
+        fix: Reach less far.
+    muscles:
+      primary: [front-abs]
+      secondary: [hip-flexors, obliques]
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      tempo_seconds: {reach: 3, hold: 1, return: 2}
+      poses:
+        - On the back, arms vertical, hips and knees at 90°.
+        - Opposite arm and leg extended just above the floor, lower back flat.
+        - Return, then change sides.
+    substitute: null

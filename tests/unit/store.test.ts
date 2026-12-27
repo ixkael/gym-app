@@ -1,0 +1,64 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, it } from 'vitest'
+import { loadFromDisk } from '../../src/data/load-node.ts'
+import { buildPlan } from '../../src/rules/plan.ts'
+import { buildSteps } from '../../src/rules/steps.ts'
+import * as db from '../../src/store/db.ts'
+import { advance, current, lastTime, logSet, prefill, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
+
+const { data } = loadFromDisk(process.cwd())
+const settings: Settings = { block: 'A', blockStart: '2026-12-28', baseline: 52, stages: { 'handstand-practice': 1, 'ring-support-hold': 2 }, weightSteps: { plate: 1.25, stack: 2.5 }, soundOnSilent: false, lastBackup: null }
+const workout = (id: string): Workout => {
+  const plan = buildPlan(data, { sessionId: 'ring-push', block: 'A', week: 3, status: 'green', length: 'full', stages: settings.stages, day: 'wednesday' })
+  return { id, date: '2027-01-13', startedAt: 1, finishedAt: null, state: 'active', check: {} as any, suggested: 'ring-push', override: null,
+    plan, steps: buildSteps(plan, data.programme.warmups['push-day']), step: 0, phase: { name: 'ready' }, substitutes: [], standards: {} }
+}
+const at = (w: Workout, slot: string) => ({ ...w, step: w.steps.findIndex(s => s.kind === 'set' && w.plan.items[s.item].slot === slot) })
+const draft = (weight: number | null, reps: number) => ({ weight, reps, seconds: null, harder: false })
+beforeEach(db.deleteEverything)
+
+it('logs every set of a full session, then reaches the summary', () => {
+  let w = workout('a'); const sets: LoggedSet[] = []
+  while (current(w)) {
+    if (current(w)!.step.kind === 'easy') { w = advance(w, null); continue }
+    const r = logSet(w, draft(10, 12), 1000 + w.step, 's' + w.step, null); sets.push(r.set); w = r.workout
+  }
+  expect(w.phase.name).toBe('summary'); expect(sets).toHaveLength(1 + 3 + 1 + 3 + 8 + 6 + 2)
+  expect(sets[1]).toMatchObject({ exerciseName: 'Rings-turned-out support hold', stage: 2, programmeVersion: '2.0', target: { hold: [20, 30] } })
+})
+it('rest runs from the moment the set ended, whatever the phone did since', () => {
+  const r = logSet(at(workout('a'), '3'), draft(null, 10), 50_000, 'x', null)
+  expect(r.workout.phase).toMatchObject({ name: 'resting', startedAt: 50_000, rest: [120, 120] })
+  expect(secondsLeft(50_000, 120, 95_000)).toBe(75); expect(secondsLeft(50_000, 120, 900_000)).toBe(0)
+})
+it('prefills from last time, then from today', () => {
+  const old = logSet(at(workout('old'), '5a'), draft(20, 14), 5, 'o', null).set, w = at(workout('new'), '5a')
+  expect(prefill(w, [old])).toMatchObject({ weight: 20, reps: 14 })
+  const now = { ...old, id: 'n', workoutId: 'new', weight: 22.5, at: 9 }
+  expect(prefill(w, [old, now]).weight).toBe(22.5)
+  expect(lastTime([old, now], 'cable-pushdown', 'new')).toEqual([old])
+  expect(lastTime([{ ...old, substitute: 'Other' }], 'cable-pushdown', 'new')).toEqual([])
+})
+it('undo returns to the same set with its values', () => {
+  const start = at(workout('a'), '4'), r = logSet(start, draft(10, 12), 5, 'x', null), u = undoLast(r.workout, [r.set])!
+  expect(u.remove).toBe('x'); expect(u.workout.step).toBe(start.step); expect(u.workout.phase).toMatchObject({ name: 'logging', draft: { weight: 10, reps: 12 } })
+})
+it('skipping half a pair keeps the other half', () => {
+  const w = skipExercise(at(workout('a'), '5a'))
+  expect(w.steps.slice(w.step).map(s => w.plan.items[s.item].slot)).toEqual(['5b', '5b', '5b', '6', '6'])
+})
+it('backup, delete, restore brings everything back', async () => {
+  const r = logSet(at(workout('a'), '3'), draft(null, 10), 5, 'x', null)
+  await db.saveSettings(settings); await db.saveWorkout(r.workout, { add: r.set })
+  const text = JSON.stringify(await db.makeBackup(settings))
+  await db.deleteEverything(); expect(await db.allSets()).toEqual([]); expect(await db.loadSettings()).toBeUndefined()
+  await db.restore(db.readBackup(text))
+  expect(await db.allSets()).toEqual([r.set]); expect(await db.allWorkouts()).toEqual([r.workout]); expect(await db.loadSettings()).toEqual(settings)
+})
+it('refuses a wrong file and discards only the chosen workout', async () => {
+  expect(() => db.readBackup('hello')).toThrow(/not a gym backup/); expect(() => db.readBackup('{"app":"x"}')).toThrow(/Nothing was changed/)
+  const a = logSet(at(workout('a'), '3'), draft(null, 10), 5, 'x', null), b = logSet(at(workout('b'), '3'), draft(null, 9), 6, 'y', null)
+  await db.saveWorkout(a.workout, { add: a.set }); await db.saveWorkout(b.workout, { add: b.set })
+  await db.discardWorkout('a'); expect(await db.allSets()).toEqual([b.set])
+})

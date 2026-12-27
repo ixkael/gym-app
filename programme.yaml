@@ -1,0 +1,156 @@
+# Programme data: Wednesday (Ring Push) only, plus the rules that affect it.
+# Source: Hybrid Gym and Activities Programme v2 (PDF). Page numbers are given.
+# "ASSUMPTION" marks anything the PDF does not settle. Each one is listed under
+# "Open questions" in BUILD_BRIEF.md.
+#
+# Units: rest and holds in seconds, practice in minutes.
+# tier: core = above the dark line on the card, bonus = below it.
+
+schema_version: 1
+programme_version: "2.0"
+
+# ---------- Defaults for the person's own settings ----------
+# The app copies these on first launch. After that, Settings in the app wins.
+settings_defaults:
+  block: A                    # p7: "Start with Block A"
+  block_start_date: null      # ask on first launch
+  sleeping_hr_baseline: null  # ask on first launch; average of the last 14 normal nights
+  skill_stages:
+    handstand-practice: 1     # ASSUMPTION: not filled in on p10
+    ring-support-hold: 2      # ASSUMPTION: the Wednesday card describes stage 2
+
+sessions:
+
+  ring-push:
+    name: Ring Push
+    day: wednesday
+    time: AM
+    kind: armor
+    summary: Handstands first, then rings, then cables.
+    minutes: {core: 41, full: 53}   # as printed on the card, p2
+    working_sets_full: 11           # as printed; pairs count once, skills are not counted
+    limits: >-
+      No dip belt and no heavy dumbbell pressing. Wrists sore from Cyr? Do the
+      handstands on parallettes. Still sore? Use the wrist-light session.
+    warmup: push-day
+    items:
+      - {slot: "1", exercise: handstand-practice, role: skill, tier: core,
+         practice_minutes: 10, rest: null, rir: null}
+
+      - {slot: "2", exercise: ring-support-hold, role: skill, tier: core,
+         sets: 3, hold: [20, 30], rest: 90, rir: null}
+
+      # From p7, missing from the p2 card.
+      - {slot: "2+", exercise: l-sit-hold, role: skill, tier: core,
+         sets: 1, hold: [15, 15], rest: null, rir: null}
+
+      - {slot: "3", exercise: ring-push-up, role: main, tier: core,
+         sets: 3, reps: [8, 12], rest: 120, rir: [1, 2]}
+
+      - {slot: "4", exercise: side-bend-45, role: obliques, tier: core,
+         sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
+
+      - {slot: "5a", exercise: cable-pushdown, role: pair, pair: "5", tier: bonus,
+         sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
+
+      - {slot: "5b", exercise: cuff-lateral-raise, role: pair, pair: "5", tier: bonus,
+         sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+
+      - {slot: "6", exercise: finger-extensor-band, role: armor, tier: bonus,
+         sets: 2, reps: [20, 20], rest: 45, rir: [1, 1]}
+
+  wrist-light:
+    name: Wrist-light session
+    day: null                       # only ever a replacement, p4
+    kind: armor
+    summary: Replaces Ring Push when your wrists are sore, yoga is the same day, or the day is Yellow.
+    minutes: {core: null, full: 40}
+    warmup: push-day                # ASSUMPTION: see the note under warmups
+    items:                          # rest 60-90 s and 2-3 RIR throughout, p4
+      - {slot: "1", exercise: pec-deck, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
+      - {slot: "2", exercise: cuff-lateral-raise, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
+      - {slot: "3", exercise: rope-pushdown, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
+      - {slot: "4", exercise: rear-delt-cable-flye, tier: core, sets: 2, reps: [15, 20], rest: [60, 90], rir: [2, 3]}
+      - {slot: "5", exercise: dead-bug, tier: core, sets: 2, reps: [8, 8], per_side: true, rest: [60, 90], rir: [2, 3]}
+      # p4: "Wednesdays that are not Yellow: add the 45° side bend"
+      - {slot: "6", exercise: side-bend-45, tier: core, sets: 3, reps: [10, 15], per_side: true,
+         rest: [60, 90], rir: [2, 3], only_when: {day: wednesday, status_not: yellow}}
+
+warmups:
+  push-day:                         # p9
+    minutes: 8
+    steps:
+      - {text: Easy bike, seconds: 180}
+      - {text: "Slow full circles: neck, shoulders, hips and ankles"}
+      - {text: "On hands and knees, rock gently over flat palms", seconds: 60, loads_wrists: true}
+      - {text: "Same position, fingers facing your knees", seconds: 60, loads_wrists: true}
+      - {text: "Banded external rotation, elbow raised to shoulder height, 1 × 15"}
+      - {text: "Kneel with elbows on a bench and sink the chest", seconds: 30}
+    # p9 also says "2 lighter sets of exercise 1". On Wednesday exercise 1 is
+    # handstand practice, which has no lighter set.
+    # ASSUMPTION: prompt 2 easy sets before the first loaded exercise instead.
+    ramp_up: {sets: 2, before: {ring-push: ring-push-up, wrist-light: pec-deck}}
+    # ASSUMPTION: in the wrist-light session, steps with loads_wrists are shown
+    # as "skip if sore".
+
+# ---------- Rules ----------
+rules:
+
+  daily_status:                     # p6
+    # Last night's average sleeping heart rate minus the baseline, in bpm.
+    # ASSUMPTION: round the difference to the nearest whole bpm first.
+    green: {max_above_baseline: 3}
+    yellow: {min_above_baseline: 4, max_above_baseline: 6}
+    red: {min_above_baseline: 7, or_absolute_above: 70}
+    soreness_yellow_at: 5           # 5/10 or more in the muscles about to be trained
+    two_yellow_nights_make_next_day_red: true   # soreness alone does not count
+    effects:
+      green: {gym: as-planned}
+      yellow:
+        gym: core-only
+        rir_override: [3, 3]
+        skills: none
+        replace_session: {ring-push: wrist-light}
+      red: {gym: none}
+
+  offer_wrist_light_when: [wrists-still-sore, yoga-same-day]    # p2, p4
+
+  blocks:                           # p7; only the effects on Wednesday
+    length_weeks: 7
+    A: {add_sets: {side-bend-45: 1}}
+    B:
+      add_sets: {cable-pushdown: 1, cuff-lateral-raise: 1}      # "lateral raise pairs"
+      start_requires: >-
+        Muscle-up stage 2 or higher, and 4 weeks without elbow or
+        front-of-shoulder pain. If not, do Block C first.
+    C: {set_sets: {ring-support-hold: 1}}
+    # ASSUMPTION: block changes apply to ring-push only, not to wrist-light.
+    applies_to_sessions: [ring-push]
+
+  weeks:                            # p6
+    "1": {rir_override: [3, 3]}
+    "7": {sets_multiplier: 0.5, round: up, rir_override: [3, 4]}
+    # ASSUMPTION: half of 3 sets rounds up to 2. Handstand time is unchanged.
+
+  # Apply in this order. When two RIR overrides meet, keep the easier one
+  # (the higher minimum, then the higher maximum).
+  order: [choose-session, block, week, daily-status, core-or-full]
+
+  max_session_minutes: 70           # p1, p7: drop a bonus exercise outside the block's focus
+
+  progression:                      # p6
+    when: Every set reaches the top of the rep range at the listed RIR.
+    then: Add the smallest step available.
+    applies_to_load: [plate, stack]
+    # ASSUMPTION: the PDF gives no next step for the ring push-up, so the app
+    # reports "top of range reached" without suggesting a change.
+
+  skill_stages:                     # p7
+    move_up: Meet the standard in two sessions in a row, with no elbow, wrist or shoulder pain the next day.
+    move_back: Miss the stage's standard for two weeks.
+    decided_by: person              # the app suggests, never changes a stage itself
+
+  pain:                             # p6
+    signs: Sharp pain, pain at one exact spot, or stiffness that is worse the next morning.
+    action: Change that exercise to a cuff or machine version, or cut its load, for one week.
+    escalate: If it is still there after two weeks, see a physiotherapist.

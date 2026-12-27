@@ -1,0 +1,62 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import data from 'virtual:gym-data'
+import * as db from '../store/db.ts'
+import * as phone from '../phone.ts'
+import type { LoggedSet, Settings, Workout } from '../store/types.ts'
+import { Home } from './Home.tsx'
+import { CheckInScreen } from './CheckIn.tsx'
+import { SettingsScreen } from './Settings.tsx'
+import { WorkoutScreen } from './Workout.tsx'
+
+const d = data.programme.settings_defaults
+export const defaults: Settings = {
+  block: d.block, blockStart: d.block_start_date, baseline: d.sleeping_hr_baseline, stages: { ...d.skill_stages },
+  weightSteps: { plate: 1.25, stack: 2.5 }, soundOnSilent: false, lastBackup: null,
+}
+
+export function App() {
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [workouts, setWorkouts] = useState<Workout[]>([])
+  const [sets, setSets] = useState<LoggedSet[]>([])
+  const [view, setView] = useState<'home' | 'check' | 'settings'>('home')
+  const [error, setError] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const [chosen, setChosen] = useState('')
+
+  const reload = useCallback(async () => {
+    try {
+      const [s, w, l] = [await db.loadSettings(), await db.allWorkouts(), await db.allSets()]
+      setSettings(s ? { ...defaults, ...s, stages: { ...defaults.stages, ...s.stages } } : null); setWorkouts(w); setSets(l)
+    } catch { setError('The saved log could not be opened. Close the app fully and open it again.') }
+    setReady(true)
+  }, [])
+  useEffect(() => { void reload(); void phone.startOffline() }, [reload])
+  useEffect(() => { localStorage.soundOnSilent = settings?.soundOnSilent ? '1' : '0' }, [settings])
+
+  // Saves run one after another, so an older state can never land last.
+  const queue = useRef(Promise.resolve())
+  const save = (job: () => Promise<void>) => {
+    queue.current = queue.current.then(job).catch(() => setError('The last change could not be saved. Check that the phone has free space.'))
+    return queue.current
+  }
+  const update = (w: Workout, change: { add?: LoggedSet; remove?: string } = {}) => {
+    setWorkouts(all => [...all.filter(x => x.id !== w.id), w])
+    if (change.add || change.remove) setSets(all => [...all.filter(s => s.id !== change.remove && s.id !== change.add?.id), ...(change.add ? [change.add] : [])])
+    return save(() => db.saveWorkout(w, change))
+  }
+  const storeSettings = (s: Settings) => { setSettings(s); return save(() => db.saveSettings(s)) }
+
+  if (!ready) return <main className="page"><p>Opening…</p></main>
+  const active = workouts.find(w => w.state === 'active')
+  const banner = error && <p className="banner" role="alert">{error}</p>
+  if (active) return <>{banner}<WorkoutScreen key={active.id} data={data} workout={active} workouts={workouts} sets={sets} settings={settings ?? defaults}
+    update={update} storeSettings={storeSettings}
+    discard={async () => { await save(() => db.discardWorkout(active.id)); await reload(); setView('home') }} /></>
+  if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} hasLogs={sets.length > 0}
+    save={storeSettings} done={() => setView('home')} reload={reload} /></>
+  if (view === 'check') return <>{banner}<CheckInScreen data={data} settings={settings} workouts={workouts} sessionId={chosen}
+    cancel={() => setView('home')} openSettings={() => setView('settings')}
+    start={w => { void phone.askPersistence(); setView('home'); void update(w) }} /></>
+  return <>{banner}<Home data={data} settings={settings} workouts={workouts} sets={sets}
+    start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} /></>
+}

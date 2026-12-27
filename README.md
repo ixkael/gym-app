@@ -1,0 +1,16 @@
+# Gym session companion
+
+A phone web app for Wednesday's Ring Push session. See `BUILD_BRIEF.md` for the full brief and `STATE.md` for progress.
+
+| To do this | Run |
+|---|---|
+| Check the programme files | `npm run check-data` |
+| Try the app on this computer | `npm run dev` |
+| Test the rules and the log | `npm test` |
+| Test the screens at iPhone size | `npm run build && npm run test:browser` |
+| Make the files to publish (`dist/`) | `npm run build` |
+
+**To change the programme or coaching text**, edit `programme.yaml` or `exercises.yaml`, then build. No code changes are needed.
+A mistake stops the build and says where it is. Sessions already logged keep their own copy of the targets.
+
+`src/rules` holds the training rules, `src/data` the file checks, `src/store` the log, `src/ui` the screens and `src/sw.js` offline use.

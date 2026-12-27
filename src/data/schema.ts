@@ -1,0 +1,124 @@
+// Shape and range checks for exercises.yaml and programme.yaml.
+// Used at build time only: a mistake stops the build with a readable message.
+import { z } from 'zod'
+
+const range = (lo: number, hi: number) =>
+  z.tuple([z.number().min(lo).max(hi), z.number().min(lo).max(hi)])
+    .refine(([a, b]) => a <= b, 'the first number must not be larger than the second')
+const text = z.string().min(1)
+const id = z.string().regex(/^[a-z0-9-]+$/, 'IDs use lower-case letters, digits and hyphens')
+
+const motion = z.strictObject({
+  loop: z.boolean(),
+  views: z.array(z.enum(['side', 'front', 'hand-close-up'])).min(1),
+  inset: text.optional(),
+  tempo_seconds: z.record(z.string(), z.number().min(0).max(20)).optional(),
+  reuse_poses_from: id.optional(),
+  poses: z.array(text).min(1).max(5),
+})
+const stage = z.strictObject({
+  name: text, work: text, standard: text, standard_sets: z.number().int().min(1).max(10).optional(),
+  cue_override: text.optional(), motion,
+})
+export const exerciseSchema = z.strictObject({
+  id, name: text,
+  measure: z.enum(['reps', 'reps-per-side', 'hold-seconds', 'practice-time']),
+  load: z.enum(['none', 'bodyweight', 'band', 'plate', 'stack', 'belt', 'dumbbell']),
+  gear: z.array(text),
+  programme_cue: text.nullable(),
+  how_to: text.optional(),
+  setup: z.array(text), cues: z.array(text),
+  mistakes: z.array(z.strictObject({ see: text, fix: text })),
+  muscles: z.strictObject({ primary: z.array(text).min(1), secondary: z.array(text) }),
+  tendons: z.array(text),
+  stages: z.record(z.string(), stage).optional(),
+  motion: motion.optional(),
+  substitute: z.strictObject({ name: text, prescription: text }).nullable(),
+  video: text.optional(),
+})
+export const exercisesFile = z.strictObject({
+  vocabulary: z.strictObject({ muscles: z.array(text), tendons: z.array(text) }),
+  exercises: z.array(exerciseSchema).min(1),
+})
+
+const status = z.enum(['green', 'yellow', 'red'])
+const day = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
+const sets = z.number().int().min(1).max(10)
+export const itemSchema = z.strictObject({
+  slot: text, exercise: id, role: text.optional(), pair: text.optional(),
+  tier: z.enum(['core', 'bonus']),
+  sets: sets.optional(), reps: range(1, 100).optional(), hold: range(1, 600).optional(),
+  practice_minutes: z.number().min(1).max(60).optional(),
+  per_side: z.boolean().optional(),
+  rest: z.union([z.number().min(0).max(600), range(0, 600)]).nullable(),
+  rir: range(0, 5).nullable(),
+  only_when: z.strictObject({ day: day.optional(), status_not: status.optional() }).optional(),
+})
+const sessionSchema = z.strictObject({
+  name: text, day: day.nullable(), time: text.optional(), kind: text, summary: text,
+  minutes: z.strictObject({ core: z.number().nullable(), full: z.number() }),
+  working_sets_full: z.number().optional(), limits: text.optional(), warmup: text,
+  items: z.array(itemSchema).min(1),
+})
+const block = z.strictObject({
+  add_sets: z.record(id, z.number().int().min(1).max(5)).optional(),
+  set_sets: z.record(id, sets).optional(),
+  start_requires: text.optional(),
+})
+const week = z.strictObject({
+  rir_override: range(0, 5).optional(), sets_multiplier: z.number().gt(0).max(1).optional(),
+  round: z.literal('up').optional(),
+})
+export const programmeFile = z.strictObject({
+  schema_version: z.literal(1), programme_version: text,
+  settings_defaults: z.strictObject({
+    block: z.enum(['A', 'B', 'C']), block_start_date: z.string().nullable(),
+    sleeping_hr_baseline: z.number().min(30).max(100).nullable(),
+    skill_stages: z.record(id, z.number().int().min(1).max(3)),
+  }),
+  sessions: z.record(id, sessionSchema),
+  warmups: z.record(id, z.strictObject({
+    minutes: z.number().min(1).max(30),
+    steps: z.array(z.strictObject({
+      text, seconds: z.number().min(5).max(900).optional(), loads_wrists: z.boolean().optional(),
+    })),
+    ramp_up: z.strictObject({ sets: z.number().int().min(1).max(5), before: z.record(id, id) }).optional(),
+  })),
+  rules: z.strictObject({
+    daily_status: z.strictObject({
+      green: z.strictObject({ max_above_baseline: z.number() }),
+      yellow: z.strictObject({ min_above_baseline: z.number(), max_above_baseline: z.number() }),
+      red: z.strictObject({ min_above_baseline: z.number(), or_absolute_above: z.number() }),
+      soreness_yellow_at: z.number().min(0).max(10),
+      two_yellow_nights_make_next_day_red: z.boolean(),
+      effects: z.strictObject({
+        green: z.strictObject({ gym: z.literal('as-planned') }),
+        yellow: z.strictObject({
+          gym: z.literal('core-only'), rir_override: range(0, 5), skills: z.literal('none'),
+          replace_session: z.record(id, id),
+        }),
+        red: z.strictObject({ gym: z.literal('none') }),
+      }),
+    }),
+    offer_wrist_light_when: z.array(z.enum(['wrists-still-sore', 'yoga-same-day'])),
+    blocks: z.strictObject({
+      length_weeks: z.number().int().min(1).max(20), A: block, B: block, C: block,
+      applies_to_sessions: z.array(id),
+    }),
+    weeks: z.record(z.string().regex(/^\d+$/), week),
+    order: z.tuple([z.literal('choose-session'), z.literal('block'), z.literal('week'),
+      z.literal('daily-status'), z.literal('core-or-full')]),
+    max_session_minutes: z.number(),
+    progression: z.strictObject({ when: text, then: text, applies_to_load: z.array(text) }),
+    skill_stages: z.strictObject({ move_up: text, move_back: text, decided_by: z.literal('person') }),
+    pain: z.strictObject({ signs: text, action: text, escalate: text }),
+  }),
+})
+
+export type Exercise = z.infer<typeof exerciseSchema>
+export type Item = z.infer<typeof itemSchema>
+export type Programme = z.infer<typeof programmeFile>
+export type Session = Programme['sessions'][string]
+export type Status = z.infer<typeof status>
+export type BlockName = 'A' | 'B' | 'C'
+export interface GymData { exercises: Record<string, Exercise>; programme: Programme }
