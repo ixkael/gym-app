@@ -27,7 +27,8 @@ const prop = z.discriminatedUnion('kind', [
   /** A flat or tilted cushion: its middle, its size in metres along x, y and z, and how far its top leans forward, in degrees. */
   z.strictObject({ kind: z.literal('cushion'), at: point, size: point, tilt: z.number().default(0), /** A step or block instead of a cushion. */ hard: z.boolean().optional() }),
   /** A machine pad or sled that travels with the body: a box at `by` from the middle of the joints in `on`. `pivot`: where its arm turns. */
-  z.strictObject({ kind: z.literal('rider'), on: z.array(joint).min(1), by: point, size: point, tilt: z.number().default(0), hard: z.boolean().optional(), pivot: point.optional() }),
+  z.strictObject({ kind: z.literal('rider'), on: z.array(joint).min(1), by: point, size: point, tilt: z.number().default(0), hard: z.boolean().optional(), pivot: point.optional(),
+    /** Lies on the feet and turns with them as the toes rise. */ on_feet: z.literal(true).optional() }),
   /** A round pad against a limb, `share` of the way from the first joint to the second, `front` and `side` (to the person's right) metres off the bone, lying across the limb or along it. */
   z.strictObject({ kind: z.literal('roller'), bone: z.tuple([joint, joint]), share: z.number(), front: z.number(), side: z.number().default(0), lies: z.enum(['across', 'along']), length: z.number().positive(), width: z.number().positive(),
     /** Where the machine's arm turns; with `fork` it has two arms, one to each end. */
@@ -40,6 +41,8 @@ const prop = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('straps') }),
   /** An elastic band from ring to ring, passing under the thighs. */
   z.strictObject({ kind: z.literal('band') }),
+  /** An elastic band held from hand to hand. */
+  z.strictObject({ kind: z.literal('stretch') }),
 ])
 export const poseSchema = z.strictObject({
   views: z.array(z.enum(['side', 'front', 'back', 'hand-close-up'])).min(1),

@@ -7,19 +7,21 @@ const FIRST = { timeout: 25_000 }
 const shape = async (p: Page) => await p.locator('.stage .solid').count() ? (await p.locator('.stage').screenshot()).toString('base64') : p.locator('.stage .figure').innerHTML()
 /** Largest difference between two pictures, of 255; edges may round differently by a few. */
 const apart = async (a: string, b: string) => { const [x, y] = await Promise.all([a, b].map(s => sharp(Buffer.from(s, 'base64')).raw().toBuffer())); let most = 0; x.forEach((v, i) => { most = Math.max(most, Math.abs(v - y[i])) }); return most }
-const open = async (p: Page, name: RegExp) => { await setup(p); await btn(p, 'Look at the movements').click(); await p.getByRole('button', { name }).click() }
+const open = async (p: Page, name: RegExp) => { await setup(p); await btn(p, 'Look at the movements').click(); await p.getByRole('button', { name }).first().click() }
 /** Switches the 3D body off, as on a phone without WebGL. */
 const without3D = (p: Page) => p.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...r: unknown[]) { return /webgl/.test(k) ? null : (f as Function).call(this, k, ...r) } as typeof f })
 const names = ['Handstand practice.*Chest to wall', 'Handstand practice.*Back to wall', 'Handstand practice.*Free handstand', 'Ring push-up', 'Tuck front lever', 'Pistol squat to a box', '45° side bend', 'Ring dip', 'rock gently over flat palms', 'Easy bike', 'Slow full circles', 'fingers facing your knees', 'Banded external rotation', 'Kneel with elbows', 'Slow wrist curls', 'Tilt the wrist', 'Sit with both knees', 'Rings-turned-out support.*Rings parallel', 'Rings-turned-out support.*Rings turned out', 'Rings-turned-out support.*with lean', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug', 'Ring muscle-up transitions.*Feet on the floor', 'Ring muscle-up transitions.*With a band', 'Ring muscle-up transitions.*Strict singles', 'Weighted pull-up', 'Chest-supported row', 'Cross-body hammer curl', 'One-arm cable pulldown', 'Wrist curl \\+ reverse', 'Face pull',
   '45° leg press', 'Seated leg curl', 'Leg extension', 'Seated calf raise', 'Tibialis raise', 'Split squat', '45° back extension', 'Cable chop', 'Standing calf raise', 'Hip thrust', 'Adductor machine', 'Cable knee drive',
-  'Weighted dip', 'Seated dumbbell shoulder press', 'Incline dumbbell press', 'Overhead cable triceps extension', 'Kneeling cable crunch', 'Cable external rotation', 'Ring row', 'Incline Zottman curl', 'Cable Y-raise']
+  'Weighted dip', 'Seated dumbbell shoulder press', 'Incline dumbbell press', 'Overhead cable triceps extension', 'Kneeling cable crunch', 'Cable external rotation', 'Ring row', 'Incline Zottman curl', 'Cable Y-raise',
+  // The replacements come after the exercises in the list, so the first match above is the exercise itself.
+  ...['45° side bend', 'One-arm cable punch', '45° leg press', 'Tibialis raise', 'Chest-supported row', 'One-arm cable pulldown', 'Wrist curl', 'Face pull', 'Split squat', '45° back extension', 'Cable chop', 'Cable knee drive', 'Cable Y-raise'].map(n => `Instead of ${n}`)]
 
 // In parts, so that they can run side by side.
 for (const part of [0, 1, 2, 3, 4, 5]) test(`all of them can be opened, paused, slowed and stepped through (${part + 1} of 6)`, async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await setup(page); await btn(page, 'Look at the movements').click()
   for (const n of names.filter((_, i) => i % 6 === part)) {
-    await page.getByRole('button', { name: new RegExp(n) }).click()
+    await page.getByRole('button', { name: new RegExp(n) }).first().click()
     await expect(page.locator(n === 'Finger-extensor band' ? '.stage .figure' : '.stage .solid canvas')).toBeVisible(FIRST)
     // Longer than the longest pause, 2 s at the bottom of the calf raises.
     const a = await shape(page); await page.clock.runFor(2600); expect(await shape(page)).not.toBe(a)
@@ -54,7 +56,7 @@ test('3D: stepping skips the in-between positions', async ({ page }) => {
   expect(new Set(said).size).toBe(3); expect(said.slice(0, 3)).toEqual(said.slice(3))
 })
 test('without 3D the drawing stays: second view, rings from above, muscles named', async ({ page }) => {
-  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).click()
+  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).first().click()
   await expect(page.getByText('Rings from above')).toBeVisible(); await expect(page.getByText('Main: chest')).toBeVisible(); await expect(page.getByText(/Tendons loaded:/)).toBeVisible()
   await btn(page, 'See from the front').click(); await expect(page.getByRole('img', { name: 'Ring dip, from the front' })).toBeVisible()
 })
@@ -67,12 +69,12 @@ test('3D: the other side is the mirror image', async ({ page }) => {
   await btn(page, 'Show the right side').click(); await btn(page, 'Show the left side').click(); expect(await apart(bent, await shape(page))).toBeLessThan(8)
 })
 test('without 3D one-sided movements are mirrored for the other side', async ({ page }) => {
-  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /45° side bend/ }).click()
+  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /45° side bend/ }).first().click()
   await btn(page, 'Pause').click()
   await expect(page.getByRole('img', { name: /left side$/ })).toBeVisible(); await expect(page.locator('.stage .figure > g')).not.toHaveAttribute('transform', /scale/)
   await btn(page, 'Show the right side').click()
   await expect(page.getByRole('img', { name: /right side$/ })).toBeVisible(); await expect(page.locator('.stage .figure > g')).toHaveAttribute('transform', /scale\(-1 1\)/)
-  await btn(page, 'Close').last().click(); await page.getByRole('button', { name: /cable punch/ }).click()
+  await btn(page, 'Close').last().click(); await page.getByRole('button', { name: /cable punch/ }).first().click()
   await expect(page.locator('.stage .figure > g')).toHaveAttribute('transform', /scale\(-1 1\)/)
 })
 test('in a session: warm-up picture, exercise picture, and the set screen still fits', async ({ page }) => {

@@ -1,5 +1,5 @@
 // Turns a figure into flat shapes, furthest first. No React here, so it can be tested on its own.
-import { bandWay, beltAt, crankAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
+import { bandWay, beltAt, crankAt, cuffAt, riderAt, riderTilt, rollerAt, ropeDepth } from './kit.ts'
 import type { PoseFile, View } from './schema.ts'
 import { across, add, armFront, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
@@ -226,7 +226,7 @@ function propShapes(c: Camera, f: PoseFile, { joints: j, turnOut, palms }: Figur
     } else if (p.kind === 'cushion' || p.kind === 'rider') {
       const mid = p.kind === 'rider' ? riderAt(j, p) : p.at
       if (p.kind === 'rider' && p.pivot) out.push({ tone: 'steel', line: 0.04, depth: depthOf(c, mid) + 0.11, d: path([p.pivot, mid].map(q => flat(c, q)), false) })
-      const a = p.tilt * Math.PI / 180, corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map((z): V => { const X = x * p.size[0] / 2, Y = y * p.size[1] / 2; return add(mid, [X * Math.cos(a) + Y * Math.sin(a), Y * Math.cos(a) - X * Math.sin(a), z * p.size[2] / 2]) })))
+      const a = (p.kind === 'rider' ? riderTilt(j, p) : p.tilt) * Math.PI / 180, corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map((z): V => { const X = x * p.size[0] / 2, Y = y * p.size[1] / 2; return add(mid, [X * Math.cos(a) + Y * Math.sin(a), Y * Math.cos(a) - X * Math.sin(a), z * p.size[2] / 2]) })))
       out.push({ tone: p.hard ? 'steel' : 'pad', depth: depthOf(c, mid) + 0.1, d: path(hull(corners.map(q => flat(c, q)))) })
     } else if (p.kind === 'dumbbell') {
       const s = p.to, h = j[`hand${s}`], face = palms?.[s] ?? [0, 0, s === 'R' ? -1 : 1], b = unit(cross(sub(h, j[`wrist${s}`]), face)), depth = depthOf(c, h), at = (d: number) => flat(c, add(h, mul(b, d)))
@@ -240,6 +240,8 @@ function propShapes(c: Camera, f: PoseFile, { joints: j, turnOut, palms }: Figur
       for (const s of ['L', 'R'] as const) { const w = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], w)); out.push({ tone: 'plate', line: 0.06, depth: depthOf(c, w) - 0.05, d: path([w, add(w, mul(b, 0.02))].map(q => flat(c, q)), false) }) }
     } else if (p.kind === 'band') {
       const way = bandWay(j, j.wristL, j.wristR); out.push({ tone: 'strap', line: 0.018, depth: depthOf(c, way[2]) - 0.02, d: path(way.map(q => flat(c, q)), false) })
+    } else if (p.kind === 'stretch') {
+      out.push({ tone: 'strap', line: 0.022, depth: depthOf(c, lerp(j.handL, j.handR, 0.5)) - 0.02, d: path([j.handL, j.handR].map(q => flat(c, q)), false) })
     } else if (p.kind === 'belt') {
       const b = beltAt(j), depth = depthOf(c, b.plate), loop = TURNS.map(a => add(b.middle, add(mul(b.forward, 0.12 * Math.cos(a)), mul(b.right, 0.165 * Math.sin(a))))).filter(q => dot(sub(q, b.middle), c.look) < 0.02)
       out.push({ tone: 'strap', line: 0.012, depth: depth + 0.01, d: b.sides.map(q => path([q, b.top].map(v => flat(c, v)), false)).join('') })

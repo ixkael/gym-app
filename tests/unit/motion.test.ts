@@ -6,7 +6,7 @@ import { draw, MUSCLES, TENDON_NAMES } from '../../src/motion/draw.ts'
 import type { PoseFile } from '../../src/motion/schema.ts'
 import { crankAt } from '../../src/motion/kit.ts'
 import { bandPoints, handAt } from '../../src/motion/hand.ts'
-import { exerciseMovement } from '../../src/ui/Motion.tsx'
+import { allMovements, exerciseMovement, substituteMovement } from '../../src/ui/Motion.tsx'
 import { armFront, BONES, centreOfMass, chestFrame, dot, duration, figureAt, JOINTS, len, lerp, momentAt, sub, timeOf, unit, type Joints, type V } from '../../src/motion/skeleton.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -44,6 +44,18 @@ it('every exercise of the week has a picture', () => {
     // Each key position has its own words.
     m!.file.poses.forEach((p, n) => expect(m!.texts[p.says ?? n], `${i.exercise} position ${n + 1}`).toBeTruthy())
   }
+})
+
+it('every exercise, stage and replacement has a picture and tips', () => {
+  expect(loadFromDisk(process.cwd()).warnings).toEqual([])
+  let replaced = 0
+  for (const x of Object.values(data.exercises)) {
+    for (const stage of x.stages ? Object.keys(x.stages) : [null]) { expect(exerciseMovement(data, x, stage), x.id).not.toBeNull(); expect(x.tips ?? x.stages?.[stage!]?.tips, x.id).toBeTruthy() }
+    if (!x.substitute) continue
+    const m = substituteMovement(data, x)!; replaced++; expect(m, x.id).not.toBeNull()
+    m.file.poses.forEach((p, n) => expect(m.texts[p.says ?? n], `${m.id} position ${n + 1}`).toBeTruthy())
+  }
+  expect(replaced).toBe(13); expect(new Set(allMovements(data).map(m => m.id)).size).toBe(allMovements(data).length)
 })
 
 /** How far the leg joints are bent, in degrees: hip and knee forward and back from straight, ankle up (+) or down (-) from a right angle. */

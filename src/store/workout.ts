@@ -62,6 +62,21 @@ export function skipExercise(w: Workout): Workout {
   if (steps.length) steps[steps.length - 1] = { ...steps[steps.length - 1], rest: null }
   return { ...w, steps, phase: w.step >= steps.length ? { name: 'summary' } : { name: 'ready' } }
 }
+/** Leaves out the extra sets from the current one on, for both halves of a pair. The plan shrinks with them, so the exercise still counts as complete.
+ *  `lastDone`: when the last set ended; the rest runs from there if the first half of a pair has just been done. */
+export function leaveOutExtra(w: Workout, lastDone?: number): Workout {
+  const { step, item } = current(w)!, items = w.plan.items
+  const steps = w.steps.filter((s, n) => n < w.step || s.kind !== 'set' || s.set < step.set || !(s.item === step.item || (item.pair && items[s.item].pair === item.pair)))
+  const planned = items.map((it, i) => {
+    if (i !== step.item && !(item.pair && it.pair === item.pair)) return it
+    const sets = Math.max(...steps.filter(s => s.kind === 'set' && s.item === i).map(s => s.set), step.set - 1)
+    return { ...it, sets, extra: Math.max(0, (it.extra ?? 0) - (it.sets - sets)) }
+  })
+  const fixed = steps.map((s, n): Step => ({ ...s, of: s.kind === 'set' ? planned[s.item].sets : s.of, rest: n === steps.length - 1 ? null : s.rest }))
+  const before = w.steps[w.step - 1], owed = item.pair && before?.kind === 'set' && before.set === step.set && before.item !== step.item && items[before.item].pair === item.pair ? w.steps.find(s => s.item === step.item && s.set === step.set && s.rest)?.rest : null
+  const phase: Workout['phase'] = w.step >= fixed.length ? { name: 'summary' } : w.phase.name === 'resting' ? w.phase : owed && lastDone ? { name: 'resting', startedAt: lastDone, rest: owed, extra: 0 } : { name: 'ready' }
+  return { ...w, plan: { ...w.plan, items: planned }, steps: fixed, phase }
+}
 /** The exercises still to do, in order: item numbers, with the two halves of a pair together. */
 export function remaining(w: Workout): number[][] {
   const groups: number[][] = []

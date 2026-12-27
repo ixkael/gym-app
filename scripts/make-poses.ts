@@ -667,10 +667,12 @@ function reachForward(j: Joints, deg: number) {
   const key = (move: number, hold: number, says: number, bend: number, up: 1 | -1) => ({ move, hold, says, contacts, palms: palms(bend, up), joints: pose(bend) })
   // The forearm rolls with the hand level, so that the dumbbells clear the bench.
   const roll = (says: number) => ({ move: 0.9, hold: 0, through: true, says, contacts, palms: pair([0, 0, -1]), joints: pose(5) })
-  save('wrist-curl-pair', {
+  // With a band: tied to the foot of the bench, below the hands.
+  const LOW = (s: 'L' | 'R') => ({ kind: 'cable', from: [Number((far + 0.09).toFixed(4)), 0.04, side(s) * WIDE], to: s, grip: 'handle', elastic: true })
+  for (const [name, held] of [['wrist-curl-pair', S.map(s => ({ kind: 'dumbbell', to: s }))], ['wrist-curl-pair.substitute', S.map(LOW)]] as const) save(name, {
     views: ['side'], anchor: ['kneeL', 'kneeR'],
     props: [{ kind: 'floor', from: -0.6, to: 0.9 }, { kind: 'cushion', at: [far - 0.15, TOP - 0.04, 0], size: [0.3, 0.08, 1.1], tilt: 0 },
-      ...[-0.42, 0.42].map(z => ({ kind: 'beam', from: [far - 0.15, 0.02, z], to: [far - 0.15, TOP - 0.08, z], width: 0.05 })), { kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }],
+      ...[-0.42, 0.42].map(z => ({ kind: 'beam', from: [far - 0.15, 0.02, z], to: [far - 0.15, TOP - 0.08, z], width: 0.05 })), ...held],
     // Up 1 s, down 3 s: the 3-4 s of the programme.
     poses: [key(0.9, 0.4, 0, -50, 1), key(1, 0.4, 1, 50, 1), key(3, 0.4, 0, -50, 1), roll(2), key(0.9, 0.4, 2, -55, -1), key(1, 0.4, 3, 42, -1), key(3, 0.4, 2, -55, -1), roll(0)],
   })
@@ -780,9 +782,9 @@ const INWARD = pair([0, 0, -1])
     }
     return { joints: j, palms: { R: r3(mul(rightOf(chest), -1)), L: r3(rightOf(chest)) } }
   }
-  save('cable-chop', {
+  for (const [name, elastic] of [['cable-chop', {}], ['cable-chop.substitute', { from: [0.35, 0.98, 0.985], elastic: true }]] as const) save(name, {
     views: ['front'], look_down: 20, drawn_side: 'right', one_side: { obliques: 'R' }, anchor: ANKLES, held: ['handL', 'handR'],
-    props: [{ kind: 'floor', from: -0.5, to: 0.8 }, column(0.35, 1.0, 1.7), { kind: 'cable', from: [0.35, 0.98, 0.93], to: 'R', grip: 'handle', shared: true }],
+    props: [{ kind: 'floor', from: -0.5, to: 0.8 }, column(0.35, 1.0, 1.7), { kind: 'cable', from: [0.35, 0.98, 0.93], to: 'R', grip: 'handle', shared: true, ...elastic }],
     poses: [
       { move: 3, hold: 0.4, contacts: FEET, ...pose(40, 12) },
       { move: 1.3, hold: 0.5, contacts: FEET, ...pose(-42, -14) },
@@ -1381,6 +1383,185 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
     views: ['front', 'side'], look_down: 28, seen_from: [1, 0.5, 0.35], anchor: ['pelvis'], guided: ['ankleL', 'ankleR'], close_on: ['hipL', 'hipR', 'kneeL', 'kneeR', 'toeL', 'toeR'],
     props: [{ kind: 'floor', from: -0.7, to: 1 }],
     poses: [stop(0, 0, 0.4, 0.6), by(38, 1), stop(75, 1, 0.6, 0.6), by(38, 2), by(0, 2), by(-38, 2), stop(-75, 2, 0.6, 0.6), by(-38, 0)],
+  })
+}
+
+// ---------- What to do when the equipment is taken: poses/<exercise-id>.substitute.json ----------
+// ---------- Side plank with hip dips, lying on the left side, seen from the front ----------
+{
+  const lean = (deg: number): V => [0, Math.cos(deg * rad), -Math.sin(deg * rad)], rightOf = (deg: number): V => [0, Math.sin(deg * rad), Math.cos(deg * rad)]
+  const ANKLE: V = [0, 0.055, 0.7], ELBOW: V = [0, 0.045, 0]
+  /** `legs`: how far the line from the feet to the hips is from upright; the trunk is turned until the left shoulder stands on its elbow. */
+  const place = (legs: number, trunk: number, elbow: V) => {
+    const line = mul(lean(legs), -1), j = body([0, 0, 0], { lumbar: lean((legs + trunk) / 2), thorax: lean(trunk), head: lean(trunk + 2), right: rightOf(trunk), hipRight: rightOf(legs), shrug: -4, thigh: () => line, shin: () => line, foot: () => add([0.94, 0, 0], mul(line, 0.33)) })
+    move(j, sub(ANKLE, j.ankleL))
+    // The right foot lies on the left one.
+    leg(j, 'R', add(ANKLE, add(mul(rightOf(legs), 0.085), mul(lean(legs), 0.012))), add([0.94, 0, 0], mul(line, 0.33)), [0.3, 0, 0])
+    j.elbowL = elbow; j.wristL = add(elbow, [L.forearm, 0, 0]); j.handL = add(j.wristL, [L.palm, 0, 0])
+    const along = mul(lean(trunk), -1); for (const [a, b, l, tilt] of [['shoulderR', 'elbowR', L.upperArm, 0.1], ['elbowR', 'wristR', L.forearm, 0.02], ['wristR', 'handR', L.palm, 0]] as const) j[b] = add(j[a], mul(unit(add(along, mul(rightOf(trunk), tilt))), l))
+    return j
+  }
+  // One line from the feet to the head: the lean at which the left shoulder is an upper arm above its elbow.
+  let steep = 60, flat = 89; for (let n = 0; n < 50; n++) { const mid = (steep + flat) / 2; if (place(mid, mid, ELBOW).shoulderL[1] > ELBOW[1] + L.upperArm - 0.0005) steep = mid; else flat = mid }
+  const LINE = (steep + flat) / 2, at: V = [0, ELBOW[1], place(LINE, LINE, ELBOW).shoulderL[2]]
+  const pose = (legs: number) => { let lo = 40, hi = 115; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (len(sub(place(legs, mid, at).shoulderL, at)) > L.upperArm) lo = mid; else hi = mid } const j = place(legs, (lo + hi) / 2, at); console.log('side plank: legs', legs, 'trunk', lo.toFixed(1), 'arm', len(sub(j.shoulderL, at)).toFixed(3), 'hip', j.hipL[1].toFixed(3)); return j }
+  const contacts = ['elbowL', 'wristL', 'handL', 'ankleL', 'toeL'], palms = { L: [0, -1, 0], R: [0, -1, 0] }
+  save('side-bend-45.substitute', {
+    views: ['front'], drawn_side: 'left', look_down: 12, anchor: ['ankleL'], one_side: { obliques: 'L', glutes: 'L', 'side-delts': 'L' }, seen_from: [1, 0.12, -0.25],
+    props: [{ kind: 'floor', from: -0.4, to: 0.6 }],
+    poses: [{ move: 1.2, hold: 0.6, contacts, palms, joints: pose(LINE) }, { move: 1.8, hold: 0.3, contacts, palms, joints: pose(LINE + 10) }],
+  })
+}
+
+// ---------- Push-up with an extra push at the top ----------
+{
+  const LONG = L.thorax + L.lumbar + L.thigh + L.shin, TOE = -1.18, WRIST: V = [-0.03, 0.035, 0.25]
+  const pose = (slope: number, blades: number, elbow: V) => {
+    const up = dir(90 - slope), down = mul(up, -1), foot = dir(270 - slope - 90 + 6), ankle = sub([TOE, BALL, 0], mul(foot, L.foot))
+    const j = body([0, 0, 0], { lumbar: up, thorax: up, head: dir(84 - slope), shrug: -11, thigh: () => down, shin: () => down, foot: () => foot })
+    move(j, sub(add(ankle, mul(up, LONG)), j.neck)); reachForward(j, blades)
+    for (const s of S) arm(j, s, [WRIST[0] + L.palm, WRIST[1], side(s) * WRIST[2]], [1, 0, 0], [elbow[0], elbow[1], side(s) * elbow[2]])
+    return j
+  }
+  /** The highest position in which the hands still reach the floor. */
+  const tall = (blades: number) => { let lo = 5, hi = 40; for (let n = 0; n < 40; n++) { const mid = (lo + hi) / 2; try { pose(mid, blades, [-0.3, 0, 0.05]); lo = mid } catch { hi = mid } } return pose(lo - 0.12, blades, [-0.3, 0, 0.05]) }
+  const contacts = ['handL', 'handR', 'wristL', 'wristR', 'toeL', 'toeR'], bent: V = [-0.75, 0.3, 0.65], half = pose(12, 0, bent), top = tall(-6)
+  save('cable-punch.substitute', {
+    views: ['side'], anchor: ['toeL', 'toeR'], toes_flat: ['L', 'R'], props: [{ kind: 'floor', from: -1.5, to: 0.65 }],
+    poses: [
+      { move: 0.7, hold: 0.3, contacts, joints: top }, { move: 0.9, hold: 0, through: true, says: 1, contacts, joints: half }, { move: 0.9, hold: 0.2, says: 1, contacts, joints: pose(4.5, -8, bent) },
+      { move: 0.6, hold: 0, through: true, says: 2, contacts, joints: half }, { move: 0.7, hold: 0.2, says: 2, contacts, joints: top }, { move: 0.7, hold: 1, says: 3, contacts, joints: tall(16) },
+    ],
+  })
+}
+
+// ---------- One leg at a time on the leg press: the right leg works, the left foot stands on the floor ----------
+{
+  const HIP: V = [0, 0.42, 0], TRUNK = -72, HOLD = [-0.02, 0.33, 0.3] as const, way = dir(45), sole = dir(-45)
+  const pose = (far: number) => {
+    const j = body(HIP, { lumbar: dir(TRUNK), thorax: dir(TRUNK), head: dir(TRUNK + 14), shrug: -12, ...straightDown })
+    leg(j, 'R', add(add(HIP, add(mul(way, far), mul(sole, 0.168))), [0, 0, 0.11]), add(dir(45 - 90 + FLAT), [0, 0, 0.08]), [-0.3, 0.6, 0.06])
+    leg(j, 'L', [0.42, FLOOR_ANKLE, -0.2], unit([0.94, -0.33, -0.15]), [0.4, 0.4, -0.1])
+    return holdOn(j, ...HOLD)
+  }
+  const mid = add(HIP, mul(dir(TRUNK), 0.3)), back = dir(TRUNK - 90), rail = (d: number, z: number): V => r3(add(add(HIP, mul(way, d)), add(mul(sole, -0.07), [0, 0, z]))), contacts = ['pelvis', 'handL', 'handR', 'ankleL', 'toeL']
+  save('leg-press-45.substitute', {
+    views: ['side'], drawn_side: 'right', one_side: { quads: 'R', glutes: 'R' }, seen_from: [-0.25, 0.35, 1], anchor: ['pelvis'], guided: ['ankleR'],
+    props: [{ kind: 'floor', from: -0.95, to: 1.25 }, { kind: 'cushion', at: r3(add(mid, mul(back, 0.15))), size: [0.08, 0.8, 0.44], tilt: TRUNK }, { kind: 'cushion', at: [0.05, 0.27, 0], size: [0.24, 0.08, 0.44], tilt: -12 },
+      ...[-0.36, 0.36].flatMap(z => [{ kind: 'beam', from: rail(0.3, z), to: rail(1.2, z), width: 0.05 }, { kind: 'beam', from: rail(1.2, z), to: [rail(1.2, z)[0], 0.02, z], width: 0.05 }]), { kind: 'beam', from: r3(add(mid, mul(back, 0.2))), to: [r3(mid)[0] - 0.05, 0.02, 0], width: 0.07 },
+      { kind: 'rider', on: ['ankleR'], by: r3(add(add(mul(way, FLOOR_ANKLE + 0.02), mul(sole, 0.02)), [0, 0, -0.11])), size: [0.04, 0.52, 0.66], tilt: -45, hard: true }, ...handles(...HOLD)],
+    poses: [{ move: 1.3, hold: 0.4, contacts, palms: INWARD, joints: pose(0.823) }, { move: 2.4, hold: 0.3, contacts, palms: INWARD, joints: pose(0.6) }],
+  })
+}
+
+// ---------- Tibialis raise, seated, a plate on the toes ----------
+{
+  const HIP: V = [0, 0.5, 0], FOOT = 0.46
+  const pose = (lift: number) => {
+    const c = Math.cos(lift * rad), n = Math.sin(lift * rad), j = body(HIP, { lumbar: dir(2), thorax: dir(2), head: dir(8), shrug: -12, ...straightDown })
+    // The foot turns about the back of the heel, as in the standing version.
+    for (const s of S) { leg(j, s, [FOOT - 0.05 + 0.05 * c - 0.07 * n, FLOOR_ANKLE - 0.07 + 0.05 * n + 0.07 * c, side(s) * 0.095], footAt(-lift), [0.4, 0.3, 0]); arm(j, s, [0.24, 0.615, side(s) * 0.13], [0.9, -0.35, -side(s) * 0.1], [-0.6, -0.6, side(s) * 0.6]) }
+    return j
+  }
+  save('tibialis-raise.substitute', {
+    views: ['side'], anchor: ['pelvis'], guided: ANKLES,
+    props: [{ kind: 'floor', from: -0.45, to: 0.95 }, { kind: 'cushion', at: [-0.02, 0.365, 0], size: [0.34, 0.08, 0.9] }, ...[-0.36, 0.36].map(z => ({ kind: 'beam', from: [-0.02, 0.02, z], to: [-0.02, 0.325, z], width: 0.05 })),
+      { kind: 'rider', on: ['toeL', 'toeR'], by: [0.025, 0.047, 0], size: [0.16, 0.03, 0.3], hard: true, on_feet: true }],
+    poses: [{ move: 2.5, hold: 0.3, contacts: ['pelvis'], palms: pair([0, -1, 0]), joints: pose(0) }, { move: 0.9, hold: 0.7, contacts: ['pelvis'], palms: pair([0, -1, 0]), joints: pose(24) }],
+  })
+}
+
+// ---------- Lying with the chest on an incline bench: dumbbell row and Y-raise ----------
+/** The chest on a bench that leans `lean` degrees from upright, the balls of the feet on the floor behind. */
+const onBench = (lean: number) => {
+  const j = body([0, 0, 0], { lumbar: dir(lean), thorax: dir(lean), head: dir(lean - 8), shrug: -12, thigh: s => add(dir(lean + 178), [0, 0, side(s) * 0.06]), shin: s => add(dir(lean + 184), [0, 0, side(s) * 0.06]), foot: () => footOn(lean + 184, 6) })
+  return move(j, [0, BALL - j.toeL[1], 0])
+}
+const pads = (j: Joints, lean: number) => {
+  const front = dir(lean + 90), at = (d: number, f: number): V => r3(add(add(j.pelvis, mul(dir(lean), d)), mul(front, f)))
+  const low: V = at(-0.02, 0.2), high: V = at(0.4, 0.2), foot = r3([(low[0] + high[0]) / 2, 0.03, 0])
+  return [{ kind: 'cushion', at: at(0.19, 0.15), size: [0.07, 0.56, 0.28], tilt: lean }, { kind: 'beam', from: low, to: high, width: 0.05 }, { kind: 'beam', from: high, to: r3([high[0] + 0.05, 0.03, 0]), width: 0.05 }, { kind: 'beam', from: low, to: r3([low[0], 0.03, 0]), width: 0.05 }, { kind: 'beam', from: r3([low[0] - 0.1, 0.03, 0]), to: r3([high[0] + 0.15, 0.03, 0]), width: 0.06 }, { kind: 'beam', from: [foot[0], 0.03, -0.25], to: [foot[0], 0.03, 0.25], width: 0.05 }]
+}
+{
+  const LEAN = 52, pose = (blades: number, upper: V, fore: V) => { const j = reachForward(onBench(LEAN), blades); for (const s of S) armAlong(j, s, upper, fore); return j }
+  const contacts = ['pelvis', 'toeL', 'toeR'], palms = INWARD, base = onBench(LEAN), wide = r3([base.toeL[0] - 0.25, 0, 0])[0]
+  save('chest-supported-row.substitute', {
+    views: ['side'], anchor: ['pelvis'], toes_flat: ['L', 'R'], props: [{ kind: 'floor', from: wide, to: 1.05 }, ...pads(base, LEAN), ...BELLS],
+    poses: [{ move: 2, hold: 0.4, contacts, palms, joints: pose(12, [0.05, -1, 0.14], [0.02, -1, 0]) }, { move: 1, hold: 1, contacts, palms, joints: pose(-10, [-0.8, 0.1, 0.42], [0.02, -1, -0.02]) }],
+  })
+  const TILT = 56, flat = onBench(TILT), raise = (shrug: number, d: V) => { const j = onBench(TILT), up = dir(TILT); for (const s of S) { j[`shoulder${s}`] = add(j.neck, mul(add(mul([0, 0, side(s)], Math.cos(shrug * rad)), mul(up, Math.sin(shrug * rad))), L.shoulder)); armAlong(j, s, d, d) } return j }
+  const low: V = [0.06, -1, 0.1], way: V = [0.8, -0.35, 0.5], high: V = add(mul(dir(TILT - 4), 0.86), [0, 0, 0.5]), half = { move: 0.7, hold: 0, through: true, contacts, palms: pair(facing(way, [0, 0, -1])), joints: raise(-8, way) }
+  save('cable-y-raise.substitute', {
+    views: ['front'], look_down: 28, seen_from: [-0.75, 0.75, 0.6], anchor: ['pelvis'], toes_flat: ['L', 'R'], props: [{ kind: 'floor', from: r3([flat.toeL[0] - 0.25, 0, 0])[0], to: 1.05 }, ...pads(flat, TILT), ...BELLS],
+    poses: [{ move: 1.1, hold: 0.3, contacts, palms: pair(facing(low, [0, 0, -1])), joints: raise(-12, low) }, { ...half, says: 1 }, { move: 0.7, hold: 0.7, says: 1, contacts, palms: pair(facing(high, [0, 0, -1])), joints: raise(2, high) }, { ...half, move: 1.1, says: 2 }],
+  })
+}
+
+// ---------- Lat pulldown at a machine ----------
+{
+  const HIP: V = [0, 0.52, 0], WIDE = 0.36, PULLEY: V = [0.24, 2.12, 0]
+  const pose = (back: number, shrug: number, hand: V, d: V, elbow: V) => {
+    const j = body(HIP, { lumbar: dir(-back), thorax: dir(-back), head: dir(-back + 3), shrug, thigh: s => [1, -0.03, side(s) * 0.2], shin: s => [0.02, -1, side(s) * 0.03], foot: s => [1, -0.36, side(s) * 0.15] })
+    for (const s of S) arm(j, s, [hand[0], hand[1], side(s) * hand[2]], [d[0], d[1], side(s) * d[2]], [elbow[0], elbow[1], side(s) * elbow[2]])
+    return j
+  }
+  const contacts = ['pelvis', ...FEET], palms = pair([1, 0, 0])
+  save('one-arm-cable-pulldown.substitute', {
+    views: ['side', 'front'], anchor: ['pelvis'], guided: ['handL', 'handR'],
+    props: [{ kind: 'floor', from: -0.5, to: 0.95 }, { kind: 'cushion', at: [0.04, 0.385, 0], size: [0.36, 0.07, 0.34] }, { kind: 'beam', from: [0.04, 0.02, 0], to: [0.04, 0.35, 0], width: 0.08 }, column(0.78, 0, 2.2), { kind: 'beam', from: [0.78, 2.19, 0], to: [PULLEY[0], 2.19, 0], width: 0.06 },
+      { kind: 'beam', from: [0.78, 0.67, 0], to: [0.32, 0.67, 0], width: 0.05 }, { kind: 'beam', from: [0.32, 0.67, -0.24], to: [0.32, 0.67, 0.24], width: 0.1, soft: true }, { kind: 'cable', from: PULLEY, to: 'both', grip: 'bar' }],
+    poses: [{ move: 2, hold: 0.5, contacts, palms, joints: pose(4, 8, [0.14, 1.585, WIDE], [0.05, 1, 0.05], [0.1, 0.5, 1]) }, { move: 1.2, hold: 0.7, contacts, palms, joints: pose(12, -16, [0.125, 1.07, WIDE], [0.12, 1, 0], [-0.3, -1, 0.35]) }],
+  })
+}
+
+// ---------- Band pull-apart ----------
+{
+  const pose = (deg: number, blades: number) => { const j = reachForward(stand({ hip: [0, 0.925, 0], lean: 1, feet: { L: [0, 0.13], R: [0, 0.13] } }), blades); for (const s of S) armAlong(j, s, level(deg, 5), level(deg, 4)); return j }
+  save('face-pull.substitute', {
+    views: ['front', 'side'], look_down: 14, level_arms: true, anchor: ANKLES, props: [{ kind: 'floor', from: -0.4, to: 0.9 }, { kind: 'stretch' }],
+    poses: [{ move: 2, hold: 0.3, contacts: FEET, palms: pair([0, -1, 0]), joints: pose(1, 8) }, { move: 1, hold: 0.8, contacts: FEET, palms: pair([0, -1, 0]), joints: pose(72, -8) }],
+  })
+}
+
+// ---------- Step-up, the right foot on the box ----------
+{
+  const BOX = 0.34, FOOT: V = [0.36, BOX + FLOOR_ANKLE, 0.1]
+  const pose = (hip: V, lean: number, left: V, heel: number) => {
+    const j = body(hip, { lumbar: dir(lean), thorax: dir(lean), head: dir(lean * 0.5), shrug: -13, ...straightDown })
+    leg(j, 'R', FOOT, footAt(), [0.4, 0.1, 0]); leg(j, 'L', left, footAt(heel), [0.4, -0.2, 0]); for (const s of S) armAlong(j, s, [0, -1, 0.16], [0.03, -1, 0.05]); return j
+  }
+  const contacts = ['ankleR', 'toeR'], way = (says: number, move: number) => ({ move, hold: 0, through: true, says, contacts, palms: INWARD, joints: pose([0.25, 1.09, 0], 20, [0.0, 0.5, -0.1], 40) })
+  save('split-squat.substitute', {
+    views: ['side'], drawn_side: 'right', one_side: { quads: 'R', glutes: 'R' }, seen_from: [0.6, 0.15, 1], anchor: ['pelvis'], toes_flat: ['L'],
+    props: [{ kind: 'floor', from: -0.6, to: 0.95 }, { kind: 'cushion', at: [0.42, BOX / 2, 0], size: [0.44, BOX, 0.56], hard: true }, ...BELLS, { kind: 'straps' }],
+    poses: [{ move: 1.2, hold: 0.4, contacts, palms: INWARD, joints: pose([0.03, 0.9, 0], 16, above([-0.02, BALL, -0.1], footAt(12)), 12) }, way(1, 0.8), { move: 0.7, hold: 0.6, says: 1, contacts, palms: INWARD, joints: pose([0.355, BOX + 0.922, 0], 3, [0.36, BOX + FLOOR_ANKLE, -0.1], 0) }, way(2, 1.1)],
+  })
+}
+
+// ---------- Lying leg curl ----------
+{
+  const HIP: V = [0, 0.72, 0], HOLD = [0.8, 0.47, 0.17] as const
+  const pose = (bend: number) => holdOn(body(HIP, { lumbar: dir(90), thorax: dir(88), head: dir(78), shrug: -8, thigh: () => dir(269), shin: () => dir(269 + bend), foot: () => footOn(269 + bend, 12) }), ...HOLD)
+  const contacts = ['pelvis', 'kneeL', 'kneeR', 'handL', 'handR'], start = pose(6), knee = r3([start.kneeR[0], start.kneeR[1], 0])
+  save('back-extension-45.substitute', {
+    views: ['side'], anchor: ['pelvis'], seen_from: [-0.35, 0.55, 1],
+    props: [{ kind: 'floor', from: -1.15, to: 1.05 }, { kind: 'cushion', at: [0.13, 0.555, 0], size: [0.98, 0.08, 0.36] }, ...[-0.25, 0.5].map(x => ({ kind: 'beam', from: [x, 0.02, 0], to: [x, 0.515, 0], width: 0.07 })), { kind: 'beam', from: [-0.45, 0.03, 0], to: [0.75, 0.03, 0], width: 0.06 },
+      ...handles(...HOLD), { kind: 'roller', bone: ['kneeR', 'ankleR'], share: 0.86, front: -0.08, side: -0.095, lies: 'across', length: 0.38, width: 0.1, pivot: knee }],
+    poses: [{ move: 2.5, hold: 0.4, contacts, palms: INWARD, joints: start }, { move: 1.2, hold: 0.8, contacts, palms: INWARD, joints: pose(112) }],
+  })
+}
+
+// ---------- Knee drive lying down, a band from the right foot to a post beyond the feet ----------
+{
+  const pose = (thigh: V, shin: V) => {
+    const j = body([0, 0.115, 0], { lumbar: [-1, -0.02, 0], thorax: [-1, 0.02, 0], head: [-1, 0.1, 0], shrug: -10, thigh: s => s === 'R' ? thigh : [1, -0.035, -0.04], shin: s => s === 'R' ? shin : [1, -0.03, -0.02], foot: s => s === 'R' ? [0.3, 0.95, 0] : [0.35, 0.93, 0] })
+    for (const s of S) armAlong(j, s, [1, -0.12, 0.3], [1, -0.08, 0.06]); return j
+  }
+  const contacts = ['pelvis', 'waist', 'neck', 'ankleL', 'toeL', 'handL', 'handR'], palms = pair([0, -1, 0])
+  save('cable-knee-drive.substitute', {
+    views: ['side'], drawn_side: 'right', one_side: { 'hip-flexors': 'R' }, seen_from: [0.35, 0.45, 1], anchor: ['pelvis'],
+    props: [{ kind: 'floor', from: -1.05, to: 1.6 }, column(1.5, 0.095, 0.6), { kind: 'cable', from: [1.47, 0.16, 0.095], to: 'R', grip: 'ankle', elastic: true }],
+    poses: [{ move: 2.2, hold: 0.3, contacts, palms, joints: pose([1, 0.1, 0], [1, 0.03, 0]) }, { move: 1.1, hold: 0.7, contacts, palms, joints: pose([-0.32, 1, 0.03], [1, 0.04, 0]) }],
   })
 }
 

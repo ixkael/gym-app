@@ -55,13 +55,16 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
   }
 
   for (const x of e.data.exercises) {
-    for (const m of [...x.muscles.primary, ...x.muscles.secondary])
+    const swap = x.substitute
+    for (const m of [x.muscles, swap?.muscles].flatMap(m => m ? [...m.primary, ...m.secondary] : []))
       if (!e.data.vocabulary.muscles.includes(m)) problems.push(`${EX} > "${x.id}": muscle "${m}" is not in the vocabulary`)
-    for (const t of x.tendons)
+    for (const t of [...x.tendons, ...swap?.tendons ?? []])
       if (!e.data.vocabulary.tendons.includes(t)) problems.push(`${EX} > "${x.id}": tendon "${t}" is not in the vocabulary`)
     if (!x.motion === !x.stages) problems.push(`${EX} > "${x.id}": give either motion or stages, not both or neither`)
+    if (!x.tips === !x.stages) problems.push(`${EX} > "${x.id}": give tips for the exercise, or for each stage when it has stages`)
     if (x.motion?.reuse_poses_from) known(x.motion.reuse_poses_from, `${EX} > "${x.id}"`)
     const wanted = x.stages ? Object.keys(x.stages).map(s => `${x.id}.${s}.json`) : [`${x.motion?.reuse_poses_from ?? x.id}.json`]
+    if (swap) wanted.push(`${x.id}.substitute.json`)
     for (const f of wanted) if (!poseFiles.includes(f)) warnings.push(`no pose file poses/${f}; the app shows a placeholder`)
   }
 
@@ -130,7 +133,7 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
   const poses: GymData['poses'] = {}, hands: GymData['hands'] = {}
   for (const [file, source] of Object.entries(poseTexts)) {
     const at = `poses/${file}`, name = file.replace(/\.json$/, ''), [id, stage] = name.split('.')
-    const motion = stage ? exercises[id]?.stages?.[stage]?.motion : exercises[id]?.motion
+    const motion = stage === 'substitute' ? exercises[id]?.substitute?.motion : stage ? exercises[id]?.stages?.[stage]?.motion : exercises[id]?.motion
     if (!motion && !steps.has(name)) { problems.push(`${at}: no exercise, stage or warm-up step has this name`); continue }
     let raw: unknown
     try { raw = JSON.parse(source) } catch (e) { problems.push(`${at}: ${(e as Error).message}`); continue }

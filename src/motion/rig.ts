@@ -41,7 +41,7 @@ export function palm(f: PoseFile, { joints: j, turnOut, palms }: Figure, s: Limb
   return inward
 }
 /** Whether this hand is closed round something. */
-const holds = (f: PoseFile, s: Limb) => f.props.some(p => p.kind === 'rings' || p.kind === 'bar' || (p.kind === 'lever' || p.kind === 'cable' || p.kind === 'arm' || p.kind === 'dumbbell') && (p.to === s || p.to === 'both' || p.kind === 'cable' && p.shared) && !(p.kind === 'cable' && p.grip === 'ankle'))
+const holds = (f: PoseFile, s: Limb) => f.props.some(p => p.kind === 'rings' || p.kind === 'bar' || p.kind === 'stretch' || (p.kind === 'lever' || p.kind === 'cable' || p.kind === 'arm' || p.kind === 'dumbbell') && (p.to === s || p.to === 'both' || p.kind === 'cable' && p.shared) && !(p.kind === 'cable' && p.grip === 'ankle'))
 /** Hands that carry the body on the floor lie flat; so do empty hands. */
 export const onFloor = (f: PoseFile, s: Limb) => !holds(f, s) && f.poses.some(p => p.contacts.some(k => k === `hand${s}` || k === `wrist${s}`))
 export const flatHand = (f: PoseFile, s: Limb) => onFloor(f, s) || !f.held?.includes(`hand${s}`) && !holds(f, s)

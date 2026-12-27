@@ -17,9 +17,18 @@ const motion = z.strictObject({
   reuse_poses_from: id.optional(),
   poses: z.array(text).min(1).max(5),
 })
+/** Shown during the set and while resting, so each must be readable at a glance. */
+const tip = text.max(115, 'a tip has at most 115 characters')
+const tips = z.strictObject({
+  /** What keeps the movement right. */ form: tip,
+  /** Where it should be felt, and what to change when it is felt elsewhere. */ feel: tip,
+  /** How to pace the set and when to stop. */ full_set: tip,
+  /** Which goal it serves. */ why: tip,
+})
+const muscles = z.strictObject({ primary: z.array(text).min(1), secondary: z.array(text) })
 const stage = z.strictObject({
   name: text, work: text, standard: text, standard_sets: z.number().int().min(1).max(10).optional(),
-  cue_override: text.optional(), motion,
+  cue_override: text.optional(), tips, motion,
 })
 export const exerciseSchema = z.strictObject({
   id, name: text,
@@ -30,11 +39,14 @@ export const exerciseSchema = z.strictObject({
   how_to: text.optional(),
   setup: z.array(text), cues: z.array(text),
   mistakes: z.array(z.strictObject({ see: text, fix: text })),
-  muscles: z.strictObject({ primary: z.array(text).min(1), secondary: z.array(text) }),
+  muscles,
   tendons: z.array(text),
+  /** With stages, each stage has its own. */
+  tips: tips.optional(),
   stages: z.record(z.string(), stage).optional(),
   motion: motion.optional(),
-  substitute: z.strictObject({ name: text, prescription: text.nullable() }).nullable(),
+  /** Its picture is poses/<exercise-id>.substitute.json. Muscles and tendons are given only where they differ. */
+  substitute: z.strictObject({ name: text, prescription: text.nullable(), muscles: muscles.optional(), tendons: z.array(text).optional(), tips, motion }).nullable(),
   video: text.optional(),
 })
 export const exercisesFile = z.strictObject({
@@ -133,6 +145,7 @@ export const programmeFile = z.strictObject({
 })
 
 export type Exercise = z.infer<typeof exerciseSchema>
+export type Tips = z.infer<typeof tips>
 export type Item = z.infer<typeof itemSchema>
 export type Programme = z.infer<typeof programmeFile>
 export type Session = Programme['sessions'][string]

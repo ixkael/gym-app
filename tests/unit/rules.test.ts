@@ -5,7 +5,7 @@ import { validate } from '../../src/data/validate.ts'
 import { dailyStatus } from '../../src/rules/status.ts'
 import { addDays, buildPlan, easierRir, mondayOf, plannedFor, tooClose, fitToLimit, suggestSession, weekOfBlock, type PlanInput } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
-import { canAskStandard, progression, stageSuggestion } from '../../src/rules/progress.ts'
+import { canAskStandard, extraAdvice, isExtra, progression, stageSuggestion } from '../../src/rules/progress.ts'
 
 const { data } = loadFromDisk(process.cwd())
 const E = readFileSync('exercises.yaml', 'utf8'), P = readFileSync('programme.yaml', 'utf8')
@@ -150,6 +150,26 @@ describe('progress', () => {
     expect(progression(pd, r(15, 15, 15).map(x => ({ ...x, harder: true })), o)!.text).not.toContain('Add')
     expect(progression(pd, r(15, 15, 15), { ...o, deload: true })!.text).not.toContain('Add')
   })
+  it('extra sets are the last ones, and only those on top of the usual number', () => {
+    const extra = (o: Partial<PlanInput>) => Object.fromEntries(plan(o).items.filter(i => i.extra).map(i => [i.slot, i.extra]))
+    expect(extra({ week: 1 })).toEqual({}); expect(extra({ week: 3 })).toEqual({ '4': 1 }); expect(extra({ week: 5, secondExtraSet: true })).toEqual({ '4': 2 })
+    expect(extra({ week: 7 })).toEqual({}); expect(extra({ block: 'B' })).toEqual({ '5a': 1, '5b': 1 })
+    const bend = plan({ week: 5, secondExtraSet: true }).items.find(i => i.slot === '4')!
+    expect([1, 2, 3, 4, 5].map(n => isExtra(bend, n))).toEqual([false, false, false, true, true])
+    // A plan saved before this existed flags nothing.
+    expect(isExtra({ ...bend, extra: undefined }, 5)).toBe(false)
+  })
+  it('an extra set is advised only on a good day', () => {
+    const bend = plan().items.find(i => i.slot === '4')!, low = bend.reps![0], ok = r(low, low, low)
+    expect(extraAdvice(bend, 3, ok, 'green')).toBeNull(); expect(extraAdvice(bend, 4, [], 'green')).toMatchObject({ go: false })
+    // Skipping the extra set does not hold the weight back.
+    const top = bend.reps![1]; expect(progression(bend, r(...Array(6).fill(top)), o)!.top).toBe(true); expect(progression(bend, r(...Array(5).fill(top)), o)!.top).toBe(false)
+    expect(extraAdvice(bend, 4, ok, 'green')).toMatchObject({ go: true })
+    expect(extraAdvice(bend, 4, ok, 'yellow')).toEqual({ go: false, text: 'Leave it out: today is a Yellow day.' })
+    expect(extraAdvice(bend, 4, ok, 'red')).toMatchObject({ go: false })
+    expect(extraAdvice(bend, 4, r(low, low, low - 1), 'green')).toEqual({ go: false, text: 'Leave it out: a set fell below the range.' })
+    expect(extraAdvice(bend, 4, ok.map((x, i) => ({ ...x, harder: i === 1 })), 'green')).toMatchObject({ go: false, text: expect.stringContaining('harder') })
+  })
   it('only reports for bodyweight exercises', () => expect(progression(pu, r(12, 12, 12), o)!.text).toBe('Top of the range reached.'))
   it('stage changes', () => {
     const rs = data.exercises['ring-support-hold']
@@ -172,6 +192,9 @@ describe('data checks fail readably', () => {
   it('incomplete pair', () => bad(E, swap(P, 'exercise: cuff-lateral-raise, role: pair, pair: "5"', 'exercise: cuff-lateral-raise, role: pair'), /pair "5" is incomplete/))
   it('out of range', () => bad(E, swap(P, 'sets: 3, reps: [6, 10]', 'sets: 30, reps: [6, 10]'), /3 ring-dip" > sets/))
   it('reversed range', () => bad(E, swap(P, 'reps: [6, 10]', 'reps: [10, 6]'), /must not be larger/))
+  it('no tips', () => bad(swap(E, 'tips:', 'hints:'), P, /tips/))
+  it('a tip too long for the phone', () => bad(E.replace(/(tips:\n +form: ).*/, `$1${'x'.repeat(116)}`), P, /tips > form/))
+  it('a replacement without tips', () => bad(E.replace(/(substitute:\n[\s\S]*?)tips:/, '$1hints:'), P, /substitute/))
   it('unknown muscle', () => bad(swap(E, 'primary: [obliques]', 'primary: [oblique]'), P, /muscle "oblique" is not in the vocabulary/))
   it('unknown field', () => bad(E, swap(P, 'tier: core, sets: 3, reps: [6, 10]', 'tier: core, set: 3, reps: [6, 10]'), /set/))
   it('missing poses only warn', () => expect(validate(E, P).warnings.length).toBeGreaterThan(0))

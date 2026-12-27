@@ -6,6 +6,10 @@
 #   standard                 skill "move on" tests, from page 7 of the PDF.
 #   setup, cues, mistakes,   ADDED for the app, not in the PDF. General coaching
 #   muscles, tendons, motion knowledge for the owner to review.
+#   tips                     ADDED too. form: what keeps it right. feel: where, and what to
+#                            change if elsewhere. full_set: pace, and when to stop. why: goal.
+#                            At most 115 characters each. Sets, reps and reps in reserve
+#                            are not repeated here, because they change with the week.
 #
 # IDs are permanent. Never rename or reuse one: the workout log points at them.
 #
@@ -83,6 +87,11 @@ exercises:
         name: Chest to wall
         work: Chest to wall, toe pulls, and practising the exit by turning out sideways.
         standard: 3 × 45 s holds and a confident exit.
+        tips:
+          form: Walk the hands in only as far as you can keep one straight line and still walk back out.
+          feel: Tops of the shoulders and stomach. Lower back working? Squeeze the glutes and pull the ribs in.
+          full_set: Come down while you can still push tall. Rest until your shoulders feel fresh, then go again.
+          why: The straight line and a safe exit come first. Balance is built on both.
         motion:
           loop: true
           views: [side]
@@ -94,6 +103,11 @@ exercises:
         name: Back to wall
         work: Back to wall, scissor legs, one foot at a time off the wall.
         standard: 5 balances of 10 s in one session.
+        tips:
+          form: Look at the floor between your hands. Let the second heel float off the wall, do not kick it off.
+          feel: Fingers and shoulders. Press the fingertips when you tip over, the heels of the hands when you fall back.
+          full_set: Many short tries with full rests beat a few tired ones. Count only the balances you controlled.
+          why: You already catch a couple of seconds. This makes the catch reliable, and then longer.
         motion:
           loop: true
           views: [side]
@@ -106,6 +120,11 @@ exercises:
         name: Free handstand
         work: Free kick-ups, and slow lowering from a wall tuck handstand to crow.
         standard: "Goal: 20 s free."
+        tips:
+          form: Same hand spot, same leg, soft kick. Bring the shoulders over the hands before the legs arrive.
+          feel: Fingers and shoulders do the balancing. If your elbows are bending to save it, kick more softly.
+          full_set: End each try with an exit you chose. Stop when two tries in a row are worse than the one before.
+          why: A free handstand comes from many calm kick-ups, spread over two short practices a week.
         motion:
           loop: true
           views: [side]
@@ -147,6 +166,11 @@ exercises:
         standard: 3 × 30 s.
         standard_sets: 3   # do not ask about the standard when fewer sets are planned
         cue_override: Elbows locked, shoulders down, hollow body, rings parallel.
+        tips:
+          form: Lock the elbows, push the rings down by your hips, and keep the feet slightly in front.
+          feel: Back of the arms, chest and sides. Neck tight? Push the shoulders further from your ears.
+          full_set: Breathe in small, quiet breaths. End the hold when the elbows soften, whatever the clock says.
+          why: Steady straight arms are the base for ring dips and the top of the muscle-up.
         motion:
           loop: true
           views: [front, side]
@@ -158,6 +182,11 @@ exercises:
         work: Rings turned out 30–45°.
         standard: 3 × 30 s at 45°.
         standard_sets: 3   # do not ask about the standard when fewer sets are planned
+        tips:
+          form: Get steady with the rings parallel first. Then turn the thumbs out, without bending the elbows.
+          feel: Chest, back of the arms and sides. A tug at the front of the elbow? End the hold; turn out less next time.
+          full_set: Small, quiet breaths. If the elbows start to bend, turn the rings back in, then step down.
+          why: Turned-out rings teach the shoulders and elbows to stay strong at the top of dips and muscle-ups.
         motion:
           loop: true
           views: [front, side]
@@ -171,6 +200,11 @@ exercises:
         work: Turned out with a slight forward lean.
         standard: "Goal: 3 × 20 s."
         standard_sets: 3   # do not ask about the standard when fewer sets are planned
+        tips:
+          form: Turn out first, then lean from the ankles to the head as one piece. A few centimetres is enough.
+          feel: Front of the shoulders and chest. A tug at the elbow or shoulder? End the hold; lean less next time.
+          full_set: Reach your lean slowly and hold it. When it starts to shake loose, come back upright and step down.
+          why: The lean prepares the shoulders for the low, forward part of the muscle-up.
         motion:
           loop: true
           views: [side, front]
@@ -192,6 +226,11 @@ exercises:
     cues:
       - Shoulders down first, then lift the legs.
       - Knees straight, toes pointed, heels at hip height.
+    tips:
+      form: Push the shoulders down before the legs move, and keep pushing until they are down again.
+      feel: Front of the hips and lower stomach. Thighs cramping? Bend one knee, then stretch it out again.
+      full_set: Point the toes and breathe in small sips. If the heels sink, tuck the knees and finish the time.
+      why: You already have this skill. One good hold a week keeps it.
     mistakes:
       - see: Legs drop below hip height
         fix: Bend the knees to finish the hold.
@@ -223,6 +262,11 @@ exercises:
       - Lower with elbows about 45° from the body.
       - Keep the rings close to your chest on the way down.
       - At the top, push the shoulder blades apart, then turn the rings out.
+    tips:
+      form: Move as one plank. Chest and hips go down together and come up together.
+      feel: Chest, then the sides of the ribs at the top. Shoulders doing it all? Elbows at 45°, rings close.
+      full_set: Slow down before you get tired, not after. Stop before the hips sag or the rings wander.
+      why: Builds the chest, and the muscle that holds your shoulder blades steady in handstands.
     mistakes:
       - see: Hips sag
         fix: Tighten the glutes and tuck the pelvis. Raise the rings if it continues.
@@ -260,6 +304,11 @@ exercises:
       - Bend straight to the side, as if between two panes of glass.
       - Take about 3 seconds down into the stretch.
       - Stop when your body is straight.
+    tips:
+      form: Move the ribs towards the hip. The hips and legs stay still on the pad.
+      feel: The side of the waist facing the ceiling. Lower back instead? Turn the chest square and go lighter.
+      full_set: Keep the slow stretch in every rep. Stop before you need a swing to leave the bottom.
+      why: Direct work for the obliques, which you use to steer the Cyr wheel.
     mistakes:
       - see: Chest rotates to the floor or ceiling
         fix: Point the breastbone straight ahead and use a lighter plate.
@@ -282,6 +331,19 @@ exercises:
     substitute:
       name: Side plank with hip dips
       prescription: 3 × 12
+      muscles: {primary: [obliques], secondary: [glutes, side-delts]}
+      tendons: [rotator-cuff-tendons]
+      tips:
+        form: Elbow under the shoulder, body in one line from head to feet, hips slightly forward.
+        feel: The side of the waist facing the floor. Shoulder instead? Push the elbow down and move away from it.
+        full_set: Lower slowly and lift until straight. Change sides before you lose the straight line.
+        why: The same obliques as the side bend, without the bench.
+      motion:
+        loop: true
+        views: [front]
+        poses:
+          - Side plank on the forearm, body straight.
+          - Hips lowered towards the floor. Then lift back to straight.
 
   - id: cable-pushdown
     name: Cable pushdown
@@ -295,6 +357,11 @@ exercises:
       - Only the forearms move.
       - Straighten the elbows fully, then return under control.
       - Keep the wrists in line with the forearms.
+    tips:
+      form: Stand still and set the elbows by your ribs. They are hinges, nothing more.
+      feel: Back of the upper arm. Chest or shoulders helping? Stand taller and use less weight.
+      full_set: Straighten fully on every rep. Stop before the elbows creep forward.
+      why: Triceps for dips, support holds and handstands, without loading the shoulders.
     mistakes:
       - see: Elbows drift forward
         fix: Pin them to your ribs and lower the weight.
@@ -327,6 +394,11 @@ exercises:
       - Lift out wide, slightly in front of the body.
       - Stop at about shoulder height.
       - Lower for about 2 seconds.
+    tips:
+      form: Lead with the elbows and keep the hands relaxed. The cuff does the holding.
+      feel: The outside of the shoulder. Neck tight? Go lighter and think of reaching for the side walls.
+      full_set: Smooth, with no swing. Stop before you have to shrug to reach the top.
+      why: Side delts for broader shoulders. The cuff spares your grip and wrists.
     mistakes:
       - see: Shoulder shrugs towards the ear
         fix: Reach out, not up, and lower the weight.
@@ -357,6 +429,11 @@ exercises:
     cues:
       - Spread every finger, including the thumb.
       - Take a full 3 seconds to close.
+    tips:
+      form: Open from the knuckles until the hand is as wide as it goes. The wrist does not move.
+      feel: Back of the forearm, near the elbow. Nothing there? Use a stronger band or open wider.
+      full_set: Keep the slow closing to the very end. Stop while the hand still opens fully.
+      why: Balances all the gripping in silks, rings and pull-ups, and looks after the outer elbow.
     mistakes:
       - see: Wrist bends back
         fix: Rest the forearm on your thigh and keep the wrist level.
@@ -389,6 +466,11 @@ exercises:
     cues:
       - Keep a soft, fixed bend in the elbows.
       - Bring the upper arms together, then open slowly.
+    tips:
+      form: Keep the back and shoulder blades against the pad, and stop opening before the shoulders tip forward.
+      feel: Across the chest. Front of the shoulder instead? Raise the seat a little and open less far.
+      full_set: Pause with the hands together on every rep. Finish with good reps left, back still on the pad.
+      why: Works the chest with straight, unloaded wrists on days when they need a rest.
     mistakes:
       - see: Shoulders roll forward
         fix: Keep the chest up and stop a little earlier.
@@ -417,6 +499,11 @@ exercises:
     cues:
       - Upper arms still, only the forearms move.
       - Wrists stay in line with the forearms throughout.
+    tips:
+      form: "Hold the rope as if it were two hammers: knuckles, wrist and forearm in one line."
+      feel: Back of the upper arm. Wrists or forearms working hard? Loosen the grip and go lighter.
+      full_set: Straighten fully each time. This is a gentle day, so finish knowing you could do more.
+      why: Keeps the triceps working while the wrists recover.
     mistakes:
       - see: Wrists bend at the bottom
         fix: Lower the weight and stop with the hands beside the thighs.
@@ -444,6 +531,11 @@ exercises:
     cues:
       - Sweep the arms wide with long arms.
       - Return slowly until the arms are in front again.
+    tips:
+      form: Keep the breastbone still and draw a wide half circle with the hands.
+      feel: Back of the shoulder. Between the shoulder blades instead? Move only the arms and use less weight.
+      full_set: Light and smooth. The last reps should burn. Stop before the arms bend or the body rocks.
+      why: Rear delts balance all the pressing and help keep the shoulders open.
     mistakes:
       - see: Shoulders shrug
         fix: Lower the weight and reach outwards.
@@ -472,6 +564,11 @@ exercises:
     cues:
       - Press the lower back into the floor and keep it there.
       - Reach the opposite arm and leg away slowly.
+    tips:
+      form: Breathe out fully as the arm and leg reach. That helps to keep the lower back down.
+      feel: Deep in the front of the stomach. Front of the hips or lower back? Keep the knee bent and reach less.
+      full_set: Slow beats far. Go at the pace of one breath per rep, and stop before the back lifts.
+      why: Trains the hollow shape you need for handstands and rings, with no load on the wrists.
     mistakes:
       - see: Lower back lifts
         fix: Reach less far.
@@ -504,6 +601,11 @@ exercises:
       - Keep the rings close to your sides all the way down.
       - Lean slightly forward and let the elbows travel back.
       - Lock the elbows, then turn the rings out.
+    tips:
+      form: Rings brush your sides all the way. Go only as deep as the front of the shoulder stays comfortable.
+      feel: Chest and back of the arms. Front of the shoulder? Stop higher and keep the breastbone lifted.
+      full_set: Get steady at the top before each rep. Stop before the rings wander or a rep needs a wriggle.
+      why: The pressing half of the muscle-up, and most of your chest work this day.
     mistakes:
       - see: Rings drift apart at the bottom
         fix: Go less deep and squeeze the rings in.
@@ -536,6 +638,11 @@ exercises:
     cues:
       - Punch forward until the arm is straight.
       - Then reach a few centimetres further from the shoulder blade.
+    tips:
+      form: Straighten the arm first, then slide the shoulder blade forward. The chest stays square.
+      feel: Side of the ribs, under the armpit. Chest or front of the shoulder? Go lighter and pause longer.
+      full_set: The last few centimetres are the exercise. Stop while you still have them.
+      why: Trains the serratus, which holds the shoulder blade when you push tall in a handstand.
     mistakes:
       - see: Torso twists to reach further
         fix: Keep the chest square and use less weight.
@@ -556,6 +663,21 @@ exercises:
     substitute:
       name: Push-up with an extra push at the top
       prescription: null
+      muscles: {primary: [serratus], secondary: [chest, triceps, front-delts]}
+      tendons: [wrist, triceps-tendon]
+      tips:
+        form: One line from head to heels. Keep the elbows straight during the extra push.
+        feel: Sides of the ribs at the very top. Only the chest? Pause there and push the floor further away.
+        full_set: Every rep ends with the extra push. Raise the hands on a bench if you lose it before the end.
+        why: "The same muscle as the punch: it holds the shoulder blade in handstands."
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Arms straight, body in one line.
+          - Chest close to the floor, elbows near the ribs.
+          - Press back up until the arms are straight.
+          - Push the floor further away, so that the upper back rises. Pause.
 
   # ---------- Monday: Machine Legs ----------
 
@@ -573,6 +695,11 @@ exercises:
       - Lower under control until just before the hips lift.
       - Push through the whole foot.
       - Keep the knees in line with the toes.
+    tips:
+      form: Keep the whole back and hips glued to the pad. Turn around smoothly, never bounce.
+      feel: Front of the thighs, then the glutes. Lower back? Stop the descent higher.
+      full_set: Take a breath at the top of each rep. The last reps should slow down with the knees still steady.
+      why: Heavy legs without tiring the lower back or the grip before Cyr.
     mistakes:
       - see: Hips curl off the pad
         fix: Stop the descent earlier.
@@ -592,6 +719,18 @@ exercises:
     substitute:
       name: One leg at a time with less weight, or split squat
       prescription: null
+      tips:
+        form: Foot a little towards the middle of the plate. Both hips stay level on the pad.
+        feel: Front of the thigh and glute of the working leg. Lower back? Stop the descent higher.
+        full_set: Use less than half the weight. Start with the weaker leg and match it with the other.
+        why: The same leg muscles, and it evens out left and right.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Leg nearly straight, the other foot on the floor.
+          - Knee bent deep, both hips still on the pad.
+          - Press back up without locking hard.
 
   - id: seated-leg-curl
     name: Seated leg curl
@@ -605,6 +744,11 @@ exercises:
     cues:
       - Curl the heels right under you.
       - Return slowly to a full stretch.
+    tips:
+      form: Sit right back and sit tall. The thighs stay pressed under the pad.
+      feel: Back of the thighs. Calves cramping? Relax the toes and feet.
+      full_set: Keep the squeeze and the slow return to the end. Stop before the hips lift or the range shrinks.
+      why: Hamstrings trained in a long stretch, which strengthens the muscle and its tendons.
     mistakes:
       - see: Hips lift off the seat
         fix: Tighten the thigh pad and use less weight.
@@ -633,6 +777,11 @@ exercises:
     cues:
       - Straighten the knees fully.
       - Count three seconds on the way down.
+    tips:
+      form: Hold the handles lightly, keep your hips down, and pause for a moment with the knees straight.
+      feel: Front of the thighs, just above the knee. Pain under the kneecap? Use less weight and a shorter range.
+      full_set: A burn in the thighs is expected. Keep counting the slow lowering, even on the last rep.
+      why: Slow lowering keeps the patellar tendon strong for squats, jumps and Cyr.
     mistakes:
       - see: The weight is kicked up
         fix: Start each rep from a stop.
@@ -660,6 +809,11 @@ exercises:
     cues:
       - Drop the heels as low as they go and pause.
       - Rise as high as you can.
+    tips:
+      form: Press through the big toe and second toe, so the ankles do not roll outwards.
+      feel: Deep and low in the calf, above the Achilles tendon. If not, go lighter and rise higher.
+      full_set: It will burn early, so count reps, not discomfort. Stop while the heels still rise fully.
+      why: The soleus and Achilles tendon carry you in every step, jump and landing.
     mistakes:
       - see: Bouncing out of the bottom
         fix: Count two seconds in the stretch.
@@ -688,6 +842,11 @@ exercises:
     cues:
       - Pull the toes up towards the shins.
       - Lower slowly.
+    tips:
+      form: Knees straight, hips on the wall. Only the feet move.
+      feel: Front of the shins. Thighs working? Relax them and move the feet a little closer to the wall.
+      full_set: Lower the toes quietly on every rep. Stop before they slap down or lift only half way.
+      why: Balances the calves and steadies the ankles for slacklining and landings.
     mistakes:
       - see: Hips leave the wall
         fix: Stay flat on the wall. Move the feet closer to make it easier.
@@ -705,6 +864,18 @@ exercises:
     substitute:
       name: Seated, with a plate on the toes
       prescription: null
+      tips:
+        form: Heels under or just in front of the knees. Only the feet move.
+        feel: Front of the shins. Hips lifting the feet? Press the heels into the floor.
+        full_set: Lower for about two seconds. Stop while the toes still lift all the way.
+        why: The same shin muscles, with a weight you can add to.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Seated, feet flat, a plate across the toes.
+          - Toes lifted high, heels down.
+          - Lower slowly.
 
   # ---------- Thursday: Bar Pull ----------
 
@@ -736,6 +907,11 @@ exercises:
         work: Low rings, feet on the floor. False-grip row into a slow transition, lowering for 3–5 s.
         standard: 4 × 2, smooth and even on both sides.
         standard_sets: 4
+        tips:
+          form: Keep the false grip, and use your feet just enough to make the roll slow and even.
+          feel: Back in the row, then chest and triceps once you are over. Elbows or wrists ache? Use the feet more.
+          full_set: Every rep is practice. Take the full rest, and stop at the first jerky or uneven one.
+          why: The transition is the missing part of your muscle-up. Your pull and dip are strong enough.
         motion:
           loop: true
           views: [side]
@@ -749,6 +925,11 @@ exercises:
         work: Strict transition with a band, using less band over time.
         standard: 4 × 2 on your lightest band.
         standard_sets: 4
+        tips:
+          form: Pull low and close, then bring the chest over quickly while the rings touch your ribs.
+          feel: Back, then chest and triceps. A tug at the inner elbow? Stop there for today.
+          full_set: Use a band that lets both elbows go over together. Few and clean, with the full rest between.
+          why: Less band over time turns this into a strict muscle-up.
         motion:
           loop: true
           views: [side]
@@ -761,6 +942,11 @@ exercises:
         name: Strict singles
         work: Strict singles, 4–5 × 1.
         standard: "Goal: 3 clean singles in one session."
+        tips:
+          form: Start from a still hang. Pull the rings to the lower chest before you think about turning over.
+          feel: Back, then chest and triceps. If one shoulder does more, go back to the band.
+          full_set: One rep, then the full rest. A missed rep counts as a set. Never fight through the turn.
+          why: "This is the goal itself: clean singles, repeated on a day when you are fresh."
         motion:
           loop: true
           views: [side]
@@ -785,6 +971,11 @@ exercises:
       - Start each rep from a full hang.
       - Drive the elbows down to the ribs.
       - Lower for two seconds.
+    tips:
+      form: Set the shoulders down first, then pull. Squeeze the legs together so the plate stays still.
+      feel: Sides of the back, under the armpits. Only the arms? Think of pulling the elbows into your back pockets.
+      full_set: Reset in a still hang each time. Stop before you need a kick to clear the bar.
+      why: Your main strength work for the back, and the pulling half of the muscle-up.
     mistakes:
       - see: Chin reaches for the bar
         fix: Bring the chest up instead, or use less weight.
@@ -816,6 +1007,11 @@ exercises:
       - Reach long at the bottom.
       - Pull with the elbows, slightly out.
       - Squeeze for one second.
+    tips:
+      form: Keep the breastbone on the pad and the neck long. Start each rep from the shoulder blades.
+      feel: Between the shoulder blades. Only the arms? Loosen the hands and pull with the elbows.
+      full_set: Hold the squeeze on every rep. Stop while you can still pause at the top.
+      why: A thicker upper back without tiring the lower back. The straps save your grip.
     mistakes:
       - see: Chest lifts off the pad
         fix: Use less weight.
@@ -833,6 +1029,18 @@ exercises:
     substitute:
       name: Dumbbell row lying on an incline bench
       prescription: null
+      tips:
+        form: Breastbone on the bench, neck long. Start each rep from the shoulder blades.
+        feel: Between the shoulder blades. Only the arms? Keep a secure grip and lead with the elbows.
+        full_set: Hold the squeeze on every rep. Stop while you can still pause at the top.
+        why: Works the upper back in the same way, still without tiring the lower back.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Chest on the bench, arms hanging long.
+          - Elbows back, shoulder blades together. Squeeze.
+          - Lower slowly.
 
   - id: cross-body-hammer-curl
     name: Cross-body hammer curl
@@ -845,6 +1053,11 @@ exercises:
     cues:
       - Keep the upper arm still.
       - Lower for two seconds.
+    tips:
+      form: Keep the elbow by your side and the wrist straight. Only the forearm crosses the body.
+      feel: Outside of the upper arm and top of the forearm. Front of the shoulder? Keep the elbow back.
+      full_set: Lower slowly right to the end. Start with your weaker arm and match it on the other side.
+      why: Builds the brachialis and forearm, which protect the elbows in pull-ups and silks.
     mistakes:
       - see: Body swings
         fix: Use less weight and start from a stop.
@@ -873,6 +1086,11 @@ exercises:
     cues:
       - Let the shoulder blade rise at the top.
       - Pull the elbow to the hip.
+    tips:
+      form: Grow tall through the top of the head and keep both hips facing forward.
+      feel: Side of the back, down towards the waist. Biceps? Think of the hand as a hook and move the elbow.
+      full_set: Take the long reach at the top on every rep. Stop before you have to lean to finish.
+      why: More work for the lats, one side at a time, with little strain on the grip.
     mistakes:
       - see: Leaning to the side
         fix: Stay tall and use less weight.
@@ -890,6 +1108,19 @@ exercises:
     substitute:
       name: Lat pulldown machine
       prescription: null
+      muscles: {primary: [lats], secondary: [upper-mid-back, biceps-brachialis]}
+      tips:
+        form: Thighs under the pad, chest up, only a small lean back. The bar comes down in front of the face.
+        feel: Sides of the back. Only the arms? Think of driving the elbows into your back pockets.
+        full_set: Let the shoulders rise at the top of each rep. Stop before you need to rock to finish.
+        why: The same lats, both sides at once.
+      motion:
+        loop: true
+        views: [side, front]
+        poses:
+          - Arms long overhead, shoulders raised.
+          - Bar at the upper chest, elbows down by the ribs.
+          - Return slowly until the arms are long.
 
   - id: wrist-curl-pair
     name: Wrist curl + reverse wrist curl
@@ -904,6 +1135,11 @@ exercises:
     cues:
       - 15 with the palm up, then 15 with the palm down. Together they are one set.
       - Move only at the wrist.
+    tips:
+      form: Move slowly through the full range, and let the wrist do all the work.
+      feel: Palm up, the inside of the forearm. Palm down, the outside. Sharp pain at the elbow? Stop.
+      full_set: This should feel easy to moderate. Finish with reps to spare, because slow lowering does the work.
+      why: Conditions the tendons at both sides of the elbow for silks, climbing and rings.
     mistakes:
       - see: Forearm lifts off the bench
         fix: Use less weight.
@@ -922,6 +1158,19 @@ exercises:
     substitute:
       name: Band, same reps
       prescription: null
+      tips:
+        form: Tie the band low, under the front of the bench. The forearms stay on the bench.
+        feel: Palm up, the inside of the forearm. Palm down, the outside. Sharp pain at the elbow? Stop.
+        full_set: Return slowly, because the band pulls you back fast. Finish with reps to spare.
+        why: The same tendon care for both sides of the elbow.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Palm up, wrist bent back.
+          - Wrist curled up.
+          - Palm down, hand hanging.
+          - Back of the hand lifted.
 
   - id: face-pull
     name: Face pull + external rotation
@@ -935,6 +1184,11 @@ exercises:
     cues:
       - Pull the rope apart to the forehead.
       - Rotate the forearms up until the thumbs point behind you.
+    tips:
+      form: Finish with elbows at shoulder height, forearms upright, thumbs pointing behind you.
+      feel: Back of the shoulders. Lower back or neck? Step one foot back, ribs down, use less weight.
+      full_set: Pause in the last position each time. Stop while the thumbs still turn back.
+      why: Rear delts and rotator cuff keep the shoulders healthy for rings and pressing.
     mistakes:
       - see: Lower back arches
         fix: Step one foot back and use less weight.
@@ -953,6 +1207,19 @@ exercises:
     substitute:
       name: Band pull-apart
       prescription: 3 × 20
+      muscles: {primary: [rear-delts], secondary: [upper-mid-back, rotator-cuff]}
+      tips:
+        form: Arms long at shoulder height, ribs down. The band comes towards the chest.
+        feel: Back of the shoulders and between the blades. Neck? Lower the hands a little and reach out.
+        full_set: Let the band return slowly. When the arms start to bend, take a wider hold on the band.
+        why: Rear delts to balance the pressing. It leaves out most of the outward turn of the face pull.
+      motion:
+        loop: true
+        views: [front, side]
+        poses:
+          - Arms long in front, band between the hands.
+          - Arms swept wide, band near the chest. Pause.
+          - Return slowly.
 
   # ---------- Friday: Floor Legs ----------
 
@@ -969,6 +1236,11 @@ exercises:
       - Lower the back knee straight down.
       - Keep the front heel on the step.
       - Push up through the front leg.
+    tips:
+      form: Weight on the whole front foot. The back leg is only there for balance.
+      feel: Front thigh and glute of the front leg. Back thigh working hard? Put more weight on the front foot.
+      full_set: Pause for a breath at the top when you need it. The last reps are slow, but the knee stays over the toes.
+      why: Leg muscle and single-leg balance together, without a bar on your back.
     mistakes:
       - see: Front heel lifts
         fix: Take a longer stance.
@@ -988,6 +1260,19 @@ exercises:
     substitute:
       name: Step-up, or one-leg leg press
       prescription: null
+      muscles: {primary: [quads, glutes], secondary: []}
+      tips:
+        form: Whole foot on the box. Stand up through that leg, without a jump from the lower foot.
+        feel: Front thigh and glute of the leg on the box. Floor foot pushing? Lift its toes before you rise.
+        full_set: Step down slowly, for about two seconds. Stop before you have to push off the floor.
+        why: One leg at a time, as in the split squat, with more balance.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - One foot on the box, chest slightly forward.
+          - Standing tall on the box.
+          - Step back down slowly.
 
   - id: back-extension-45
     name: 45° back extension
@@ -1002,6 +1287,11 @@ exercises:
       - Fold at the hips with a flat back.
       - Drive the hips into the pad to rise.
       - Stop when your body is straight.
+    tips:
+      form: Set the spine once and lock it. Push the hips back into the fold, then forward to rise.
+      feel: Back of the thighs and glutes. Lower back? Tuck the chin and squeeze the glutes before you rise.
+      full_set: Move slowly down, steadily up. Stop before you need to arch the back to finish.
+      why: Hamstrings, glutes and their tendons, trained long. It supports Cyr and silks.
     mistakes:
       - see: Lower back rounds or arches
         fix: Shorten the range and brace the stomach.
@@ -1019,6 +1309,19 @@ exercises:
     substitute:
       name: Lying leg curl
       prescription: null
+      muscles: {primary: [hamstrings], secondary: []}
+      tips:
+        form: Knees just off the edge of the pad. Keep the hips pressed down all the time.
+        feel: Back of the thighs. Calves cramping? Relax the feet. Lower back? Squeeze the glutes.
+        full_set: Squeeze at the top and return slowly. Stop before the hips lift.
+        why: "Keeps the hamstring work, but not the glutes: the hip thrust covers those."
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - Face down, legs nearly straight.
+          - Heels curled up. Squeeze.
+          - Return slowly.
 
   - id: cable-chop
     name: Cable chop (rotation)
@@ -1033,6 +1336,11 @@ exercises:
       - Turn the chest away from the stack.
       - Keep the arms long and in front of the breastbone.
       - Take three seconds to return.
+    tips:
+      form: Soft knees, long arms. The hands stay in front of the breastbone from start to finish.
+      feel: Sides of the waist. Shoulders or arms? Turn the ribs first, and let the arms only hold on.
+      full_set: Let the slow return do the work. Stop before the arms pull ahead of the chest.
+      why: Rotation strength and control, for the wheel and for turning in the air.
     mistakes:
       - see: Arms do the pulling
         fix: Keep the hands in front of the chest.
@@ -1052,6 +1360,18 @@ exercises:
     substitute:
       name: Band rotation, same reps
       prescription: null
+      tips:
+        form: Soft knees, long arms. The hands stay in front of the breastbone from start to finish.
+        feel: Sides of the waist. Shoulders or arms? Turn the ribs first, and let the arms only hold on.
+        full_set: Step away until the band is tight at the start too. Return slowly. Stop before the arms take over.
+        why: The same rotation, for the wheel and for turning in the air.
+      motion:
+        loop: true
+        views: [front]
+        poses:
+          - Side-on to the band, arms long towards it.
+          - Chest turned away, arms still long.
+          - Return for three seconds.
 
   - id: standing-calf-raise
     name: Standing calf raise
@@ -1064,6 +1384,11 @@ exercises:
     cues:
       - Drop the heels low and pause two seconds.
       - Rise as high as you can.
+    tips:
+      form: Stand tall with straight knees, and press through the big toe and second toe.
+      feel: High in the calf, below the knee. Thighs or back? Lighten the weight and move only the ankles.
+      full_set: Keep the long pause at the bottom, even when it burns. Stop while the heels still rise fully.
+      why: Calf and Achilles strength for balance work, jumping and landing.
     mistakes:
       - see: Knees bend to help
         fix: Keep them straight and use less weight.
@@ -1091,6 +1416,11 @@ exercises:
     cues:
       - Drive through the heels.
       - Tuck the pelvis and pause at the top.
+    tips:
+      form: Chin tucked, ribs down. Rise until the thighs are level, no higher.
+      feel: Glutes. Back of the thighs instead? Bring the feet a little closer. Lower back? Tuck the pelvis more.
+      full_set: Count a full second at the top each time. Stop while you can still reach level.
+      why: Glute strength with little work for the lower back, which Cyr and silks already tire.
     mistakes:
       - see: Lower back arches at the top
         fix: Keep the ribs down and stop level.
@@ -1118,6 +1448,11 @@ exercises:
     cues:
       - Squeeze the knees together.
       - Open slowly.
+    tips:
+      form: Sit tall with the hips right back, and push with the knees and thighs, not the feet.
+      feel: Inside of the thighs. Sharp pull high in the groin? Stop the set. Next time go narrower and lighter.
+      full_set: Open for longer than you close. Stop while you still fully control the opening.
+      why: Strong inner thighs and tendons protect the groin when you straddle in silks.
     mistakes:
       - see: The weight snaps the legs open
         fix: Use less weight and slow down.
@@ -1147,6 +1482,11 @@ exercises:
     cues:
       - Drive the knee above hip height.
       - Lower slowly.
+    tips:
+      form: Stand tall on a firm leg. The knee comes up and the back stays still.
+      feel: Front of the hip, and a little lower stomach. Lower back? Lift less high and keep the ribs down.
+      full_set: Pause for a moment at the top. Stop before you have to lean back to get there.
+      why: Hip flexors lift the legs in the L-sit and when you invert in silks.
     mistakes:
       - see: Leaning back to lift the knee
         fix: Stand tall and use less weight.
@@ -1164,6 +1504,18 @@ exercises:
     substitute:
       name: Band around the foot, lying down
       prescription: null
+      tips:
+        form: Lower back on the floor. The other leg stays long and still.
+        feel: Front of the hip. Lower back lifting? Tighten the stomach and straighten the leg less far.
+        full_set: Pause with the knee close, then return slowly. Stop before the back leaves the floor.
+        why: The same hip flexors, with the back supported.
+      motion:
+        loop: true
+        views: [side]
+        poses:
+          - On the back, legs long, band around one foot.
+          - Knee pulled towards the chest. Pause.
+          - Return slowly.
 
   # ---------- Saturday: Iron Push ----------
 
@@ -1179,6 +1531,11 @@ exercises:
       - Shoulders down before you start.
       - Lower under control to about 90°.
       - Press until the elbows are straight.
+    tips:
+      form: Lock the elbows, set the shoulders down, then lean slightly and lower with the breastbone lifted.
+      feel: Chest and back of the arms. Front of the shoulder? Stop higher and lean less.
+      full_set: Pause at the top to get steady. Reps may slow down, but the depth stays the same.
+      why: Your heaviest press. It gives the muscle-up its strong finish.
     mistakes:
       - see: Shoulders roll forward at the bottom
         fix: Stop higher and keep the chest open.
@@ -1206,6 +1563,11 @@ exercises:
     cues:
       - Press up and slightly in.
       - Lower to ear height or a little below.
+    tips:
+      form: Forearms upright under the weights, elbows slightly in front of the body.
+      feel: Front and side of the shoulders. Lower back? Feet flat, ribs down, or use less weight.
+      full_set: Same path every rep. Stop before the back leaves the pad or one arm lags.
+      why: Overhead strength for handstands, with the back supported.
     mistakes:
       - see: Lower back arches
         fix: Keep the ribs down and the back on the pad.
@@ -1233,6 +1595,11 @@ exercises:
     cues:
       - Lower for two seconds.
       - Press up and slightly in.
+    tips:
+      form: Shoulder blades back and down on the bench for the whole set. Wrists over the elbows.
+      feel: Upper chest. Front of the shoulders? Bring the elbows a little closer and keep the chest up.
+      full_set: Keep the slow lowering to the last rep. Put the weights down while you still control both.
+      why: Chest muscle from a second angle, which supports your dips and ring work.
     mistakes:
       - see: Elbows flare wide
         fix: Bring them closer to the ribs.
@@ -1261,6 +1628,11 @@ exercises:
     cues:
       - Keep the upper arms still beside the head.
       - Turn around smoothly in the stretch.
+    tips:
+      form: Ribs down, elbows pointing forward. Only the forearms move.
+      feel: Back of the upper arm, high up near the armpit. Lower back? Tighten the stomach and stand more upright.
+      full_set: Smooth at the bottom, straight at the top. Stop before the elbows drift apart or swing.
+      why: Works the long part of the triceps in a stretch, which dips and pushdowns do less.
     mistakes:
       - see: Elbows swing forward and back
         fix: Fix the upper arms and use less weight.
@@ -1288,6 +1660,11 @@ exercises:
     cues:
       - Round the back down, ribs to pelvis.
       - Rise slowly.
+    tips:
+      form: Hold the hands still by your head. The ribs move, the arms only hang on.
+      feel: Front of the stomach. Arms or front of the hips? Go lighter and curl from the top down.
+      full_set: Breathe out all the way down on each rep. Stop while you can still round the back.
+      why: Stronger abs for the hollow shape in rings, handstands and levers.
     mistakes:
       - see: Hips sit back
         fix: Keep the thighs upright.
@@ -1315,6 +1692,11 @@ exercises:
     cues:
       - Rotate the forearm out, elbow still.
       - Return slowly.
+    tips:
+      form: Stand tall, wrist straight. Turn the arm like a door on its hinge, without twisting the body.
+      feel: Deep at the back of the shoulder. Top of the shoulder or neck? Go much lighter.
+      full_set: This is care for the joint, not a test. Every rep looks the same and you finish with some left.
+      why: A strong rotator cuff keeps the shoulders centred in rings, silks and presses.
     mistakes:
       - see: Elbow leaves the towel
         fix: Use less weight.
@@ -1344,6 +1726,11 @@ exercises:
     cues:
       - Reach long at the bottom.
       - Pull the rings to the ribs.
+    tips:
+      form: Squeeze the glutes and keep one line from heels to head. The chest leads, not the chin.
+      feel: Between the shoulder blades. Only the arms? Start by drawing the shoulder blades together.
+      full_set: Rings touch the ribs on every rep. Before you lose that, end the set.
+      why: Upper back for posture, and the low pull you need for the muscle-up.
     mistakes:
       - see: Hips sag
         fix: Tighten the glutes, or lower the feet.
@@ -1372,6 +1759,11 @@ exercises:
       - Keep the upper arms still.
       - Turn the palms at the top.
       - Lower for three seconds.
+    tips:
+      form: Shoulders stay back on the bench. Turn the palms only when the arms are fully bent.
+      feel: Front of the upper arm going up, top of the forearm coming down. Shoulders? Keep the elbows back.
+      full_set: The slow lowering sets the weight, not the curl up. Stop while you still control all three seconds.
+      why: Biceps and forearms in one exercise. It strengthens both sides of the elbow.
     mistakes:
       - see: Lowering too fast
         fix: Choose a weight you can lower slowly.
@@ -1401,6 +1793,11 @@ exercises:
     cues:
       - Lift into a Y with thumbs up.
       - Reach out as well as up.
+    tips:
+      form: Keep the ribs down, and let the shoulder blades turn up as the arms rise.
+      feel: Middle of the back, below the shoulder blades. Neck? Use less weight and reach further out.
+      full_set: Light and exact. Pause at the top, and stop while the arms still reach the full Y.
+      why: The lower trapezius steadies the shoulder blades overhead, as in handstands.
     mistakes:
       - see: Shoulders shrug
         fix: Use less weight and reach outwards.
@@ -1418,6 +1815,18 @@ exercises:
     substitute:
       name: Light dumbbells, chest on an incline bench
       prescription: null
+      tips:
+        form: Chest on the bench, thumbs up. Let the shoulder blades turn up as the arms rise.
+        feel: Middle of the back, below the shoulder blades. Neck? Go lighter and reach further out.
+        full_set: Very light is right. Pause at the top, and stop while the arms still reach the full Y.
+        why: The same lower trapezius work, which steadies the shoulder blades overhead.
+      motion:
+        loop: true
+        views: [front]
+        poses:
+          - Chest on the bench, arms hanging.
+          - Arms lifted into a Y, thumbs up.
+          - Lower slowly.
 
   # ---------- Only in Blocks B and C ----------
 
@@ -1433,6 +1842,11 @@ exercises:
       - Pull the shoulders down and back first.
       - Knees to chest, back level with the floor.
       - Keep the elbows straight.
+    tips:
+      form: Press the bar or rings down towards your hips with straight arms, and keep the back level.
+      feel: Sides of the back and stomach. A tug at the front of the elbow? End the hold.
+      full_set: Breathe in small sips. A short hold with level hips is worth more than a long one that sinks.
+      why: Straight-arm pulling strength, and the first step to the full front lever.
     mistakes:
       - see: Hips drop
         fix: Tuck tighter or end the hold.
@@ -1463,6 +1877,11 @@ exercises:
       - Reach the free leg and both arms forward.
       - Sit back slowly and touch the box lightly.
       - Stand up through the whole foot.
+    tips:
+      form: Grip the floor with the whole foot, and keep the hips level as you sit back.
+      feel: Front of the thigh and glute of the standing leg. Knee pain? Use a higher box.
+      full_set: Rest briefly between reps if your balance needs it. Every rep starts and ends steady.
+      why: Single-leg strength and balance, for the slackline and a full pistol squat.
     mistakes:
       - see: Dropping onto the box
         fix: Use a higher box.

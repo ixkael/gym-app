@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { beginTraining, btn, checkIn, play, setup } from './help'
+import { expect, test, type Page } from '@playwright/test'
+import { beginTraining, btn, checkIn, fits, play, setup } from './help'
 const count = (o: string[]) => o.reduce<Record<string, number>>((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})
 
 test('Core, Green', async ({ page }) => {
@@ -56,4 +56,41 @@ test('a double tap on Set done does not also save the set', async ({ page }) => 
   await expect(btn(page, 'Set done')).toBeEnabled()
   await page.evaluate(async () => { const tap = () => (document.querySelector('.main') as HTMLElement).click(); tap(); await new Promise(r => setTimeout(r, 120)); tap() })
   await page.waitForTimeout(300); await expect(btn(page, 'Save set')).toBeVisible()
+})
+
+/** Third week of the block, at the side bend, which is a focus of Block A. */
+const atSideBend = async (page: Page) => {
+  await setup(page, './', true); await btn(page, 'Settings').click(); await page.getByLabel('Block start date').fill('2026-12-28'); await btn(page, 'Done').click()
+  await checkIn(page); await btn(page, /^Core/).click(); await expect(page.getByText(/Extra sets for Block A: .*side bend \+1/)).toBeVisible(); await beginTraining(page)
+  await btn(page, 'Menu').click(); await btn(page, '45° side bend').click(); await expect(page.getByRole('heading', { name: '45° side bend' })).toBeVisible()
+}
+/** The next set, with this many repetitions. */
+const doSet = async (page: Page, reps = 12) => {
+  const skip = btn(page, 'Skip rest'); if (await skip.isVisible()) { await page.clock.fastForward(400); await skip.click() }
+  await page.clock.fastForward(400); await btn(page, 'Set done').click(); await page.clock.fastForward(400)
+  await page.getByRole('textbox', { name: 'Reps' }).fill(String(reps)); await btn(page, 'Save set').click()
+}
+test('tips: one per set in turn, three while resting, all four under How to', async ({ page }) => {
+  await atSideBend(page); const tip = page.locator('.exercise .tip')
+  await expect(tip).toHaveText(/^Form:/); await fits(page)
+  await doSet(page); await btn(page, 'Skip rest').isVisible() && await btn(page, 'Skip rest').click(); await doSet(page)
+  await expect(page.locator('.rest .tips li')).toHaveCount(3); await fits(page)
+  await page.clock.fastForward(400); await btn(page, 'Skip rest').click(); await expect(tip).toHaveText(/^Feel it:/)
+  await btn(page, 'How to').click(); await expect(page.locator('.sheet .tips dt')).toHaveText(['Form', 'Feel it', 'Full set', 'Why'])
+})
+test('the extra set is flagged, and can be left out', async ({ page }) => {
+  await atSideBend(page); for (let n = 0; n < 6; n++) { await expect(page.locator('.extra')).toHaveCount(0); await doSet(page) }
+  await expect(page.locator('.rest .extra')).toContainText('Add it if nothing hurts'); await fits(page)
+  await page.clock.fastForward(400); await btn(page, 'Skip rest').click(); await expect(page.locator('.exercise .extra')).toContainText('Extra set for Block A'); await fits(page)
+  await btn(page, 'Leave out').click(); await expect(page.getByRole('heading', { name: '45° side bend' })).toHaveCount(0); await expect(page.locator('.extra')).toHaveCount(0)
+})
+test('the extra set is advised against after a weak set', async ({ page }) => {
+  await atSideBend(page); for (let n = 0; n < 6; n++) await doSet(page, n === 5 ? 2 : 12)
+  await expect(page.locator('.extra.no')).toContainText('Leave it out: a set fell below the range.')
+})
+test('the replacement has its own picture and tips', async ({ page }) => {
+  await atSideBend(page); await btn(page, 'How to').click(); await btn(page, 'Use this today').click()
+  await expect(page.getByRole('heading', { name: 'Side plank with hip dips' })).toBeVisible(); await expect(page.locator('.moving .solid canvas')).toBeVisible({ timeout: 25_000 })
+  await expect(page.locator('.tip')).toContainText('Elbow under the shoulder'); await fits(page)
+  await btn(page, 'How to').click(); await expect(page.getByRole('heading', { name: 'Today: Side plank with hip dips' })).toBeVisible()
 })

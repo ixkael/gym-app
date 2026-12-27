@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import binary from './body.bin?url'
 import about from './body.json'
 import { mirrored } from './mirror.ts'
-import { bandWay, beltAt, crankAt, cuffAt, riderAt, rollerAt, ropeDepth } from './kit.ts'
+import { bandWay, beltAt, crankAt, cuffAt, riderAt, riderTilt, rollerAt, ropeDepth } from './kit.ts'
 import { cameraOf, frame as flatFrame, TENDONS, type Marks } from './draw.ts'
 import { flatHand, gripAxis, gripPoint, palm, segments, toesDown, type Body, type Limb, type Part } from './rig.ts'
 import type { PoseFile } from './schema.ts'
@@ -263,13 +263,14 @@ export class Scene {
       if (p.kind === 'arm') { const a = rod(0.0175, grey), grip = rod(0.016, wood); todo.push(() => { const h = this.grip(p.to), b = mul(this.bar(p.to), 0.06); span(a, p.pivot, h); span(grip, add(h, b), sub(h, b)) }) }
       if (p.kind === 'bar') span(rod(0.015, wood), p.from, p.to)
       if (p.kind === 'cushion') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)); x.position.set(...p.at); x.rotation.z = -p.tilt * rad }
-      if (p.kind === 'rider') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)), rodTo = p.pivot && rod(0.02, grey); x.rotation.z = -p.tilt * rad; todo.push(j => { const at = riderAt(j, p); x.position.set(...at); if (rodTo) span(rodTo, p.pivot!, at) }) }
+      if (p.kind === 'rider') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), p.hard ? grey : pad)), rodTo = p.pivot && rod(0.02, grey); todo.push(j => { const at = riderAt(j, p); x.position.set(...at); x.rotation.z = -riderTilt(j, p) * rad; if (rodTo) span(rodTo, p.pivot!, at) }) }
       if (p.kind === 'roller') { const x = rod(p.width / 2, pad), rods = p.pivot ? [0, 1].slice(p.fork ? 0 : 1).map(() => rod(0.02, grey)) : []; todo.push(j => { const r = rollerAt(j, p); span(x, ...r.ends); r.arms.forEach((a, i) => span(rods[i], ...a)) }) }
       if (p.kind === 'dumbbell') { const rods = [rod(0.014, grey), rod(0.045, dark), rod(0.045, dark)]; todo.push(() => { const h = this.grip(p.to), b = this.bar(p.to), at = (d: number) => add(h, mul(b, d)); span(rods[0], at(-0.07), at(0.07)); span(rods[1], at(0.065), at(0.125)); span(rods[2], at(-0.065), at(-0.125)) }) }
       if (p.kind === 'crank') { const ring = rod(0.085, dark); span(ring, add(p.at, [0, 0, -0.008]), add(p.at, [0, 0, 0.008])); const sides = SIDES.map(() => ({ arm: rod(0.014, grey), axle: rod(0.007, grey), pedal: put(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.09), dark)) }))
         todo.push(j => crankAt(j, p).forEach((a, i) => { const s = sides[i]; span(s.arm, a.hub, a.end); span(s.axle, a.end, a.pedal); s.pedal.position.set(...a.pedal); s.pedal.rotation.z = Math.atan2(a.ahead[1], a.ahead[0]) })) }
       if (p.kind === 'straps') for (const s of SIDES) { const x = rod(0.034, dark), tail = rod(0.009, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)); span(x, wr, add(wr, mul(b, 0.035))); span(tail, add(wr, mul(sub(this.grip(s), j[`hand${s}`]), 0.8)), this.grip(s)) }) }
       if (p.kind === 'band') { const rods = [0, 1, 2].map(() => rod(0.008, dark)); todo.push(j => { const way = bandWay(j, this.held(j, 'L'), this.held(j, 'R')); rods.forEach((r, i) => span(r, way[i], way[i + 1])) }) }
+      if (p.kind === 'stretch') { const line = rod(0.007, dark); todo.push(() => span(line, this.grip('L'), this.grip('R'))) }
       if (p.kind === 'belt') {
         const strap = put(new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 10, 48), dark)), disc = rod(0.15, dark), hub = rod(0.022, grey), chains = [rod(0.005, cord), rod(0.005, cord)]
         todo.push(j => { const b = beltAt(j); strap.position.set(...b.middle); strap.scale.set(0.15, 0.112, 0.2); strap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.right), new THREE.Vector3(...b.forward), new THREE.Vector3(...b.up)))

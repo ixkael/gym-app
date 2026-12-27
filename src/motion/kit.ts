@@ -21,8 +21,15 @@ export function beltAt(j: Joints) {
 }
 
 type Prop<K> = Extract<PoseFile['props'][number], { kind: K }>
+/** How far the toes have risen, in degrees: the line from the ankle to the ball of a flat foot slopes 19.3 degrees. */
+const toesUp = (j: Joints) => { const d = sub(j.toeR, j.ankleR); return 19.3 + Math.atan2(d[1], d[0]) * 180 / Math.PI }
+/** How far a travelling pad leans forward, in degrees. */
+export const riderTilt = (j: Joints, p: Prop<'rider'>) => p.on_feet ? p.tilt - toesUp(j) : p.tilt
 /** The middle of a machine pad that travels with the body. */
-export const riderAt = (j: Joints, p: Prop<'rider'>): V => add(mul(p.on.reduce<V>((s, k) => add(s, j[k]), [0, 0, 0]), 1 / p.on.length), p.by)
+export const riderAt = (j: Joints, p: Prop<'rider'>): V => {
+  const a = p.on_feet ? toesUp(j) * Math.PI / 180 : 0, [x, y, z] = p.by
+  return add(mul(p.on.reduce<V>((s, k) => add(s, j[k]), [0, 0, 0]), 1 / p.on.length), [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z])
+}
 /** A round pad against a limb: its middle and its two ends. */
 export function rollerAt(j: Joints, p: Prop<'roller'>) {
   const [a, b] = p.bone.map(k => j[k]), along = unit(sub(b, a)), right = across(sub(j.hipR, j.hipL), along)

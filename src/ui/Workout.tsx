@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import * as phone from '../phone.ts'
-import type { Exercise, GymData } from '../data/schema.ts'
+import type { Exercise, GymData, Tips } from '../data/schema.ts'
 import type { PlannedItem } from '../rules/plan.ts'
+import { extraAdvice, isExtra } from '../rules/progress.ts'
 import type { Draft, LoggedSet, Settings, Workout } from '../store/types.ts'
-import { advance, current, doNext, lastTime, LEAD_IN, logSet, place, prefill, remaining,secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
+import { advance, current, doNext, lastTime, LEAD_IN, leaveOutExtra, logSet, place, prefill, remaining,secondsLeft, secondsSince, skipExercise, undoLast } from '../store/workout.ts'
 import { Confirm, Main, mmss, niceDate, range, resultLine, Stepper, useNow, useSignal, words } from './parts.tsx'
-import { exerciseMovement, SmallPicture, Viewer, warmupMovement, type Movement } from './Motion.tsx'
+import { exerciseMovement, SmallPicture, substituteMovement, Viewer, warmupMovement, type Movement } from './Motion.tsx'
 import { Summary } from './Summary.tsx'
 
 export type Update = (w: Workout, change?: { add?: LoggedSet; remove?: string }) => Promise<void>
@@ -59,6 +60,7 @@ function Warmup({ data, workout: w, update, openMenu }: Props & { openMenu: () =
     <p className="lead">About {wu.minutes} minutes, then {w.plan.sessionName}</p>
     {w.plan.note && <p className="note">{w.plan.note}</p>}
     {w.plan.dropped?.length > 0 && <p className="note">Left out to stay under {data.programme.rules.max_session_minutes} minutes: {w.plan.dropped.join(', ')}.</p>}
+    {w.plan.items.some(i => i.extra) && <p className="note">Extra sets for Block {w.plan.block}: {w.plan.items.filter(i => i.extra).map(i => `${i.name} +${i.extra}`).join(', ')}. When you get there, the app says whether to do them.</p>}
     <ol className="checks">{wu.steps.map((s, n) => {
       const running = t?.step === n, done = phase.done.includes(n), picture = warmupMovement(data, s)
       return <li key={n} className={running && left === 0 ? 'ring' : ''}>
@@ -79,6 +81,22 @@ function target(item: PlannedItem) {
   return { big: range(item.reps!), small: item.perSide ? 'reps each side' : 'reps' }
 }
 const rirText = (r: PlannedItem['rir']) => r ? `Stop with ${range(r)} ${r[1] === 1 ? 'rep' : 'reps'} in reserve` : null
+
+const TIPS = [['form', 'Form'], ['feel', 'Feel it'], ['full_set', 'Full set']] as const
+/** The tips for what is really being done: the stage, or the replacement when the equipment is taken. */
+const tipsFor = (ex: Exercise | undefined, item: PlannedItem, swapped: boolean): Tips | undefined =>
+  swapped ? ex?.substitute?.tips : (item.stage ? ex?.stages?.[item.stage]?.tips : undefined) ?? ex?.tips
+
+/** Says that the coming set is an extra one, and whether to do it. */
+function ExtraSet({ workout: w, sets, update }: Pick<Props, 'workout' | 'sets' | 'update'>) {
+  const { step, item } = current(w)!
+  // The two halves of a pair are added or left out together, so a bad set in either counts for both.
+  const halves = [item, ...w.plan.items.filter(i => item.pair && i.pair === item.pair && i !== item)]
+  const each = step.kind === 'set' && step.side !== 'right' ? halves.map(i => extraAdvice(i, step.set, sets.filter(s => s.workoutId === w.id && s.exerciseId === i.exerciseId && s.set < step.set), w.check.status)) : []
+  const advice = each.find(a => a && !a.go) ?? each[0]
+  return advice && <div className={`extra ${advice.go ? '' : 'no'}`}><p><b>{advice.go ? '＋ Extra set' : '− Extra set'} for Block {w.plan.block}.</b> {advice.text}</p>
+    <button onClick={() => void update(leaveOutExtra(w, sets.filter(s => s.workoutId === w.id).at(-1)?.at))}>Leave out</button></div>
+}
 
 function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: Props & { openMenu: () => void }) {
   const { step, item } = current(w)!
@@ -108,6 +126,9 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
   const side = step.side && <strong className="side">{step.side === 'left' ? '◀ Left side' : 'Right side ▶'}</strong>
   const parallettes = w.check.wristsSore && ex?.gear.includes('parallettes')
   const mate = item.pair ? w.plan.items.find(i => i.pair === item.pair && i !== item) : null
+  // One tip per set, in turn: form first, then where to feel it, then how to finish.
+  const tips = tipsFor(ex, item, !!sub), [key, label] = TIPS[(step.set - 1) % TIPS.length]
+  const extra = !running && <ExtraSet workout={w} sets={sets} update={update} />, flagged = !running && step.side !== 'right' && isExtra(item, step.set)
 
   if (step.kind === 'easy') return <main className="exercise">
     <Head w={w} item={item} openMenu={openMenu} openSheet={() => setSheet(true)} />
@@ -126,7 +147,7 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
       {item.rir && <button className="toggle" aria-pressed={ph.draft.harder} onClick={() => set({ ...ph, draft: { ...ph.draft, harder: !ph.draft.harder } })}>{ph.draft.harder ? '✓ ' : ''}Harder than planned</button>}
       {step.rest && <p className="muted">Rest is already running: {mmss(secondsSince(ph.doneAt, now))}</p>}
     </div> : <>
-      <Picture data={data} ex={sub ? undefined : ex} item={item} side={step.side} now={running} covered={sheet} />
+      <Picture data={data} ex={ex} swapped={!!sub} item={item} side={step.side} now={running} covered={sheet} />
       <div className="facts">
         {running && hold ? <HoldBar hold={item.hold!} elapsed={elapsed} lead={lead} />
           : running && left !== null ? <p className={`clock ${left === 0 ? 'ring' : ''}`} role="timer">{mmss(left)}</p>
@@ -134,6 +155,7 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
             <div className="setno">{!practice && <span>Set <b>{step.set}</b> of {step.of}</span>}{side}</div></div>}
         {rirText(item.rir) && <p className="rir">{rirText(item.rir)}</p>}
         {cue && !sub && <p className="cue">{cue}</p>}
+        {flagged ? extra : tips && <p className="tip"><b>{label}:</b> {tips[key]}</p>}
         {stage && <p className="cue"><b>Stage {item.stage}: {stage.name}.</b> {practice && stage.work}</p>}
         {parallettes && <p className="cue"><b>Use the parallettes today.</b></p>}
         {mate && <p className="muted">Pair with {mate.name}: {item.slot.endsWith('a') ? 'go straight to it after this set' : 'then rest'}</p>}
@@ -160,10 +182,10 @@ function Head({ w, item, name, openMenu, openSheet }: { w: Workout; item: Planne
 }
 
 /** The moving picture, or a text until its pose file exists. */
-function Picture({ data, ex, item, side, now, covered }: { data: GymData; ex?: Exercise; item: PlannedItem; side: 'left' | 'right' | null; now: boolean; covered: boolean }) {
-  const movement = exerciseMovement(data, ex, item.stage)
+function Picture({ data, ex, swapped, item, side, now, covered }: { data: GymData; ex?: Exercise; swapped: boolean; item: PlannedItem; side: 'left' | 'right' | null; now: boolean; covered: boolean }) {
+  const movement = swapped ? substituteMovement(data, ex) : exerciseMovement(data, ex, item.stage)
   if (movement) return <SmallPicture m={movement} side={side} covered={covered} />
-  const m = item.stage ? ex?.stages?.[item.stage]?.motion : ex?.motion
+  const m = swapped ? ex?.substitute?.motion : item.stage ? ex?.stages?.[item.stage]?.motion : ex?.motion
   return <figure className={`picture ${now ? 'small' : ''}`}><figcaption><b>Picture to come</b>{m?.poses[0]}</figcaption></figure>
 }
 
@@ -177,10 +199,16 @@ function HoldBar({ hold, elapsed, lead }: { hold: [number, number]; elapsed: num
 function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exercise; item: PlannedItem; w: Workout; update: Update; close: () => void }) {
   const stage = item.stage ? ex.stages?.[item.stage] : null, motion = stage?.motion ?? ex.motion
   const cue = stage?.cue_override ?? item.cue ?? ex.programme_cue
-  const pain = data.programme.rules.pain, sub = w.substitutes.includes(ex.id)
+  const pain = data.programme.rules.pain, sub = w.substitutes.includes(ex.id), tips = tipsFor(ex, item, false), swap = ex.substitute
+  const Tips = ({ of }: { of: Tips }) => <dl className="tips">{[...TIPS, ['why', 'Why'] as const].map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{of[k]}</dd></div>)}</dl>
+  const replacement = swap && <><h2>{sub ? `Today: ${swap.name}` : 'If the equipment is taken'}</h2>{!sub && <p>{swap.name}{swap.prescription && `, ${swap.prescription}`}</p>}
+    {sub && <><Tips of={swap.tips} /><ol>{swap.motion.poses.map(x => <li key={x}>{x}</li>)}</ol></>}
+    <button onClick={() => { void update({ ...w, substitutes: sub ? w.substitutes.filter(x => x !== ex.id) : [...w.substitutes, ex.id] }); close() }}>{sub ? `Go back to ${ex.name}` : 'Use this today'}</button></>
   return <div className="sheet" role="dialog" aria-label={`How to: ${ex.name}`}>
     <div className="sheet-body">
+      {sub && replacement}
       <header className="top"><h1>{ex.name}</h1></header>
+      {tips && <><h2>Tips</h2><Tips of={tips} /></>}
       {(cue || ex.how_to) && <><h2>From your programme</h2>{cue && <p>{cue}</p>}{ex.how_to && <p>{ex.how_to}</p>}</>}
       {stage && <p><b>Move on when:</b> {stage.standard}</p>}
       {item.rir && <><h2>Reps in reserve: {range(item.rir)}</h2><p>{data.programme.explanations.rir}</p></>}
@@ -191,29 +219,30 @@ function Sheet({ data, ex, item, w, update, close }: { data: GymData; ex: Exerci
       <h2>Muscles</h2><p><b>Main:</b> {ex.muscles.primary.map(words).join(', ')}</p>
       {ex.muscles.secondary.length > 0 && <p><b>Helping:</b> {ex.muscles.secondary.map(words).join(', ')}</p>}
       {ex.tendons.length > 0 && <p><b>Tendons loaded:</b> {ex.tendons.map(words).join(', ')}</p>}
-      {ex.substitute && <><h2>If the equipment is taken</h2><p>{ex.substitute.name}{ex.substitute.prescription && `, ${ex.substitute.prescription}`}</p>
-        <button onClick={() => { void update({ ...w, substitutes: sub ? w.substitutes.filter(x => x !== ex.id) : [...w.substitutes, ex.id] }); close() }}>{sub ? `Go back to ${ex.name}` : 'Use this today'}</button></>}
+      {!sub && replacement}
       <h2>Pain?</h2><p>{pain.signs} {pain.action} {pain.escalate}</p>
-      <p className="muted">Setup, cues, mistakes and muscles were added for the app. They are not from your programme.</p>
+      <p className="muted">Tips, setup, cues, mistakes and muscles were added for the app. They are not from your programme.</p>
     </div>
     <button className="big" onClick={close}>Back to the set</button>
   </div>
 }
 
-function Rest({ workout: w, sets, update, openMenu }: Props & { openMenu: () => void }) {
+function Rest({ data, workout: w, sets, update, openMenu }: Props & { openMenu: () => void }) {
   const now = useNow(), ph = w.phase as Extract<Workout['phase'], { name: 'resting' }>
   const { step, item } = current(w)!, undo = undoLast(w, sets)
   const total = ph.rest[1] + ph.extra, left = secondsLeft(ph.startedAt, total, now)
   const passed = secondsSince(ph.startedAt, now), early = ph.rest[0] < ph.rest[1] && passed >= ph.rest[0] && left > 0
   useSignal(early, () => phone.beep('soft')); useSignal(left === 0, () => phone.beep('loud'))
   const last = sets.filter(s => s.workoutId === w.id).at(-1)
-  const next = target(item)
+  const next = target(item), ex = data.exercises[item.exerciseId], sub = w.substitutes.includes(item.exerciseId) ? ex?.substitute : null
+  const tips = tipsFor(ex, item, !!sub), flagged = step.kind === 'set' && step.side !== 'right' && isExtra(item, step.set)
   return <main className={`rest ${left === 0 ? 'over' : ''}`}>
     <header className="exhead"><div className="bar"><span>Rest</span><button className="quiet" onClick={openMenu}>Menu</button></div></header>
     <div className="restmid"><p className="clock" role="timer" aria-label="Rest left">{left === 0 ? 'Go' : mmss(left)}</p>
       <p className="lead">{left === 0 ? `Rested ${mmss(passed)}` : early ? 'Go when you feel ready' : `of ${mmss(total)}`}</p>
       {left > 0 && <button onClick={() => void update({ ...w, phase: { ...ph, extra: ph.extra + 30 } })}>Add 30 s</button>}</div>
-    <div className="nextup"><p className="muted">Next</p><h2>{item.name}</h2><p>{step.kind === 'easy' ? 'Easy set' : `Set ${step.set} of ${step.of}, ${next.big} ${next.small}`}{step.side && `, ${step.side} first`}</p>
+    <div className="nextup"><p className="muted">Next</p><h2>{sub?.name ?? item.name}</h2><p>{step.kind === 'easy' ? 'Easy set' : `Set ${step.set} of ${step.of}, ${sub?.prescription ? `${sub.prescription.replace(/^\d+ × /, '')} reps` : `${next.big} ${next.small}`}`}{step.side && `, ${step.side} first`}</p>
+      {flagged ? <ExtraSet workout={w} sets={sets} update={update} /> : tips && <ul className="tips">{TIPS.map(([k, label]) => <li key={k}><b>{label}:</b> {tips[k]}</li>)}</ul>}
       {last && undo && <p className="saved">Saved: {resultLine([last])} <button className="quiet" onClick={() => void update(undo.workout, { remove: undo.remove })}>Correct it</button></p>}</div>
     <Main onClick={() => void update({ ...w, phase: { name: 'ready' } })}>{left === 0 ? 'Start next set' : 'Skip rest'}</Main>
   </main>

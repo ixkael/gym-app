@@ -4,7 +4,7 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { buildPlan } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
 import * as db from '../../src/store/db.ts'
-import { advance, averageReading, blockWeek, current, doNext, history, lastTime, logSet, place, prefill, remaining, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import { advance, averageReading, blockWeek, current, doNext, history, lastTime, leaveOutExtra, logSet, place, prefill, remaining, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
 import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -60,6 +60,25 @@ it('changing the order mid-exercise keeps what is done and brings the rest back'
   const w = doNext(r, pair)
   expect(w.phase).toEqual(r.phase); expect(w.steps.slice(0, r.step)).toEqual(r.steps.slice(0, r.step))
   expect(slots(w).slice(0, 4)).toEqual(['5a', '5a', '5b', '5a']); expect(slots(w).filter(s => s === '3')).toHaveLength(2)
+})
+const reach = (w: Workout, slot: string, set: number) => ({ ...w, step: w.steps.findIndex(s => s.kind === 'set' && w.plan.items[s.item].slot === slot && s.set === set) })
+it('leaving out the extra set drops both sides and nothing else', () => {
+  const w = reach(workout('a'), '4', 4), left = leaveOutExtra(w), bend = left.plan.items.find(i => i.slot === '4')!
+  expect(bend).toMatchObject({ sets: 3, extra: 0 }); expect(slots(left)).toEqual(slots(w).filter(s => s !== '4'))
+  expect(left.steps.filter(s => s.kind === 'set' && left.plan.items[s.item].slot === '4').every(s => s.of === 3)).toBe(true); expect(left.phase.name).toBe('ready')
+  // While resting, the clock goes on.
+  const phase = { name: 'resting', startedAt: 7, rest: [90, 90] } as Workout['phase']
+  expect(leaveOutExtra({ ...w, phase }).phase).toEqual(phase)
+})
+it('leaving out one half of a pair leaves out the other, and the end of the session is the end', () => {
+  const plan = buildPlan(data, { sessionId: 'ring-push', block: 'B', week: 3, status: 'green', length: 'full', stages: settings.stages, day: 'wednesday', secondExtraSet: false, yogaLastNight: false })
+  const w = { ...workout('b'), plan, steps: buildSteps(plan, data.programme.warmups['push-day']) }, left = leaveOutExtra(reach(w, '5a', 4))
+  expect(left.plan.items.filter(i => i.pair).map(i => [i.sets, i.extra])).toEqual([[3, 0], [3, 0]]); expect(slots(left).every(s => s === '6')).toBe(true)
+  // The first half is done, the second left out: the rest of the pair still runs, from the end of that set.
+  const half = leaveOutExtra(reach(w, '5b', 4), 99); expect(half.phase).toMatchObject({ name: 'resting', startedAt: 99 }); expect(half.plan.items.filter(i => i.pair).map(i => i.sets)).toEqual([4, 3])
+  // The extra set is the very last one: leaving it out ends the session.
+  const end = (x: Workout) => { const last = x.steps.findLastIndex(s => x.plan.items[s.item].slot === '4'); return { ...x, steps: x.steps.slice(0, last + 1) } }
+  const done = leaveOutExtra(reach(end(workout('c')), '4', 4)); expect(done.phase.name).toBe('summary'); expect(done.steps.at(-1)!.rest).toBeNull()
 })
 it('the easy sets move with their exercise', () => {
   const w = workout('a'), n = w.steps.find(s => s.kind === 'easy')!.item, m = doNext(w, [n])

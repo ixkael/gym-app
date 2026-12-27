@@ -7,6 +7,8 @@ export interface PlannedItem {
   sets: number; reps: Range | null; hold: Range | null; practiceSeconds: number | null
   perSide: boolean; rest: Range | null; rir: Range | null; stage: number | null
   cue: string | null; easySets: string | null
+  /** How many of the sets, the last ones, were added for the block's focus. Missing in plans saved before this existed. */
+  extra?: number
 }
 export interface Plan {
   sessionId: string; sessionName: string; programmeVersion: string
@@ -120,6 +122,8 @@ export function buildPlan(data: GymData, input: PlanInput): Plan {
       rir: it.rir && (rirOverride ?? it.rir),
       stage: ex.stages ? input.stages[ex.id] ?? 1 : null,
       cue: it.cue ?? null, easySets: it.easy_sets ?? null,
+      // Only what is really on top of the usual number, so that nothing is flagged in the easy week.
+      extra: Math.max(0, sets - (it.sets ?? 1)),
     }
   }
   const length = limited ? 'core' : input.length
