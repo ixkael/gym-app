@@ -39,10 +39,16 @@
 - Left as they are (small): ring 3 cm into the outer hip in ring support stage 3 and 4 cm into the side in muscle-up stages 2-3; open-looking fingers on the rings; faint lower jaw; hamstring tendon hook and two small tears in the side muscle (leg curl, side bend).
 - 2026-12-27: Decided by Boris: phone session not tried; the nine newer pictures and the leg-day, Saturday and Sunday ones not looked at; adding weight to ring dips decided later. So step 2 (corrections from a phone session) had no input.
 - 2026-12-27: the eight warm-up steps without a picture drawn (`scripts/make-poses.ts`, section "Warm-ups"). New: even speed (`steady`), bike crank, elastic band, chosen close-up (`close_on`), captions for warm-up steps (`poses` in `programme.yaml`). The turn of a well-bent leg is now read from the knee also when the leg lies on its side (`rig.ts`); the 50 older 3D pictures did not change (largest difference below 1e-9). Reviews: next line.
-- 2026-12-27: two fresh reviews. Pictures: one serious fault (reversed palm rock bent the loaded wrist to 113 degrees; now at most 93, with a check at 100). Code: arms spinning on the way down in the circles (now under 10 degrees per picture, the triceps piece 20), hand through the lifted thigh, toes 2.6 cm into the floor, captions staying on during the return, dumbbell hand drawn open without 3D; all corrected, the first four with checks. The corrected pictures were looked at again by me, not by the reviewers. 1068 unit and 34 browser tests pass. 59 moving pictures.
+- 2026-12-27: two fresh reviews. Pictures: one serious fault (reversed palm rock bent the loaded wrist to 113 degrees; now at most 93, with a check at 100). Code: arms spinning on the way down in the circles (now under 10 degrees per picture, the triceps piece 20), hand through the lifted thigh, toes 2.6 cm into the floor, captions staying on during the return, dumbbell hand drawn open without 3D; all corrected, the first four with checks. The corrected pictures were looked at again by me, not by the reviewers. 1068 unit and 34 browser tests pass. 59 moving pictures. Published 2026-12-27; every file of the live site is identical to the build.
 - Small points left: the ankle circle is small in the whole-body picture; the armpit muscles look ragged in the chest sink; the Zoom button covers one foot in the hip rotation; thighs overlap the bike saddle by up to 5 cm.
+- 2026-12-27: Boris asked for tips on every exercise, a moving picture for every exercise, and a flag when a set should be added. Tips (`tips` in `exercises.yaml`: form, feel, full_set, why; 63 blocks: 41 exercises, 9 skill stages, 13 replacements). One shows during each set in turn, three while resting, all four under "How to".
+- 2026-12-27: the 13 replacements for taken equipment drawn (`poses/<exercise-id>.substitute.json`, `scripts/make-poses.ts`): 72 moving pictures; no exercise, stage, replacement or warm-up step is without one. The older pose files did not change. Looked at by me in the app, not by a fresh reviewer.
+- 2026-12-27: sets the programme adds for the block's focus are flagged, with advice to do or leave out and a "Leave out" button (`extraAdvice` in `src/rules/progress.ts`, `leaveOutExtra` in `src/store/workout.ts`).
+- 2026-12-27: two fresh reviews. Tips: about 40 corrected, mostly "stop when form fails" (that is failure; the programme keeps reps in reserve) and three that carried on through sharp pain or a tendon warning. Code: seven faults corrected (skipping the extra set held the weight back; halves of a pair advised differently; lost rest). The corrections were not re-reviewed. On a 759 px high screen the button slid off during a hold with the screen-lock warning; corrected. 1275 unit and 38 browser tests pass. Published 2026-12-27; every file of the live site is identical to the build.
+- Small point left: "Leave out" cannot be undone.
 
 ## Decided by default (change in the file named)
+- 2026-12-27: Decided by default: tips give no rep numbers (they change by week; `exercises.yaml`). On an extra set the flag replaces the tip. Extra set advised against on a Yellow or Red day, after a set marked harder, after a set below the range, or if no usual set was done (not left to the person alone, because the programme wants all well). Leaving out drops both halves of a pair. An extra set never counts against adding weight. With the screen-lock warning on, no tip during a timed hold. Other exercises are never flagged, because the programme adds sets only to the focus. Leg-press replacement drawn as one leg on the press, split-squat replacement as a step-up.
 - 2026-12-27, warm-ups: captions written for the app, for the owner to review. Circles in one sequence (neck, arms, right hip, right ankle; about 22 s; button for the other leg). Band tied in front, one arm at a time, elbow 62 degrees out from straight ahead. Wrist curl and tilt kneeling at a bench, one dumbbell. In the hip rotation the leg that turns in drops less (55 degrees) than the other (75). Bike about 55 turns a minute. No muscles marked. All in `scripts/make-poses.ts` and `programme.yaml`.
 - 2026-12-27: Decided by default: a fifth text, "Lower under control.", for muscle-up stage 3 (not a jump back to the hang, because the loop has to come down; `exercises.yaml`). Box about 43 cm high; lean 14 degrees in ring support stage 3; push-up rings 13 cm up and 64 cm apart; kick-up with the front foot down until the back leg is high; the two short upper pieces of the triceps may turn 35 degrees per 1/60 s in the test (not 20, because they take up the arm's turn in 4-7 cm). All reversible in `scripts/make-poses.ts`, `rig.ts`, `body.test.ts`.
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
@@ -89,13 +95,13 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Every exercise, every stage of the three skills and every warm-up step now has a moving picture.
-- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday, Sunday, nine newer and eight warm-up pictures.
+- Every exercise, skill stage, replacement and warm-up step has a moving picture; every exercise, stage and replacement has tips; extra sets are flagged.
+- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded. Boris has not yet looked at the leg-day, Saturday, Sunday, nine newer, eight warm-up and thirteen replacement pictures, nor read the tips.
 
 ## Work planned (plan not written yet)
-1. **Corrections from a real phone session**: whatever Boris notes on pictures, texts, timers, battery, heat. Data: one full session, notes with the exercise name. Pass: each note answered by a change or a reason; all tests pass.
-2. **Small picture faults** listed in the log: pointed triceps bend, rings against hip and side, fingers closed round the rings, a closer view for the ankle circle. Pass: a fresh reader finds nothing serious; ring arc inside the body 0 cm.
-3. **Fresh review, publish.** Unit and browser tests on the build, then the live site compared with the build.
+1. **Corrections from a real phone session** (1-2 h, my estimate; M5). Do: change what Boris notes on tips, pictures, extra-set flag, timers, battery, heat. Data: one full session, notes with the exercise name. Passes if: each note is answered by a change or a reason, all tests pass; else the note stays open here.
+2. **Small picture faults** listed in the log (about 1 h, my estimate; M5): pointed triceps bend, rings against hip and side, open fingers on the rings; undo for "Leave out". Passes if: a fresh reader finds nothing serious, ring arc inside the body 0 cm.
+3. **Fresh review, publish** (about 15 min; M5). Unit and browser tests on the build, also at 759 px height (not in the test suite yet); live site identical to the build.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Main risk |
@@ -104,7 +110,7 @@
 | **Standard (B, normal)** | your corrections, review, publish | none expected | 2 reviewers | a movement looks wrong although tests pass |
 | Long run (C, long) | steps 1-3 | none expected | 3 reviewers | work on small faults that a phone session would rank differently |
 - Recommendation: standard, after one real session with the phone. Without one there is nothing in step 1 to do.
-- Not forecast: the loaded wrist bent too far; arms spinning between two pictures that both looked right; captions staying on during the return.
+- Not forecast: stop rules that amounted to training to failure; whether a skipped extra set counts against adding weight.
 
 ## Next session prompt
 /resume
@@ -113,8 +119,9 @@ why:    tests the app where it will be used
 level:  B        <- A checkpoint | B gated | C autonomous
 run:    normal   <- normal | long
 - full session on the phone ..... b   <- a went well | b problems in notes | c not tried
-- warm-up pictures and texts .... a   <- a fine | b corrections in notes | c not looked
-- other pictures not yet seen ... a   <- a fine | b corrections in notes | c not looked
+- tips .......................... a   <- a fine | b corrections in notes | c not read
+- extra-set advice .............. a   <- a fine | b too strict | c too loose
+- pictures not yet seen ......... a   <- a fine | b corrections in notes | c not looked
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
-Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles); programme.yaml (warm-up texts)
+Files: STATE.md (record and this prompt); exercises.yaml (tips); scripts/make-poses.ts (body angles)
