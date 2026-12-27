@@ -61,34 +61,48 @@ export function reach(j: Joints, [root, mid, end]: [Joint, Joint, Joint], target
 
 export interface Moment { from: number; to: number; share: number; wrapped: boolean }
 /** Anything with key poses in time: a whole figure or a hand. */
-export interface Timed { poses: { move: number; hold: number }[] }
+export interface Timed { poses: { move: number; hold: number; through?: boolean }[] }
 export const duration = (f: Timed) => f.poses.reduce((s, p) => s + p.move + p.hold, 0)
 
+/** From one stop to the next, over the in-between positions: speed rises and falls once. `end` may be the number of poses. */
+function run(f: Timed, i: number) {
+  let end = i, length = 0
+  do { end++; length += f.poses[end % f.poses.length].move } while (end < f.poses.length && f.poses[end].through)
+  return { end, length }
+}
 /** Where time `t` falls: which two key poses, and how far between them (eased, so it starts and stops gently). */
 export function momentAt(f: Timed, t: number): Moment {
   const n = f.poses.length
   let left = ((t % duration(f)) + duration(f)) % duration(f)
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n;) {
     if (left < f.poses[i].hold) return { from: i, to: i, share: 0, wrapped: false }
     left -= f.poses[i].hold
-    const to = (i + 1) % n, move = f.poses[to].move
+    const { end, length } = run(f, i)
     // The small allowance keeps rounding from stopping just short of a key pose.
-    if (left < move - 1e-6) return { from: i, to, share: (1 - Math.cos(Math.PI * left / move)) / 2, wrapped: to === 0 }
-    left = Math.max(0, left - move)
+    if (left < length - 1e-6) {
+      let on = length * (1 - Math.cos(Math.PI * left / length)) / 2
+      for (let k = i; ; k++) { const to = (k + 1) % n, move = f.poses[to].move; if (on < move - 1e-6 || k === end - 1) return { from: k, to, share: Math.min(1, on / move), wrapped: to === 0 }; on = Math.max(0, on - move) }
+    }
+    left = Math.max(0, left - length); i = end
   }
   return { from: 0, to: 0, share: 0, wrapped: false }
 }
 /** The time at which key pose `i` is reached. */
 export function timeOf(f: Timed, i: number): number {
   let t = 0
-  for (let k = 0; k < i; k++) t += f.poses[k].hold + f.poses[k + 1].move
+  for (let k = 0; k < i;) {
+    t += f.poses[k].hold; const { end, length } = run(f, k)
+    if (end > i) { let on = 0; for (let m = k + 1; m <= i; m++) on += f.poses[m].move; return t + length * Math.acos(1 - 2 * on / length) / Math.PI }
+    t += length; k = end
+  }
   return t
 }
 
 const limb = (s: 'L' | 'R') => ({ arm: [`shoulder${s}`, `elbow${s}`, `wrist${s}`] as [Joint, Joint, Joint], leg: [`hip${s}`, `knee${s}`, `ankle${s}`] as [Joint, Joint, Joint] })
 
 /** The whole figure at time `t`. `turnOut` is the ring angle in degrees. */
-export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: number } {
+export interface Figure { joints: Joints; turnOut: number; palms?: Record<'L' | 'R', V> }
+export function figureAt(f: PoseFile, t: number): Figure {
   const { from, to, share } = momentAt(f, t), A = f.poses[from], B = f.poses[to]
   const a = A.joints, b = B.joints, first = f.poses[0].joints
   const length = (end: Joint, start: Joint) => len(sub(first[end], first[start]))
@@ -107,6 +121,10 @@ export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: num
       const palm = sub(j[k], j[`wrist${s}`])
       reach(j, l.arm, sub(target, palm), length(l.arm[1], l.arm[0]), length(l.arm[2], l.arm[1]))
       j[k] = add(j[`wrist${s}`], palm)
+    } else if (k.startsWith('wrist') && f.false_grip) {
+      const palm = sub(j[`hand${s}`], j[k])
+      reach(j, l.arm, target, length(l.arm[1], l.arm[0]), length(l.arm[2], l.arm[1]))
+      j[`hand${s}`] = add(j[k], palm)
     } else if (k.startsWith('ankle')) {
       const foot = sub(j[`toe${s}`], j[k])
       reach(j, l.leg, target, length(l.leg[1], l.leg[0]), length(l.leg[2], l.leg[1]))
@@ -122,7 +140,8 @@ export function figureAt(f: PoseFile, t: number): { joints: Joints; turnOut: num
       put(k, add(j.neck, add(mul(c.up, dot(o, c0.up)), add(mul(c.right, dot(o, c0.right)), mul(c.forward, dot(o, c0.forward))))))
     }
   }
-  return { joints: j, turnOut: A.turn_out + (B.turn_out - A.turn_out) * share }
+  const palms = A.palms && B.palms && { L: slerp(unit(A.palms.L), unit(B.palms.L), share), R: slerp(unit(A.palms.R), unit(B.palms.R), share) }
+  return { joints: j, turnOut: A.turn_out + (B.turn_out - A.turn_out) * share, palms }
 }
 
 // Share of body mass and position of its centre along each segment, from standard

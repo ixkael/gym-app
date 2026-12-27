@@ -14,6 +14,9 @@ export type Side = 'left' | 'right'
 export interface Movement { id: string; name: string; detail?: string; file: PoseFile | HandFile; marks: Marks; texts: string[] }
 const drawnSide = (m: Movement): Side | undefined => 'hand' in m.file ? undefined : m.file.drawn_side
 
+/** The key positions at which the movement can be stopped, by number. */
+const stops = (f: PoseFile | HandFile) => f.poses.flatMap((p, i) => 'through' in p && p.through ? [] : [i])
+
 export function exerciseMovement(data: GymData, ex?: Exercise, stage?: string | number | null): Movement | null {
   if (!ex) return null
   const s = stage ? ex.stages?.[String(stage)] : null, motion = s?.motion ?? ex.motion
@@ -127,7 +130,8 @@ export function SmallPicture({ m, side, covered = false }: { m: Movement; side?:
   const views: View[] = m.file.views, inset = 'hand' in m.file || !m.file.inset ? null : m.file
   const still = useReducedMotion(), [open, setOpen] = useState(false)
   const [t] = usePlayhead(!still && !open && !covered, 1, duration(m.file)), scene = useScene(!still && !('hand' in m.file))
-  const stills = m.file.poses.map((_, i) => timeOf(m.file, i))
+  // A position that comes back, as when lowering, is shown once.
+  const said = new Set<number>(), stills = stops(m.file).filter(i => { const says = m.file.poses[i].says; if (says === undefined) return true; if (said.has(says)) return false; said.add(says); return true }).map(i => timeOf(m.file, i))
   return <>
     <button className="picture moving" onClick={() => setOpen(true)} aria-label={`Enlarge the picture of ${m.name}`}>
       {scene ? !open && <Anatomy scene={scene} m={m} side={side} t={t} pair /> : still ? stills.map((s, i) => <Figure key={i} m={m} t={s} view={views[0]} side={side} />)
@@ -174,12 +178,14 @@ export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | n
   const [t, seek] = usePlayhead(playing, half ? 0.5 : 1, duration(m.file)), scene = useScene(!('hand' in m.file))
   const [zoomed, setZoomed] = useState(true), [behind, setBehind] = useState(false), [peel, setPeel] = useState<Peel>('working'), [names, setNames] = useState(true)
   useEffect(() => { if (still) setPlaying(false) }, [still])
-  const now = momentAt(m.file, t), n = m.file.poses.length
+  const now = momentAt(m.file, t)
   // Returning to the first position carries the last text: "press back up", "return to straight".
-  const text = now.wrapped ? m.texts.at(-1) : m.texts[m.file.poses[now.to].says ?? now.to]
+  const text = now.wrapped && m.file.poses[0].says === undefined ? m.texts.at(-1) : m.texts[m.file.poses[now.to].says ?? now.to]
   const step = (by: number) => {
-    const at = now.share > 0 ? (by > 0 ? now.to : now.from) : (now.from + by + n) % n
-    setPlaying(false); seek(timeOf(m.file, at))
+    const at = stops(m.file), here = at.indexOf(now.from), n = at.length
+    // Between two positions: on to the next one, or back to the last one passed.
+    const goal = now.share > 0 || here < 0 ? (by > 0 ? at.find(i => i > now.from) ?? at[0] : at.findLast(i => i <= now.from)!) : at[(here + by + n) % n]
+    setPlaying(false); seek(timeOf(m.file, goal))
   }
   return <div className="sheet viewer" role="dialog" aria-label={`Movement: ${m.name}`}>
     <div className="sheet-body">

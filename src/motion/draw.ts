@@ -1,6 +1,7 @@
 // Turns a figure into flat shapes, furthest first. No React here, so it can be tested on its own.
+import { bandWay, beltAt, ropeDepth } from './kit.ts'
 import type { PoseFile, View } from './schema.ts'
-import { across, add, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Joint, type Joints, type V } from './skeleton.ts'
+import { across, add, chestFrame, cross, dot, duration, figureAt, JOINTS, lerp, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
 export type P2 = [number, number]
 export type Tone = 'near' | 'far' | 'head' | 'main' | 'helping' | 'pad' | 'steel' | 'plate' | 'floor' | 'wall' | 'strap' | 'ring'
@@ -175,7 +176,7 @@ function cableShapes(c: Camera, p: Extract<PoseFile['props'][number], { kind: 'c
   const held = sides.map(s => p.grip === 'cuff' ? j[`wrist${s}`] : j[`hand${s}`]), depths = held.map(h => depthOf(c, h))
   let end = mul(held.reduce(add), 1 / held.length)
   if (p.grip === 'rope') {
-    end = add(end, mul(unit(sub(p.from, end)), 0.17))
+    end = add(end, mul(unit(sub(p.from, end)), ropeDepth(p.rope, held[0], held[1])))
     held.forEach((h, i) => line('ring', 0.026, depths[i] + 0.001, [end, h, add(h, mul(unit(sub(h, end)), 0.06))]))
   } else if (p.grip === 'bar') {
     const along = mul(unit(sub(held[1], held[0])), 0.07)
@@ -194,7 +195,7 @@ function cableShapes(c: Camera, p: Extract<PoseFile['props'][number], { kind: 'c
   return out
 }
 
-function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: boolean): Shape[] {
+function propShapes(c: Camera, f: PoseFile, { joints: j, turnOut, palms }: Figure, front: boolean): Shape[] {
   const out: Shape[] = []
   for (const p of f.props) {
     if (p.kind === 'floor') {
@@ -209,13 +210,34 @@ function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: b
     } else if (p.kind === 'rings') {
       for (const s of ['L', 'R'] as const) {
         const k = s === 'R' ? 1 : -1, a = turnOut * Math.PI / 180, bar: V = [Math.cos(a), 0, k * Math.sin(a)], r = 0.112
-        const centre = add(j[`hand${s}`], [0, r, 0])
+        const centre = add(f.false_grip ? lerp(j[`wrist${s}`], j[`hand${s}`], 0.5) : j[`hand${s}`], [0, r, 0])
         const loop = Array.from({ length: 32 }, (_, i) => { const t = i / 32 * 2 * Math.PI; return add(centre, add(mul(bar, r * Math.sin(t)), [0, r * Math.cos(t), 0])) })
         const depth = depthOf(c, j[`hand${s}`]) + 0.001
         const top = add(centre, [0, r, 0])
         out.push({ tone: 'strap', line: 0.022, depth: depth + 0.02, d: path([top, add(top, [0, p.strap, k * 0.02])].map(q => flat(c, q)), false) })
         out.push({ tone: 'ring', line: 0.03, depth: depth + 0.01, d: path(loop.map(q => flat(c, q))) })
       }
+    } else if (p.kind === 'arm') {
+      const h = j[`hand${p.to}`], depth = depthOf(c, h)
+      out.push({ tone: 'steel', line: 0.035, depth: depth + 0.02, d: path([p.pivot, h].map(q => flat(c, q)), false) }, { tone: 'ring', line: 0.034, depth: depth + 0.01, d: path([add(h, [0, 0.05, 0]), sub(h, [0, 0.05, 0])].map(q => flat(c, q)), false) })
+    } else if (p.kind === 'bar') {
+      out.push({ tone: 'ring', line: 0.03, depth: depthOf(c, lerp(p.from, p.to, 0.5)), d: path([p.from, p.to].map(q => flat(c, q)), false) })
+    } else if (p.kind === 'cushion') {
+      const a = p.tilt * Math.PI / 180, corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map((z): V => { const X = x * p.size[0] / 2, Y = y * p.size[1] / 2; return add(p.at, [X * Math.cos(a) + Y * Math.sin(a), Y * Math.cos(a) - X * Math.sin(a), z * p.size[2] / 2]) })))
+      out.push({ tone: 'pad', depth: depthOf(c, p.at) + 0.1, d: path(hull(corners.map(q => flat(c, q)))) })
+    } else if (p.kind === 'dumbbell') {
+      const s = p.to, h = j[`hand${s}`], face = palms?.[s] ?? [0, 0, s === 'R' ? -1 : 1], b = unit(cross(sub(h, j[`wrist${s}`]), face)), depth = depthOf(c, h), at = (d: number) => flat(c, add(h, mul(b, d)))
+      out.push({ tone: 'steel', line: 0.03, depth: depth + 0.01, d: path([at(-0.07), at(0.07)], false) })
+      for (const q of [-1, 1]) out.push({ tone: 'plate', line: 0.085, depth: depth + 0.01 + q * 0.03 * dot(b, c.look), d: path([at(q * 0.09), at(q * 0.1)], false) })
+    } else if (p.kind === 'straps') {
+      for (const s of ['L', 'R'] as const) { const w = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], w)); out.push({ tone: 'plate', line: 0.06, depth: depthOf(c, w) - 0.05, d: path([w, add(w, mul(b, 0.02))].map(q => flat(c, q)), false) }) }
+    } else if (p.kind === 'band') {
+      const way = bandWay(j, j.wristL, j.wristR); out.push({ tone: 'strap', line: 0.018, depth: depthOf(c, way[2]) - 0.02, d: path(way.map(q => flat(c, q)), false) })
+    } else if (p.kind === 'belt') {
+      const b = beltAt(j), depth = depthOf(c, b.plate), loop = TURNS.map(a => add(b.middle, add(mul(b.forward, 0.12 * Math.cos(a)), mul(b.right, 0.165 * Math.sin(a))))).filter(q => dot(sub(q, b.middle), c.look) < 0.02)
+      out.push({ tone: 'strap', line: 0.012, depth: depth + 0.01, d: b.sides.map(q => path([q, b.top].map(v => flat(c, v)), false)).join('') })
+      out.push({ tone: 'plate', depth, d: outline(c, { name: 'plate', rings: [-0.016, 0.016].map(t => ({ at: add(b.plate, mul(b.forward, t)), w: mul(b.right, 0.15), d: [0, 0.15, 0] as V })) }) })
+      for (const q of loop) { const [x, y] = flat(c, q); out.push({ tone: 'plate', line: 0.03, depth: depthOf(c, q) - 0.13, d: path([[x, y], [x + 0.001, y]], false) }) }
     } else if (p.kind === 'cable') {
       out.push(...cableShapes(c, p, j))
     } else if (p.kind === 'lever') {
@@ -236,13 +258,13 @@ function propShapes(c: Camera, f: PoseFile, j: Joints, turnOut: number, front: b
 
 /** Draws one moment. `cam` overrides the camera of the view, for the body map. */
 export function draw(f: PoseFile, t: number, view: View, marks: Marks, cam?: Camera): Omit<Drawing, 'box'> {
-  const { joints: j, turnOut } = figureAt(f, t), c = cam ?? cameraOf(f, view)
+  const now = figureAt(f, t), j = now.joints, c = cam ?? cameraOf(f, view)
   // Hands lie flat where they carry the body on the floor; elsewhere they grip or stay loosely closed.
-  const onFloor = f.poses[0].contacts.includes('handL') && !f.props.some(p => p.kind === 'rings')
+  const onFloor = f.poses[0].contacts.includes('handL') && !f.props.some(p => p.kind === 'rings' || p.kind === 'bar')
   const parts = bodyParts(j, !f.props.length || onFloor ? 'flat' : 'fist', f.square_chest)
   const trunkDepth = depthOf(c, middle(parts[0]))
   const nearSide = depthOf(c, j.shoulderR) < depthOf(c, j.shoulderL) ? 'R' : 'L'
-  const shapes = propShapes(c, f, j, turnOut, view !== 'side')
+  const shapes = propShapes(c, f, now, view !== 'side')
   for (const p of parts) {
     const m = middle(p)
     let depth = depthOf(c, m)
@@ -284,8 +306,9 @@ export function frame(f: PoseFile, view: View, cam?: Camera): [number, number, n
     if (f.props.some(p => p.kind === 'rings')) for (const h of [j.handL, j.handR]) for (const d of [-0.14, 0.14]) pts.push(flat(c, add(h, [d, 0.1, d])), flat(c, add(h, [d, 0.1, -d])))
   }
   for (const p of cam ? [] : f.props) {
-    if (p.kind === 'beam') for (const q of [p.from, p.to]) { const [x, y] = flat(c, q); pts.push([x - 0.05, y - 0.05], [x + 0.05, y + 0.05]) }
-    if (p.kind === 'cable' || p.kind === 'lever') { const [x, y] = flat(c, p.kind === 'cable' ? p.from : p.pivot); pts.push([x - 0.06, y - 0.06], [x + 0.06, y + 0.06]) }
+    if (p.kind === 'cushion') { const [x, y] = flat(c, p.at), r = p.size[1] / 2; pts.push([x - r, y - r], [x + r, y + r]) }
+    if (p.kind === 'beam' || p.kind === 'bar') for (const q of [p.from, p.to]) { const [x, y] = flat(c, q); pts.push([x - 0.05, y - 0.05], [x + 0.05, y + 0.05]) }
+    if (p.kind === 'cable' || p.kind === 'lever' || p.kind === 'arm') { const [x, y] = flat(c, p.kind === 'cable' ? p.from : p.pivot); pts.push([x - 0.06, y - 0.06], [x + 0.06, y + 0.06]) }
     if (p.kind === 'wall') pts.push(flat(c, [p.x - 0.1, 0, 0.42]))
     if (p.kind === 'floor' && view === 'side') pts.push(flat(c, [p.from, 0, 0.42]))
   }

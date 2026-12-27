@@ -21,6 +21,10 @@
 - 2026-12-27: two fresh reviews. Code: five faults fixed (position lost on side change, camera fighting a drag, stretched picture after rotating, camera passing through the body, drawing behind the How-to sheet). Pictures: serious faults fixed (names on covered muscles, sagging deltoid, pec deck stopping with the hands 24 cm apart, bar on the knuckles, upper rectus behind the ribs); on a second look at front views the reviewer found none left. Small points left: cartilage tips poke through the upper rectus; overhead the front deltoid is a narrow ribbon; side-bend feet are side by side although the text says staggered; the ring inset covers part of the near hand.
 - 2026-12-27: 228 unit and 29 browser tests pass on the published build. Published 2026-12-27.
 - 2026-12-27: speed 30 pictures per second (the cap) in Safari's engine on the laptop, about 2 s to first load, both with the computer busy. Not checked: a real iPhone, battery, heat.
+- 2026-12-27: Decided by Boris: the 3D body runs smoothly on the phone; the small picture keeps close-up and whole body; adding weight to ring dips decided later.
+- 2026-12-27: Thursday's seven movements drawn on the 3D body: 21 moving pictures in all (`scripts/make-poses.ts`, section "Thursday"). New in the pose files: `palms` (which way each palm faces), `through` (a position passed without stopping; the buttons skip it), `false_grip`; new equipment in `src/motion/kit.ts`, `scene.ts`, `draw.ts`.
+- 2026-12-27: two fresh reviews. Pictures: four serious faults (ring at the wrist instead of in the hand, rings cutting the ribs, bar through the throat, elbow folded to 10 degrees) corrected; the same reviewer found them gone and nothing new that is serious. Code: two serious faults that stills cannot show. The forearm's muscles jumped to the other side when the elbow passed 90 degrees, ALSO IN THE PUBLISHED ring dip, punch and pushdowns; the shoulder snapped in the pull-up. Both fixed in `src/motion/rig.ts`; now at most 14 degrees of turn between pictures (was 180), with a permanent check. The older pictures were looked at again by me, not by a fresh reader.
+- 2026-12-27: 337 unit and 31 browser tests pass on the published build. Small points left: a ring grazes the side of the chest by 1-2 cm on the way into the dip (turned a little earlier since, not re-reviewed); shreds of latissimus show through the lower trapezius on the row; the curling elbow drifts forward up to 10 cm. Not checked: the new pictures on a real iPhone.
 
 ## Decided by default (change in the file named)
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.
@@ -57,6 +61,9 @@
 - Helping muscles are blue in the drawings and body map too (were red stripes), to match.
 - The external oblique's tendon sheet over the rectus is cut away, and the internal oblique left out (fully covered).
 - Shoulder blade turns up 0.15 of the raising beyond 30 degrees (about a third in life), because the pose files keep the joint out.
+- Row: a seated machine with an upright chest pad and swinging arms (the text fits several machines). Muscle-up: band from ring to ring under the thighs. Pulldown: pulley high and in front. Wrist curl: kneeling at a bench, both arms, one repetition palm up and one palm down in turn, same dumbbell drawn for both.
+- Pull-up: the body leans back about 20 degrees at the top, so that the bar passes in front of the throat. Grip 30 cm either side of the middle.
+- Timings where the texts give none: pull-up 1.1 s up; muscle-up 1.5 s up, 1.3 s over, 2.7 s down; face pull 1.1 s, 0.9 s, 2 s back.
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.

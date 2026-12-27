@@ -36,8 +36,8 @@ function jump(f: PoseFile) {
 }
 const inChest = (j: Joints, p: V) => { const c = chestFrame(j), o = sub(p, j.neck); return [dot(o, c.up), dot(o, c.right), dot(o, c.forward)] as V }
 
-it('every exercise of Wednesday and of the wrist-light session has a picture', () => {
-  for (const s of ['ring-push', 'wrist-light']) for (const i of data.programme.sessions[s].items) {
+it('every exercise of Wednesday, Thursday and the wrist-light session has a picture', () => {
+  for (const s of ['ring-push', 'wrist-light', 'bar-pull', 'bar-pull-silks']) for (const i of data.programme.sessions[s].items) {
     const stage = data.programme.settings_defaults.skill_stages[i.exercise], m = exerciseMovement(data, data.exercises[i.exercise], stage)
     expect(m, i.exercise).not.toBeNull()
     // Each key position has its own words.
@@ -103,6 +103,47 @@ describe('the new movements do what their texts say', () => {
     const [, a, , b] = data.poses['dead-bug'].poses.map(p => p.joints)
     for (const v of [a.handR, a.ankleL, b.handL, b.ankleR]) { expect(v[1]).toBeGreaterThan(0.05); expect(v[1]).toBeLessThan(0.25) }
     for (const v of [a.handL, a.kneeR, b.handR, b.kneeL]) expect(v[1]).toBeGreaterThan(0.4)
+  })
+  const angle = (a: V, b: V, c: V) => Math.acos(dot(sub(a, b), sub(c, b)) / len(sub(a, b)) / len(sub(c, b))) * 180 / Math.PI
+  const elbow = (j: Joints, s: 'L' | 'R' = 'R') => angle(j[`shoulder${s}`], j[`elbow${s}`], j[`wrist${s}`]), key = (id: string, i: number) => data.poses[id].poses[i].joints
+  const sessions = ['weighted-pull-up', 'muscle-up-transition.2', 'chest-supported-row', 'cross-body-hammer-curl', 'one-arm-cable-pulldown', 'wrist-curl-pair', 'face-pull']
+  it.each(sessions)('%s: no elbow folds further than a real one can (about 35 degrees between the bones)', id => expect(Math.min(...over(id).flatMap(j => [elbow(j, 'L'), elbow(j, 'R')]))).toBeGreaterThan(34))
+  it('pull-up: the bar passes in front of the throat', () => { for (const j of over('weighted-pull-up')) if (j.head[1] > j.handR[1]) expect(j.handR[0] + 0.032 - j.neck[0]).toBeGreaterThan(0.14) })
+  it('pull-up: from straight arms to the chin over the bar, hanging under it without swinging, 2 s down', () => {
+    const f = data.poses['weighted-pull-up'], [low, high] = f.poses.map(p => p.joints)
+    expect(elbow(low)).toBeGreaterThan(160); expect(high.head[1] - high.handR[1]).toBeGreaterThan(0.08); expect(high.elbowR[1]).toBeLessThan(high.shoulderR[1] - 0.2)
+    expect(balance(f)).toBeLessThan(0.08); expect(f.poses[0].move).toBe(2)
+  })
+  it('muscle-up: rings to the lower chest, then the shoulders over the rings, without swinging', () => {
+    const f = data.poses['muscle-up-transition.2'], [hang, , chest, dip] = f.poses.map(p => p.joints), up = inChest(chest, chest.wristR)
+    expect(elbow(hang)).toBeGreaterThan(145); expect(up[0]).toBeLessThan(-0.12); expect(up[0]).toBeGreaterThan(-0.3); expect(up[2]).toBeLessThan(0.22)
+    expect(dip.shoulderR[1]).toBeGreaterThan(dip.wristR[1] + 0.15); expect(dip.shoulderR[0]).toBeGreaterThan(dip.wristR[0]); expect(dip.elbowR[0]).toBeLessThan(dip.wristR[0])
+    for (const j of over('muscle-up-transition.2')) expect(Math.abs(centreOfMass(j)[0] - j.wristR[0])).toBeLessThan(0.08)
+  })
+  it('muscle-up: the in-between positions are passed without a pause', () => {
+    const f = data.poses['muscle-up-transition.2'], t = timeOf(f, 1), v = (a: number) => len(sub(figureAt(f, a + 0.02).joints.neck, figureAt(f, a).joints.neck)) / 0.02
+    expect(f.poses[1].through).toBe(true); expect(Math.min(v(t - 0.03), v(t + 0.01))).toBeGreaterThan(0.2)
+  })
+  it('row: the chest stays on the pad, the arms go from long to elbows behind the body, hands level', () => {
+    const all = over('chest-supported-row'), [a, b] = [0, 1].map(i => key('chest-supported-row', i)); for (const i of [0, 1, 2]) expect(spreadOf(all.map(j => j.neck[i]))).toBeLessThan(0.001)
+    expect(elbow(a)).toBeGreaterThan(155); expect(b.elbowR[0]).toBeLessThan(b.shoulderR[0] - 0.11); expect(spreadOf(all.map(j => j.handR[1]))).toBeLessThan(0.02); expect(data.poses['chest-supported-row'].poses[1].hold).toBe(1)
+  })
+  it('hammer curl: the hand crosses the middle, the elbow hardly moves, 2 s down', () => {
+    const all = over('cross-body-hammer-curl'), top = key('cross-body-hammer-curl', 1); expect(top.handR[2]).toBeLessThan(-0.05); expect(top.handR[1]).toBeGreaterThan(top.shoulderR[1] - 0.15)
+    for (const i of [0, 1, 2]) expect(spreadOf(all.map(j => j.elbowR[i]))).toBeLessThan(0.1); expect(data.poses['cross-body-hammer-curl'].poses[0].move).toBe(2)
+  })
+  it('pulldown: the trunk stays still, only the working shoulder rises, the elbow ends beside the hip', () => {
+    const all = over('one-arm-cable-pulldown'), [a, b] = [0, 1].map(i => key('one-arm-cable-pulldown', i)); expect(spreadOf(all.map(j => j.neck[0]))).toBeLessThan(0.001); expect(spreadOf(all.map(j => j.shoulderL[1]))).toBeLessThan(0.001)
+    expect(a.shoulderR[1] - b.shoulderR[1]).toBeGreaterThan(0.08); expect(elbow(a)).toBeGreaterThan(165); expect(b.elbowR[0]).toBeLessThan(b.shoulderR[0]); expect(b.elbowR[1] - b.hipR[1]).toBeLessThan(0.25)
+  })
+  it('wrist curl: only the hands move, 3 s down', () => {
+    const f = data.poses['wrist-curl-pair'], all = over('wrist-curl-pair'); for (const k of ['wristR', 'elbowR', 'shoulderR'] as const) for (const i of [0, 1, 2]) expect(spreadOf(all.map(j => j[k][i]))).toBeLessThan(0.001)
+    expect(spreadOf(all.map(j => j.handR[1]))).toBeGreaterThan(0.1); expect([f.poses[2].move, f.poses[6].move]).toEqual([3, 3])
+  })
+  it('face pull: elbows wide at shoulder height, hands beside the forehead, then forearms up', () => {
+    const [a, b, c] = [0, 1, 2].map(i => key('face-pull', i)); expect(elbow(a)).toBeGreaterThan(155)
+    for (const j of [b, c]) { expect(Math.abs(j.elbowR[1] - j.shoulderR[1])).toBeLessThan(0.1); expect(j.elbowR[2]).toBeGreaterThan(j.shoulderR[2] + 0.2) }
+    expect(Math.abs(b.handR[1] - b.head[1])).toBeLessThan(0.08); expect(c.handR[1] - c.elbowR[1]).toBeGreaterThan(0.3); expect(Math.abs(c.handR[0] - c.elbowR[0])).toBeLessThan(0.05)
   })
   it('the listed tempos are kept', () => {
     const keys: Record<string, string[]> = { 'cuff-lateral-raise': ['down', 'bottom', 'up', 'top'], 'cable-pushdown': ['up', 'top', 'down', 'bottom'], 'pec-deck': ['open', 'stretch', 'close', 'squeeze'], 'rear-delt-cable-flye': ['close', '', 'open', 'hold'] }

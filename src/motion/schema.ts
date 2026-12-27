@@ -13,9 +13,24 @@ const prop = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('plate') }),
   z.strictObject({ kind: z.literal('beam'), from: point, to: point, width: z.number().positive(), soft: z.boolean().optional() }),
   /** A cable from a pulley to one hand (handle), one wrist (cuff) or both hands (rope, bar). */
-  z.strictObject({ kind: z.literal('cable'), from: point, to: z.enum(['L', 'R', 'both']), grip: z.enum(['handle', 'cuff', 'rope', 'bar']) }),
+  z.strictObject({ kind: z.literal('cable'), from: point, to: z.enum(['L', 'R', 'both']), grip: z.enum(['handle', 'cuff', 'rope', 'bar']),
+    /** Length of each half of the rope, from the knot to the hand; a short rope when left out. */
+    rope: z.number().positive().optional() }),
   /** The arm of a machine: turns about an upright axis at `pivot` and hangs down to a handle. */
   z.strictObject({ kind: z.literal('lever'), pivot: point, to: z.enum(['L', 'R']) }),
+  /** The arm of a rowing machine: one straight rod from `pivot` to a handle in the hand. */
+  z.strictObject({ kind: z.literal('arm'), pivot: point, to: z.enum(['L', 'R']) }),
+  /** A pull-up bar. The hands hang from it. */
+  z.strictObject({ kind: z.literal('bar'), from: point, to: point }),
+  z.strictObject({ kind: z.literal('dumbbell'), to: z.enum(['L', 'R']) }),
+  /** A flat or tilted cushion: its middle, its size in metres along x, y and z, and how far its top leans forward, in degrees. */
+  z.strictObject({ kind: z.literal('cushion'), at: point, size: point, tilt: z.number().default(0) }),
+  /** A belt round the hips with a weight plate on a chain. */
+  z.strictObject({ kind: z.literal('belt') }),
+  /** Lifting straps round both wrists. */
+  z.strictObject({ kind: z.literal('straps') }),
+  /** An elastic band from ring to ring, passing under the thighs. */
+  z.strictObject({ kind: z.literal('band') }),
 ])
 export const poseSchema = z.strictObject({
   views: z.array(z.enum(['side', 'front', 'back', 'hand-close-up'])).min(1),
@@ -37,16 +52,22 @@ export const poseSchema = z.strictObject({
   look_down: z.number().min(0).max(60).optional(),
   /** The chest stays square to the hips while a shoulder blade slides forward. */
   square_chest: z.boolean().optional(),
+  /** The rings lie on the heel of the hand, so the wrists stay put instead of the hands. */
+  false_grip: z.boolean().optional(),
   props: z.array(prop),
   poses: z.array(z.strictObject({
     /** Seconds to arrive from the pose before, then seconds to stay. */
     move: z.number().min(0).max(20), hold: z.number().min(0).max(20),
     contacts: z.array(joint),
     turn_out: z.number().min(0).max(120).default(0),
+    /** The way each palm faces. When left out, it follows from what the hand holds. */
+    palms: z.strictObject({ L: point, R: point }).optional(),
+    /** An in-between position that the movement passes without stopping; the buttons skip it. */
+    through: z.literal(true).optional(),
     /** Which text of `motion.poses` belongs here, counted from 0, when it is not the one in the same place. */
     says: z.number().int().min(0).max(4).optional(),
     joints: z.strictObject(Object.fromEntries(JOINTS.map(k => [k, point])) as Record<Joint, typeof point>),
-  })).min(2).max(5),
+  })).min(2).max(9),
 })
 export type PoseFile = Omit<z.infer<typeof poseSchema>, 'poses'> & { poses: (Omit<z.infer<typeof poseSchema>['poses'][number], 'joints'> & { joints: Joints })[] }
 export type View = PoseFile['views'][number]

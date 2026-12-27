@@ -428,6 +428,187 @@ for (const [name, grip, half] of [['cable-pushdown', 'bar', 0.17], ['rope-pushdo
   writeFileSync('poses/finger-extensor-band.json', JSON.stringify({ views: ['hand-close-up'], hand: 'right', poses: [{ move: 3, hold: 0.3, fingers: tidy(closed) }, { move: 0.5, hold: 0.5, fingers: tidy(open) }] }, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, '[$1, $2, $3]') + '\n')
 }
 
+// ---------- Thursday, the pull day ----------
+/** The same direction for both hands, given for the right. */
+const pair = (v: V) => ({ R: v, L: [v[0], v[1], -v[2]] as V })
+/** Finds the x at which the centre of mass is at `under`; `at(x)` places the figure. */
+function balanced(at: (x: number) => Joints, under: number) {
+  let lo = -0.4, hi = 0.4
+  for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; let x = mid // where the arms do not reach, move back towards the hands
+    try { x = centreOfMass(at(mid))[0] - under } catch { /* too far */ }
+    if (x > 0) hi = mid; else lo = mid }
+  return at((lo + hi) / 2)
+}
+/** Turns the shoulders about the neck: forward (positive) as when reaching, or back as when squeezing; in degrees. */
+function reachForward(j: Joints, deg: number) {
+  const up = unit(sub(j.neck, j.waist))
+  for (const s of S) {
+    const o = sub(j[`shoulder${s}`], j.neck), a = side(s) * deg * rad, along = up[0] * o[0] + up[1] * o[1] + up[2] * o[2]
+    const c: V = [up[1] * o[2] - up[2] * o[1], up[2] * o[0] - up[0] * o[2], up[0] * o[1] - up[1] * o[0]]
+    j[`shoulder${s}`] = add(j.neck, add(add(mul(o, Math.cos(a)), mul(c, Math.sin(a))), mul(up, along * (1 - Math.cos(a)))))
+  }
+  return j
+}
+
+// ---------- Pull-up with a weight on a belt ----------
+{
+  const HAND: V = [0, 2.25, 0.3], BAR = 0.032 // the bar lies in the palms, in front of the middle of the hand
+  const hang = (neck: number, o: { lean: number; thigh: number; shin: number; shrug: number; elbow: V; head: number; behind: number }) => balanced(x => {
+    const j = body([0, 0, 0], { lumbar: dir(o.lean * 0.6), thorax: dir(o.lean), head: dir(o.head), shrug: o.shrug, thigh: () => dir(o.thigh), shin: () => dir(o.shin), foot: () => dir(o.shin - 35) })
+    move(j, sub([x, neck, 0], j.neck))
+    for (const s of S) arm(j, s, [HAND[0], HAND[1], side(s) * HAND[2]], [0, 1, 0], [o.elbow[0], o.elbow[1], side(s) * o.elbow[2]])
+    return j
+  }, BAR - o.behind)
+  const contacts = ['handL', 'handR'], palms = pair([1, 0, 0])
+  save('weighted-pull-up', {
+    views: ['side', 'front'], anchor: contacts, props: [{ kind: 'bar', from: [BAR, HAND[1], -0.6], to: [BAR, HAND[1], 0.6] }, { kind: 'belt' }],
+    poses: [
+      { move: 2, hold: 0.7, contacts, palms, joints: hang(1.561, { lean: 0, thigh: 184, shin: 205, shrug: 22, elbow: [0.1, 0.3, 1], head: 4, behind: 0 }) },
+      { move: 1.1, hold: 0.4, contacts, palms, joints: hang(2.165, { lean: -22, thigh: 170, shin: 200, shrug: -12, elbow: [0.2, -1, 0.35], head: -2, behind: 0.06 }) },
+    ],
+  })
+}
+
+// ---------- Ring muscle-up transition with a band ----------
+{
+  const HAND = 0.24
+  const at = (neck: number, o: { lean: number; thigh: number; shin: number; shrug: number; head: number; elbow: V; hand: V }) => balanced(x => {
+    const j = body([0, 0, 0], { lumbar: dir(o.lean * 0.6), thorax: dir(o.lean), head: dir(o.head), shrug: o.shrug, thigh: () => dir(o.thigh), shin: () => dir(o.shin), foot: () => dir(o.shin - 35) })
+    move(j, sub([x, neck, 0], j.neck))
+    // The wrists stay on the rings, and the hands turn over them.
+    for (const s of S) { const d = unit([o.hand[0], o.hand[1], side(s) * o.hand[2]]); arm(j, s, add([0, 0, side(s) * HAND], mul(d, L.palm)), d, [o.elbow[0], o.elbow[1], side(s) * o.elbow[2]]) }
+    return j
+  }, 0)
+  const contacts = ['wristL', 'wristR']
+  const hang = at(-0.6, { lean: -6, thigh: 135, shin: 200, shrug: 20, head: 2, elbow: [0.3, 0.2, 1], hand: [0.35, 0.25, -0.9] })
+  const half = at(-0.3, { lean: -20, thigh: 125, shin: 195, shrug: 2, head: -8, elbow: [0.5, -0.5, 0.9], hand: [0.7, 0.1, -0.7] })
+  const chest = at(0.17, { lean: -28, thigh: 125, shin: 195, shrug: -12, head: -8, elbow: [-0.7, -0.8, 0.4], hand: [0.75, -0.2, -0.65] })
+  const dip = at(0.27, { lean: 30, thigh: 150, shin: 215, shrug: -4, head: 22, elbow: [-1, 0.05, 0.15], hand: [0.45, -0.85, -0.2] })
+  const P = { hang: pair([0, -1, -0.25]), half: pair([0, -1, -0.1]), chest: pair([-0.1, -1, -0.35]), dip: pair([-0.15, -0.45, -0.9]) }
+  save('muscle-up-transition.2', {
+    views: ['side'], anchor: contacts, false_grip: true, props: [{ kind: 'rings', strap: 1.0 }, { kind: 'band' }],
+    poses: [
+      { move: 0.9, hold: 0.8, contacts, palms: P.hang, joints: hang },
+      { move: 0.8, hold: 0, through: true, says: 1, contacts, palms: P.half, joints: half },
+      { move: 0.7, hold: 0.4, says: 1, contacts, palms: P.chest, joints: chest },
+      { move: 1.3, hold: 0.8, says: 2, contacts, palms: P.dip, joints: dip },
+      { move: 1.8, hold: 0, through: true, says: 3, contacts, palms: P.chest, joints: chest },
+      { move: 0.9, hold: 0, through: true, says: 3, contacts, palms: P.half, joints: half },
+    ],
+  })
+}
+
+// ---------- Chest-supported row, seated at a machine ----------
+{
+  const HIP: V = [0, 0.52, 0], LEAN = 8, Z = 0.33
+  const pose = (hand: V, shoulders: number, elbow: V) => {
+    const j = body(HIP, { lumbar: dir(LEAN), thorax: dir(LEAN), head: dir(LEAN - 2), shrug: -12, thigh: s => [1, -0.03, side(s) * 0.42], shin: s => [0.04, -1, 0], foot: s => [1, -0.36, side(s) * 0.15] })
+    reachForward(j, shoulders)
+    for (const s of S) arm(j, s, [hand[0], hand[1], side(s) * hand[2]], [1, 0, 0], [elbow[0], elbow[1], side(s) * elbow[2]])
+    return j
+  }
+  const long = pose([0.725, 0.95, Z], 14, [0, -1, 0.5]), back = pose([0.2, 0.95, Z], -10, [-1, -0.55, 0.9]), x = 0.48
+  const contacts = ['pelvis', ...FEET], palms = pair([0, -0.6, -0.8])
+  save('chest-supported-row', {
+    views: ['side'], anchor: ['pelvis'], guided: ['handL', 'handR'],
+    props: [
+      { kind: 'floor', from: -0.45, to: 1.05 }, { kind: 'cushion', at: [-0.02, 0.385, 0], size: [0.34, 0.07, 0.3], tilt: 0 }, { kind: 'beam', from: [-0.02, 0.02, 0], to: [-0.02, 0.35, 0], width: 0.07 },
+      { kind: 'cushion', at: [0.235, 0.86, 0], size: [0.07, 0.32, 0.24], tilt: LEAN }, { kind: 'beam', from: [0.28, 0.84, 0], to: [0.85, 0.84, 0], width: 0.05 }, column(0.85, 0, 1.72),
+      { kind: 'beam', from: [0.85, 1.7, 0], to: [x, 1.7, 0], width: 0.06 }, { kind: 'beam', from: [x, 1.7, -Z], to: [x, 1.7, Z], width: 0.06 },
+      { kind: 'arm', pivot: [x, 1.7, -Z], to: 'L' }, { kind: 'arm', pivot: [x, 1.7, Z], to: 'R' }, { kind: 'straps' },
+    ],
+    poses: [
+      { move: 2, hold: 0.4, contacts, palms, joints: long },
+      { move: 1, hold: 1, contacts, palms, joints: back },
+    ],
+  })
+}
+
+// ---------- Cross-body hammer curl, right arm ----------
+{
+  const pose = (upper: V, hand: V | null, d: V) => {
+    const j = stand({ hip: [0, 0.925, 0], lean: 1, feet: { L: [0, 0.12], R: [0, 0.12] } })
+    armAlong(j, 'L', [0.02, -1, 0.14], [0.14, -1, 0.06]); armAlong(j, 'R', upper, d)
+    if (hand) arm(j, 'R', hand, d, mul(unit(upper), 0.29))
+    return j
+  }
+  save('cross-body-hammer-curl', {
+    views: ['front'], look_down: 12, drawn_side: 'right', one_side: { 'biceps-brachialis': 'R', 'forearms-grip': 'R' }, anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.4, to: 0.6 }, { kind: 'dumbbell', to: 'R' }],
+    poses: [
+      { move: 2, hold: 0.3, contacts: FEET, palms: { R: [0, 0, -1], L: [0, 0, 1] }, joints: pose([0.03, -1, 0.16], null, [0.1, -1, 0.08]) },
+      { move: 1, hold: 0.5, contacts: FEET, palms: { R: [-0.9, 0.2, -0.4], L: [0, 0, 1] }, joints: pose([0.3, -1, 0.1], [0.22, 1.32, -0.1], [0.1, 0.6, -0.75]) },
+    ],
+  })
+}
+
+// ---------- One-arm cable pulldown, right arm, kneeling on the right knee ----------
+{
+  const PULLEY: V = [0.85, 2.15, 0.21]
+  const pose = (shoulder: number, upper: V, fore: V) => {
+    const j = body([0, 0.49, 0], { lumbar: dir(3), thorax: dir(3), head: dir(2), shrug: -12, thigh: s => s === 'R' ? [0, -1, 0] : [1, 0, -0.06], shin: s => s === 'R' ? dir(269) : [0, -1, 0], foot: s => s === 'R' ? dir(266) : [1, -0.3, -0.1] })
+    // Only this shoulder blade rises at the top.
+    const up = unit(sub(j.neck, j.waist)); j.shoulderR = add(j.neck, mul(add(mul([0, 0, 1], Math.cos(shoulder * rad)), mul(up, Math.sin(shoulder * rad))), L.shoulder))
+    arm(j, 'L', [0.3, 0.6, -0.15], [1, -0.12, 0.1], [-0.5, -0.8, -0.6]); armAlong(j, 'R', upper, fore)
+    return j
+  }
+  const long = pose(22, [0.52, 0.85, 0.05], [0.58, 0.81, 0]), contacts = ['kneeR', 'ankleR', 'toeR', 'ankleL', 'toeL', 'pelvis']
+  save('one-arm-cable-pulldown', {
+    views: ['side'], drawn_side: 'right', one_side: { lats: 'R', 'biceps-brachialis': 'R' }, guided: ['handR'], anchor: ['pelvis'],
+    props: [{ kind: 'floor', from: -0.65, to: 1.18 }, column(1.08, PULLEY[2], 2.24), { kind: 'beam', from: [1.08, 2.21, PULLEY[2]], to: [0.85, 2.21, PULLEY[2]], width: 0.05 }, { kind: 'cable', from: PULLEY, to: 'R', grip: 'handle' }],
+    poses: [
+      { move: 2, hold: 0.6, contacts, palms: { R: [0.8, -0.3, -0.5], L: [0, -1, 0] }, joints: long },
+      { move: 1.2, hold: 0.6, contacts, palms: { R: [0, 0, -1], L: [0, -1, 0] }, joints: pose(-14, [-0.22, -0.97, 0.1], [0.8, 0.6, 0.03]) },
+    ],
+  })
+}
+
+// ---------- Wrist curl and reverse wrist curl, kneeling at a bench ----------
+{
+  const TOP = 0.45, WIDE = 0.17
+  const j0 = body([0, 0, 0], { lumbar: dir(46), thorax: dir(54), head: dir(66), shrug: -8, thigh: s => mul(dir(-28), -1), shin: () => dir(269), foot: () => dir(266) })
+  move(j0, sub([0, 0.06, 0], [j0.kneeL[0], j0.kneeL[1], 0]))
+  const sh = j0.shoulderR, drop = sh[1] - (TOP + 0.042), ex = sh[0] + Math.sqrt(L.upperArm ** 2 - drop ** 2 - (sh[2] - WIDE) ** 2)
+  /** `bend`: the slope of the hand, in degrees above level. */
+  const pose = (bend: number) => {
+    const j = structuredClone(j0), d: V = [Math.cos(bend * rad), Math.sin(bend * rad), 0]
+    for (const s of S) { const z = side(s) * WIDE; j[`elbow${s}`] = [ex, TOP + 0.042, z]; j[`wrist${s}`] = [ex + L.forearm, TOP + 0.042, z]; j[`hand${s}`] = add(j[`wrist${s}`], mul(d, L.palm)) }
+    return j
+  }
+  /** Palm up (1) or down (-1), always turned a little inwards, so that the forearm rolls the way it can. */
+  const palms = (bend: number, up: 1 | -1) => pair([-Math.sin(bend * rad) * up, Math.cos(bend * rad) * up, -0.15])
+  const contacts = ['kneeL', 'kneeR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'ankleL', 'ankleR'], far = ex + L.forearm - 0.035
+  const key = (move: number, hold: number, says: number, bend: number, up: 1 | -1) => ({ move, hold, says, contacts, palms: palms(bend, up), joints: pose(bend) })
+  // The forearm rolls with the hand level, so that the dumbbells clear the bench.
+  const roll = (says: number) => ({ move: 0.9, hold: 0, through: true, says, contacts, palms: pair([0, 0, -1]), joints: pose(5) })
+  save('wrist-curl-pair', {
+    views: ['side'], anchor: ['kneeL', 'kneeR'],
+    props: [{ kind: 'floor', from: -0.6, to: 0.9 }, { kind: 'cushion', at: [far - 0.15, TOP - 0.04, 0], size: [0.3, 0.08, 1.1], tilt: 0 },
+      ...[-0.42, 0.42].map(z => ({ kind: 'beam', from: [far - 0.15, 0.02, z], to: [far - 0.15, TOP - 0.08, z], width: 0.05 })), { kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }],
+    // Up 1 s, down 3 s: the 3-4 s of the programme.
+    poses: [key(0.9, 0.4, 0, -50, 1), key(1, 0.4, 1, 50, 1), key(3, 0.4, 0, -50, 1), roll(2), key(0.9, 0.4, 2, -55, -1), key(1, 0.4, 3, 42, -1), key(3, 0.4, 2, -55, -1), roll(0)],
+  })
+}
+
+// ---------- Face pull with outward turn of the arms ----------
+{
+  const FACE = 1.6, PULLEY: V = [1.25, FACE, 0]
+  const base = () => stand({ hip: [0, 0.925, 0], lean: -1, feet: { L: [0.02, 0.12], R: [0.02, 0.12] }, head: 1 })
+  const place = (hand: V, d: V, elbow: V) => { const j = base(); for (const s of S) { const m = (v: V): V => [v[0], v[1], side(s) * v[2]]; arm(j, s, m(hand), m(d), m(elbow)) } return j }
+  const long = reachForward(base(), 10); for (const s of S) arm(long, s, [0.62, FACE - 0.05, side(s) * 0.05], [1, 0.1, 0], [0.3, -0.5, side(s)])
+  const face = place([0.17, FACE + 0.09, 0.26], [0.15, 0.55, -0.8], [-0.2, 0.15, 1])
+  const turned = base(); for (const s of S) armAlong(turned, s, [-0.12, 0.12, 1], [-0.04, 0.93, -0.36])
+  save('face-pull', {
+    views: ['side', 'front'], anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.45, to: 1.45 }, column(1.35, -0.5, 1.95), { kind: 'beam', from: [1.35, FACE, -0.5], to: [1.3, FACE, 0], width: 0.05 }, { kind: 'cable', from: PULLEY, to: 'both', grip: 'rope', rope: 0.42 }],
+    poses: [
+      { move: 2, hold: 0.4, contacts: FEET, palms: pair([0, -0.2, -1]), joints: long },
+      { move: 1.1, hold: 0.3, contacts: FEET, palms: pair([0, -0.82, -0.57]), joints: face },
+      { move: 0.9, hold: 0.8, contacts: FEET, palms: pair([0, -0.36, -0.93]), joints: turned },
+    ],
+  })
+}
+
 // ---------- Standing still, for the body map only ----------
 {
   const j = body([0, 0.93, 0], { lumbar: dir(0), thorax: dir(0), head: dir(3), shrug: -12, thigh: s => [0, -1, side(s) * 0.07], shin: s => [0, -1, side(s) * 0.05], foot: s => [0.8, -0.35, side(s) * 0.25] })

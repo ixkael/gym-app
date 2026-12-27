@@ -4,10 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import binary from './body.bin?url'
 import about from './body.json'
 import { mirrored } from './mirror.ts'
+import { bandWay, beltAt, ropeDepth } from './kit.ts'
 import { cameraOf, frame as flatFrame, TENDONS, type Marks } from './draw.ts'
-import { flatHand, gripPoint, palm, segments, type Body, type Limb, type Part } from './rig.ts'
+import { flatHand, gripAxis, gripPoint, palm, segments, type Body, type Limb, type Part } from './rig.ts'
 import type { PoseFile } from './schema.ts'
-import { add, chestFrame, duration, figureAt, lerp, mul, sub, unit, type Joints, type V } from './skeleton.ts'
+import { add, chestFrame, duration, figureAt, lerp, mul, sub, unit, type Figure, type Joints, type V } from './skeleton.ts'
 
 export type Peel = 'working' | 'all' | 'cuff'
 export type Zoom = 'close' | 'whole'
@@ -127,6 +128,9 @@ export class Scene {
   show(file: PoseFile, marks: Marks, flip = false) { this.file = file; this.marks = marks; this.flip = flip; this.equip(); this.paint(); this.aim(); this.look(); this.render() }
   /** Where a bar, ring or handle sits in the hand. */
   private grip = (s: Limb) => gripPoint(body, this.seg[s][HAND], s)
+  /** Where a ring lies: in a false grip that is under the heel of the hand, not in the fingers. */
+  private held = (j: Joints, s: Limb): V => this.file.false_grip ? add(this.grip(s), mul(sub(j[`wrist${s}`], j[`hand${s}`]), 0.5)) : this.grip(s)
+  private bar = (s: Limb) => gripAxis(body, this.seg[s][HAND], s)
   set(o: { peel?: Peel; names?: boolean; inset?: boolean }) { const cuff = this.peel === 'cuff'; Object.assign(this, o); this.paint(); this.render(); if (this.zoom === 'close' && cuff !== (this.peel === 'cuff')) this.view('close', this.behind) }
   view(zoom: Zoom, behind: boolean) { this.zoom = zoom; this.behind = behind; this.touched = false; this.look(true) }
   at(t: number) { this.t = t; this.render() }
@@ -177,9 +181,9 @@ export class Scene {
       r.lerp(round, 1 - STRAIGHT) }
     return [r.x, r.y, side === 'R' ? r.z : -r.z]
   }
-  private pose(t: number): { joints: Joints; turnOut: number } {
+  private pose(t: number): Figure {
     const g = figureAt(this.file, t)
-    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g.joints, s, g.turnOut), this.file.square_chest).forEach((M, i) => this.seg[s][i].copy(M))
+    for (const s of SIDES) segments(body, g.joints, s, palm(this.file, g, s), this.file.square_chest).forEach((M, i) => this.seg[s][i].copy(M))
     return g
   }
 
@@ -246,16 +250,29 @@ export class Scene {
       if (p.kind === 'beam') span(rod(p.width / 2, p.soft ? pad : grey), p.from, p.to)
       if (p.kind === 'rings') for (const s of SIDES) {
         const ring = put(new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.014, 12, 48), wood)), strap = rod(0.009, cord), q = s === 'R' ? 1 : -1
-        todo.push((j, out) => { const h = this.grip(s), at = (d: number): V => [h[0], h[1] + d * Math.cos(LEAN), h[2] + q * d * Math.sin(LEAN)]; ring.position.set(...at(0.112)); ring.rotation.set(q * LEAN, -q * out * rad, 0); const top = at(0.224); span(strap, top, [top[0], top[1] + p.strap, top[2] + q * 0.02]) })
+        todo.push((j, out) => {
+          const h = this.held(j, s), b = this.bar(s), yaw = f.false_grip ? -Math.atan2(b[2], b[0]) : -q * out * rad
+          const at = (d: number): V => [h[0], h[1] + d * Math.cos(LEAN), h[2] + q * d * Math.sin(LEAN)]; ring.position.set(...at(0.112)); ring.rotation.set(q * LEAN, yaw, 0); const top = at(0.224); span(strap, top, [top[0], top[1] + p.strap, top[2] + q * 0.02]) })
       }
       if (p.kind === 'plate') { const disc = rod(0.15, dark), hub = rod(0.022, grey); todo.push(j => { const c = chestFrame(j), at = add(j.neck, add(mul(c.up, -0.2), mul(c.forward, 0.13))); span(disc, at, add(at, mul(c.forward, 0.03))); span(hub, at, add(at, mul(c.forward, 0.034))) }) }
       if (p.kind === 'lever') { const a = rod(0.0175, grey), b = rod(0.0175, grey), grip = rod(0.017, wood); todo.push(() => { const h = this.grip(p.to), corner: V = [h[0], p.pivot[1], h[2]]; span(a, p.pivot, corner); span(b, corner, h); span(grip, add(h, [0, 0.07, 0]), sub(h, [0, 0.07, 0])) }) }
+      if (p.kind === 'arm') { const a = rod(0.0175, grey), grip = rod(0.016, wood); todo.push(() => { const h = this.grip(p.to), b = mul(this.bar(p.to), 0.06); span(a, p.pivot, h); span(grip, add(h, b), sub(h, b)) }) }
+      if (p.kind === 'bar') span(rod(0.015, wood), p.from, p.to)
+      if (p.kind === 'cushion') { const x = put(new THREE.Mesh(new THREE.BoxGeometry(...p.size), pad)); x.position.set(...p.at); x.rotation.z = -p.tilt * rad }
+      if (p.kind === 'dumbbell') { const rods = [rod(0.014, grey), rod(0.045, dark), rod(0.045, dark)]; todo.push(() => { const h = this.grip(p.to), b = this.bar(p.to), at = (d: number) => add(h, mul(b, d)); span(rods[0], at(-0.07), at(0.07)); span(rods[1], at(0.065), at(0.125)); span(rods[2], at(-0.065), at(-0.125)) }) }
+      if (p.kind === 'straps') for (const s of SIDES) { const x = rod(0.034, dark), tail = rod(0.009, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)); span(x, wr, add(wr, mul(b, 0.035))); span(tail, add(wr, mul(sub(this.grip(s), j[`hand${s}`]), 0.8)), this.grip(s)) }) }
+      if (p.kind === 'band') { const rods = [0, 1, 2].map(() => rod(0.008, dark)); todo.push(j => { const way = bandWay(j, this.held(j, 'L'), this.held(j, 'R')); rods.forEach((r, i) => span(r, way[i], way[i + 1])) }) }
+      if (p.kind === 'belt') {
+        const strap = put(new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 10, 48), dark)), disc = rod(0.15, dark), hub = rod(0.022, grey), chains = [rod(0.005, cord), rod(0.005, cord)]
+        todo.push(j => { const b = beltAt(j); strap.position.set(...b.middle); strap.scale.set(0.15, 0.112, 0.2); strap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.right), new THREE.Vector3(...b.forward), new THREE.Vector3(...b.up)))
+          b.sides.forEach((p, i) => span(chains[i], p, b.top)); span(disc, add(b.plate, mul(b.forward, -0.016)), add(b.plate, mul(b.forward, 0.016))); span(hub, add(b.plate, mul(b.forward, -0.02)), add(b.plate, mul(b.forward, 0.02))) })
+      }
       if (p.kind === 'cable') {
         const wheel = put(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), dark)), line = rod(0.003, cord); wheel.position.set(...p.from)
         if (p.grip === 'cuff') { const s = p.to as Limb, cuff = rod(0.037, dark); todo.push(j => { const wr = j[`wrist${s}`], b = unit(sub(j[`elbow${s}`], wr)), at = (n: number) => add(wr, mul(b, n)); span(cuff, at(0.015), at(0.06)); span(line, p.from, at(0.035)) }) }
-        if (p.grip === 'handle') { const s = p.to as Limb, grip = rod(0.015, wood); todo.push(() => { const h = this.grip(s); span(grip, add(h, [0, 0.065, 0]), sub(h, [0, 0.065, 0])); span(line, p.from, h) }) }
+        if (p.grip === 'handle') { const s = p.to as Limb, grip = rod(0.015, wood); todo.push(() => { const h = this.grip(s); const b = mul(this.bar(s), 0.065); span(grip, add(h, b), sub(h, b)); span(line, p.from, h) }) }
         if (p.grip === 'bar') { const bar = rod(0.015, wood); todo.push(() => { const L = this.grip('L'), R = this.grip('R'), out = mul(unit(sub(R, L)), 0.09); span(bar, sub(L, out), add(R, out)); span(line, p.from, lerp(L, R, 0.5)) }) }
-        if (p.grip === 'rope') { const ropes = SIDES.map(() => rod(0.013, wood)); todo.push(() => { const mid = lerp(this.grip('L'), this.grip('R'), 0.5), knot = add(mid, mul(unit(sub(p.from, mid)), 0.17)); SIDES.forEach((s, i) => { const h = this.grip(s); span(ropes[i], knot, add(h, mul(unit(sub(h, knot)), 0.06))) }); span(line, p.from, knot) }) }
+        if (p.grip === 'rope') { const ropes = SIDES.map(() => rod(0.013, wood)); todo.push(() => { const L = this.grip('L'), R = this.grip('R'), mid = lerp(L, R, 0.5), knot = add(mid, mul(unit(sub(p.from, mid)), ropeDepth(p.rope, L, R))); SIDES.forEach((s, i) => { const h = this.grip(s); span(ropes[i], knot, add(h, mul(unit(sub(h, knot)), 0.06))) }); span(line, p.from, knot) }) }
       }
     }
     // Loaded tendons get a mark that shows through the body, one per joint.

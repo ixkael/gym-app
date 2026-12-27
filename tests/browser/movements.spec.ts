@@ -10,13 +10,13 @@ const apart = async (a: string, b: string) => { const [x, y] = await Promise.all
 const open = async (p: Page, name: RegExp) => { await setup(p); await btn(p, 'Look at the movements').click(); await p.getByRole('button', { name }).click() }
 /** Switches the 3D body off, as on a phone without WebGL. */
 const without3D = (p: Page) => p.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...r: unknown[]) { return /webgl/.test(k) ? null : (f as Function).call(this, k, ...r) } as typeof f })
-const names = ['Handstand practice', '45° side bend', 'Ring dip', 'Warm-up', 'Rings-turned-out support', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug']
+const names = ['Handstand practice', '45° side bend', 'Ring dip', 'Warm-up', 'Rings-turned-out support', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug', 'Ring muscle-up transitions', 'Weighted pull-up', 'Chest-supported row', 'Cross-body hammer curl', 'One-arm cable pulldown', 'Wrist curl \\+ reverse', 'Face pull']
 
-// In two halves, so that they can run side by side.
-for (const half of [0, 1]) test(`all of them can be opened, paused, slowed and stepped through (${half + 1} of 2)`, async ({ page }) => {
+// In parts, so that they can run side by side.
+for (const part of [0, 1, 2]) test(`all of them can be opened, paused, slowed and stepped through (${part + 1} of 3)`, async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await setup(page); await btn(page, 'Look at the movements').click()
-  for (const n of names.filter((_, i) => i % 2 === half)) {
+  for (const n of names.filter((_, i) => i % 3 === part)) {
     await page.getByRole('button', { name: new RegExp(n) }).click()
     await expect(page.locator(n === 'Finger-extensor band' ? '.stage .figure' : '.stage .solid canvas')).toBeVisible(FIRST)
     const a = await shape(page); await page.clock.runFor(1500); expect(await shape(page)).not.toBe(a)
@@ -44,6 +44,11 @@ test('3D: stepping reaches every position in turn', async ({ page }) => {
   await open(page, /Dead bug/); await expect(page.locator('.stage .solid canvas')).toBeVisible(FIRST); await btn(page, 'Pause').click(); await btn(page, 'Next position').click()
   const seen = new Set<string>(); for (let i = 0; i < 4; i++) { seen.add(await shape(page)); await btn(page, 'Next position').click() }
   expect(seen.size).toBeGreaterThanOrEqual(3)
+})
+test('3D: stepping skips the in-between positions', async ({ page }) => {
+  await open(page, /Ring muscle-up/); await expect(page.locator('.stage .solid canvas')).toBeVisible(FIRST); await btn(page, 'Pause').click(); await btn(page, 'Previous position').click()
+  const said: string[] = []; for (let i = 0; i < 6; i++) { said.push(await page.locator('.saying').innerText()); await btn(page, 'Next position').click() }
+  expect(new Set(said).size).toBe(3); expect(said.slice(0, 3)).toEqual(said.slice(3))
 })
 test('without 3D the drawing stays: second view, rings from above, muscles named', async ({ page }) => {
   await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).click()

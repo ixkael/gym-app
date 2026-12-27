@@ -1,7 +1,7 @@
 // Where every piece of the 3D anatomy goes for a pose. No WebGL here, so it can be tested on its own.
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { PoseFile } from './schema.ts'
-import { across, add, chestFrame, cross, dot, len, mul, sub, unit, type Joint, type Joints, type V } from './skeleton.ts'
+import { across, add, chestFrame, cross, dot, len, mul, sub, unit, type Figure, type Joint, type Joints, type V } from './skeleton.ts'
 
 export interface Part { id: string; group?: string | null; kind: 'bone' | 'muscle'; side: 'mid' | 'right'; start: number; count: number; first: number; verts: number; fibres?: boolean }
 export interface Body { vertices: number; indices: number; lo: V; hi: V; segments: string[]; joints: Record<string, V>; parts: Part[] }
@@ -27,8 +27,9 @@ const follow = (v: V, a: V, b: V): V => {
   return s < 1e-6 ? v : turn(v, mul(axis, 1 / s), Math.atan2(s, c))
 }
 
-/** The way the palm faces, from what the hand holds or rests on. */
-export function palm(f: PoseFile, j: Joints, s: Limb, turnOut: number): V {
+/** The way the palm faces: as written in the pose file, or else from what the hand holds or rests on. */
+export function palm(f: PoseFile, { joints: j, turnOut, palms }: Figure, s: Limb): V {
+  if (palms) return palms[s]
   const q = s === 'R' ? 1 : -1, c = chestFrame(j, f.square_chest), upper = unit(sub(j[`elbow${s}`], j[`shoulder${s}`])), fore = unit(sub(j[`wrist${s}`], j[`elbow${s}`]))
   const inward = mul(c.right, -q), out = turnOut * rad
   if (f.props.some(p => p.kind === 'rings')) return [Math.sin(out), 0, -q * Math.cos(out)]
@@ -44,12 +45,20 @@ export function palm(f: PoseFile, j: Joints, s: Limb, turnOut: number): V {
   }
   return inward
 }
+/** Whether this hand is closed round something. */
+const holds = (f: PoseFile, s: Limb) => f.props.some(p => p.kind === 'rings' || p.kind === 'bar' || (p.kind === 'lever' || p.kind === 'cable' || p.kind === 'arm' || p.kind === 'dumbbell') && (p.to === s || p.to === 'both'))
 /** Hands that carry the body on the floor lie flat; so do empty hands. */
-export const onFloor = (f: PoseFile, s: Limb) => !f.props.some(p => p.kind === 'rings') && f.poses.some(p => p.contacts.some(k => k === `hand${s}` || k === `wrist${s}`))
-export const flatHand = (f: PoseFile, s: Limb) => onFloor(f, s) || !f.held?.includes(`hand${s}`) && !f.props.some(p => p.kind === 'rings' || (p.kind === 'lever' || p.kind === 'cable') && (p.to === s || p.to === 'both'))
+export const onFloor = (f: PoseFile, s: Limb) => !holds(f, s) && f.poses.some(p => p.contacts.some(k => k === `hand${s}` || k === `wrist${s}`))
+export const flatHand = (f: PoseFile, s: Limb) => onFloor(f, s) || !f.held?.includes(`hand${s}`) && !holds(f, s)
 
 /** Where a bar runs through a closed hand, for one side; `hand` is that side's hand matrix. */
 export function gripPoint(body: Body, hand: Matrix4, s: Limb): V { const v = new Vector3(...body.joints.grip).applyMatrix4(hand); return [v.x, v.y, s === 'R' ? v.z : -v.z] }
+
+/** The direction of a bar held in a closed hand, towards the thumb. */
+export function gripAxis(body: Body, hand: Matrix4, s: Limb): V {
+  const R = body.joints, along = unit(sub(R.hand, R.wrist)), v = new Vector3(...cross(along, across(X, along))).transformDirection(hand)
+  return [v.x, v.y, s === 'R' ? v.z : -v.z]
+}
 
 /** One matrix per segment, for one side. The left side is worked out in a mirror (z reversed), so the same mesh serves both. */
 export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false): Matrix4[] {
@@ -67,9 +76,11 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   const bend = across(lower, upper), bent = Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.max(-1, dot(upper, lower)))) / rad - 12) / 25))
   const f0 = across(armFront(up, forward, right, upper), upper), front = unit(add(mul(f0, 1 - bent), mul(dot(bend, f0) > -0.5 ? bend : f0, bent)))
   out.humerus = limb(sh, el, R.shoulder, R.elbow, front)
-  const fold = across(cross(cross(front, upper), lower), lower), elbowFront = dot(fold, front) < 0 && dot(lower, upper) > 0 ? mul(fold, -1) : fold
+  const elbowFront = across(cross(lower, cross(front, upper)), lower)
   // The palm faces forward at rest; the forearm turns by the angle that brings it to `facing`.
-  const face = across(m(facing), along), p = across(follow(face, along, lower), lower), twist = Math.atan2(dot(cross(elbowFront, p), lower), dot(elbowFront, p))
+  const face = across(m(facing), along), p = across(follow(face, along, lower), lower), turned = Math.atan2(dot(cross(elbowFront, p), lower), dot(elbowFront, p))
+  // A forearm rolls inwards by up to half a turn and hardly outwards, so the angle is read that way round.
+  const twist = turned > Math.PI / 2 ? turned - 2 * Math.PI : turned
   for (let i = 0; i < 4; i++) out['fore' + i] = limb(el, wr, R.elbow, R.wrist, turn(elbowFront, lower, twist * i / 3))
   out.hand = limb(wr, ha, R.wrist, R.hand, face)
 
@@ -89,8 +100,13 @@ export function segments(body: Body, j: Joints, s: Limb, facing: V, square = fal
   // Two steps between the shoulder blade and the upper arm, turning about the joint.
   const rest = frame(R.shoulder, sub(R.elbow, R.shoulder), X), back = rest.clone().invert(), long = len(sub(el, sh)) / len(sub(R.elbow, R.shoulder))
   const spin = (M: Matrix4) => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(M.clone().multiply(rest))), a = spin(out.scapula), b = spin(out.humerus)
+  // Raising the arm and rolling it about its own length are shared out separately; together, the shortest way between
+  // the two could change from one side to the other from one picture to the next. Overhead the roll passes half a
+  // turn, always the same way round, so it is read between -120 and 240 degrees.
+  const both = a.clone().invert().multiply(b), roll = 2 * Math.atan2(both.y, both.w), rolled = roll - 2 * Math.PI * Math.floor((roll + 120 * rad) / (2 * Math.PI)), Y = new Vector3(0, 1, 0)
+  const raise = both.clone().multiply(new Quaternion().setFromAxisAngle(Y, -rolled)), part = (t: number) => a.clone().multiply(new Quaternion().slerp(raise, t)).multiply(new Quaternion().setFromAxisAngle(Y, rolled * t))
   for (const [k, t] of [['arm1', 1 / 3], ['arm2', 2 / 3]] as const)
-    out[k] = new Matrix4().compose(new Vector3(...sh), a.clone().slerp(b, t), new Vector3(1, 1 + (long - 1) * t, 1)).multiply(back)
+    out[k] = new Matrix4().compose(new Vector3(...sh), part(t), new Vector3(1, 1 + (long - 1) * t, 1)).multiply(back)
   const at = (M: Matrix4, v: V) => new Vector3(...v).applyMatrix4(M).toArray() as V
   out.clavicle = limb(at(out.thorax, R.sc), at(out.scapula, R.ac), R.sc, R.ac, up, [0, 1, 0])
 
