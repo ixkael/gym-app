@@ -101,7 +101,6 @@ why:    every exercise of the week then shows how it is done
 level:  C        <- A checkpoint | B gated | C autonomous
 run:    long     <- normal | long
 - the leg-day pictures .......... c   <- a fine | b corrections in notes | c not looked
-- your incline press ............ a   <- a dumbbells | b machine | c barbell
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
 Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles, section "Monday and Friday")
