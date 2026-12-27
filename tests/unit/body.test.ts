@@ -36,8 +36,9 @@ describe.each(poses)('%s in 3D', (_, f) => {
   test('stepping from one position to the next reaches them all', () => { for (let i = 0; i < f.poses.length; i++) expect(momentAt(f, timeOf(f, i))).toMatchObject({ from: i, share: 0 }) })
 })
 test('the anatomy file is complete', () => {
-  const pad = (n: number) => n + (4 - n % 4) % 4, n = body.vertices
-  expect(bin.length).toBe(body.indices * 4 + pad(n * 6) + n * 4 * 3)
+  const pad = (n: number) => n + (4 - n % 4) % 4, n = body.vertices, strands = body.parts.filter(p => p.fibres).reduce((s, p) => s + p.verts, 0)
+  expect(strands).toBeGreaterThan(0)
+  expect(bin.length).toBe(body.indices * 4 + pad(n * 6) + n * 4 * 3 + strands * 12)
   const index = new Uint32Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + body.indices * 4))
   for (const p of body.parts) for (let i = p.start; i < p.start + p.count; i++) if (index[i] < p.first || index[i] >= p.first + p.verts) throw new Error(`${p.id}: triangle outside the part`)
 })

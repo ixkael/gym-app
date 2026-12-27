@@ -107,25 +107,26 @@ function useScene(wanted: boolean): Scene | null {
     import('../motion/scene.ts').then(m => m.theScene()).then(s => { made = s; if (on) set(s) }).catch(e => console.warn('The 3D body is not available; the drawing stays.', e))
     return () => { on = false }
   }, [wanted])
+  useEffect(() => { const gone = () => { made = null; set(null) }; scene?.lost.add(gone); return () => { scene?.lost.delete(gone) } }, [scene])
   return wanted ? scene : null
 }
 /** The 3D body at time `t`. There is one in the app, so only one of these may be on the screen. */
-function Anatomy({ scene, m, side, t, pair = false, zoomed = true, behind = false, peel = 'working', names = false }: { scene: Scene; m: Movement; side?: Side | null; t: number; pair?: boolean; zoomed?: boolean; behind?: boolean; peel?: Peel; names?: boolean }) {
+function Anatomy({ scene, m, side, t, pair = false, zoomed = true, behind = false, peel = 'working', names = false, inset = false }: { scene: Scene; m: Movement; side?: Side | null; t: number; pair?: boolean; zoomed?: boolean; behind?: boolean; peel?: Peel; names?: boolean; inset?: boolean }) {
   const host = useRef<HTMLDivElement>(null), drawn = drawnSide(m), other = !!side && !!drawn && side !== drawn
   const file = useMemo(() => other ? mirrored(m.file as PoseFile) : m.file as PoseFile, [m.file, other]), marks = JSON.stringify(m.marks), first = useRef(true)
   useLayoutEffect(() => { scene.attach(host.current!, pair); return () => scene.detach() }, [scene, pair])
   useLayoutEffect(() => { scene.show(file, JSON.parse(marks), other) }, [scene, pair, file, marks, other])
-  useLayoutEffect(() => { scene.set({ peel, names }) }, [scene, peel, names])
+  useLayoutEffect(() => { scene.set({ peel, names, inset }) }, [scene, peel, names, inset])
   useLayoutEffect(() => { if (first.current) first.current = false; else scene.view(zoomed ? 'close' : 'whole', behind) }, [scene, zoomed, behind])
   useLayoutEffect(() => { scene.at(t) }, [scene, t])
   return <div className="solid" ref={host} role="img" aria-label={`${m.detail ?? m.name}, 3D body, ${pair ? 'close-up and whole' : zoomed ? 'close-up' : 'whole'}${drawn ? `, ${side ?? drawn} side` : ''}`} />
 }
 
-/** The picture on the exercise screen. Tapping it opens the large view. */
-export function SmallPicture({ m, side }: { m: Movement; side?: Side | null }) {
+/** The picture on the exercise screen; it rests while something else covers it. Tapping it opens the large view. */
+export function SmallPicture({ m, side, covered = false }: { m: Movement; side?: Side | null; covered?: boolean }) {
   const views: View[] = m.file.views, inset = 'hand' in m.file || !m.file.inset ? null : m.file
   const still = useReducedMotion(), [open, setOpen] = useState(false)
-  const [t] = usePlayhead(!still && !open, 1, duration(m.file)), scene = useScene(!still && !('hand' in m.file))
+  const [t] = usePlayhead(!still && !open && !covered, 1, duration(m.file)), scene = useScene(!still && !('hand' in m.file))
   const stills = m.file.poses.map((_, i) => timeOf(m.file, i))
   return <>
     <button className="picture moving" onClick={() => setOpen(true)} aria-label={`Enlarge the picture of ${m.name}`}>
@@ -184,8 +185,8 @@ export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | n
     <div className="sheet-body">
       <header><h1>{m.name}</h1>{m.detail && <p className="muted">{m.detail}</p>}</header>
       <div className="stage">
-        {scene ? <Anatomy scene={scene} m={m} side={side} t={t} zoomed={zoomed} behind={behind} peel={peel} names={names && zoomed} /> : <Figure m={m} t={t} view={view} side={side} />}
-        {inset && !(scene && zoomed) && <FromAbove file={inset} t={t} />}
+        {scene ? <Anatomy scene={scene} m={m} side={side} t={t} zoomed={zoomed} behind={behind} peel={peel} names={names && zoomed} inset={!!inset} /> : <Figure m={m} t={t} view={view} side={side} />}
+        {inset && <FromAbove file={inset} t={t} />}
         {scene && <button className="zoom" onClick={() => setZoomed(!zoomed)}>{zoomed ? 'Zoom out' : 'Zoom in'}</button>}
       </div>
       {m.texts.length > 0 && <p className="saying">{text}</p>}

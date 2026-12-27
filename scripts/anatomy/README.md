@@ -18,5 +18,7 @@ It stops if the two models do not line up within 1 mm, or if an added muscle end
 
 ## What is estimated
 - Muscles stretch between their bones and do not bulge. Tendons are coloured where a muscle narrows near its ends.
+- The deltoid follows a path halfway between straight fibres and turning with the joint (`STRAIGHT` in `src/motion/scene.ts`), chosen by eye.
+- The upper end of the rectus is moved about 5 mm forward, onto the front of the rib cartilages.
 - The shoulder blade turns up less than in life, because the pose files do not move the shoulder joint inwards. Its inner edge glides on the ribs.
 - One man's proportions, stretched along each bone to fit the pose files.

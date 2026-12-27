@@ -3,7 +3,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { PoseFile } from './schema.ts'
 import { across, add, chestFrame, cross, dot, len, mul, sub, unit, type Joint, type Joints, type V } from './skeleton.ts'
 
-export interface Part { id: string; group?: string | null; kind: 'bone' | 'muscle'; side: 'mid' | 'right'; start: number; count: number; first: number; verts: number }
+export interface Part { id: string; group?: string | null; kind: 'bone' | 'muscle'; side: 'mid' | 'right'; start: number; count: number; first: number; verts: number; fibres?: boolean }
 export interface Body { vertices: number; indices: number; lo: V; hi: V; segments: string[]; joints: Record<string, V>; parts: Part[] }
 export type Limb = 'L' | 'R'
 const rad = Math.PI / 180, X: V = [1, 0, 0]
@@ -47,6 +47,9 @@ export function palm(f: PoseFile, j: Joints, s: Limb, turnOut: number): V {
 /** Hands that carry the body on the floor lie flat; so do empty hands. */
 export const onFloor = (f: PoseFile, s: Limb) => !f.props.some(p => p.kind === 'rings') && f.poses.some(p => p.contacts.some(k => k === `hand${s}` || k === `wrist${s}`))
 export const flatHand = (f: PoseFile, s: Limb) => onFloor(f, s) || !f.held?.includes(`hand${s}`) && !f.props.some(p => p.kind === 'rings' || (p.kind === 'lever' || p.kind === 'cable') && (p.to === s || p.to === 'both'))
+
+/** Where a bar runs through a closed hand, for one side; `hand` is that side's hand matrix. */
+export function gripPoint(body: Body, hand: Matrix4, s: Limb): V { const v = new Vector3(...body.joints.grip).applyMatrix4(hand); return [v.x, v.y, s === 'R' ? v.z : -v.z] }
 
 /** One matrix per segment, for one side. The left side is worked out in a mirror (z reversed), so the same mesh serves both. */
 export function segments(body: Body, j: Joints, s: Limb, facing: V, square = false): Matrix4[] {

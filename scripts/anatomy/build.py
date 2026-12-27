@@ -33,6 +33,12 @@ def eco(name):
         q = read(p['attributes']['POSITION']) * 1e-4; ps.append(q); fs.append(read(p['indices']).reshape(-1, 3).astype(int) + o); o += len(q)
     p = np.concatenate(ps); m = trimesh.Trimesh(np.c_[p[:, 2], p[:, 1], -p[:, 0]], np.concatenate(fs), process=False); m.merge_vertices(merge_norm=True, merge_tex=True); return m
 
+def pale(name, p):
+    """How much of a point of an Ecorche part is tendon or tendon sheet, from the colours of that model."""
+    q = _g['meshes'][_nodes[name]['mesh']]['primitives'][0]['attributes']; out = []
+    for k, t, n in (('POSITION', '<i2', 3), ('COLOR_0', 'u1', 4)):
+        a = _g['accessors'][q[k]]; v = _g['bufferViews'][a['bufferView']]; out.append(np.ndarray((a['count'], n), t, _b, v.get('byteOffset', 0) + a.get('byteOffset', 0), (v['byteStride'], np.dtype(t).itemsize)).astype(float))
+    at, c = out; near_ = cKDTree(np.c_[at[:, 2], at[:, 1], -at[:, 0]] * 1e-4 + SHIFT).query(p, k=4)[1]; return step(((c[:, 1] / np.maximum(c[:, 0], 1))[near_].mean(1) - 0.35) / 0.4)
 def load(*wanted):
     ms = []
     for n in wanted:
@@ -113,13 +119,15 @@ def closed_hand():
     def bend(ms, at, axis, deg):
         R = trimesh.transformations.rotation_matrix(np.radians(deg), axis, at)
         for m in ms: m.apply_transform(R)
-    out = [load(n) for n in HANDBONES if 'phalanx' not in n]
+    global GRIP
+    out = [load(n) for n in HANDBONES if 'phalanx' not in n]; curled = []
     for o, f in zip(ordinals[1:5], fingers):
         ps = [load(f'{k} phalanx of right {f} finger') for k in ('proximal', 'middle', 'distal')]
         # From the tip inwards, so that each joint is still where the scan has it when it is bent.
         for i, deg in ((2, 45), (1, 85), (0, 68)):
             v = ps[i].vertices; bend(ps[i:], v[v[:, 1] > v[:, 1].max() - 0.008].mean(0), [0, 0, 1], deg)
-        out += ps
+        out += ps; curled += ps
+    GRIP = np.concatenate([m.vertices for m in curled]).mean(0)
     thumb = [load('proximal phalanx of right thumb'), load('distal phalanx of right thumb')]
     return trimesh.util.concatenate(out + thumb)
 straight = bones['hand']; bones['hand'] = closed_hand()
@@ -145,7 +153,9 @@ cl = V['collarbone']; sc = cl[cl[:, 2] < cl[:, 2].min() + 0.012].mean(0); ac = c
 # The inner edge of the shoulder blade, and the rib cage there as an ellipse: middle (x), half depth, half width.
 bl = V['shoulder blade']; edge = bl[bl[:, 2] < bl[:, 2].min() + 0.008].mean(0); rb = V['ribs'][np.abs(V['ribs'][:, 1] - edge[1]) < 0.02]
 cage = np.array([(rb[:, 0].min() + rb[:, 0].max()) / 2, np.ptp(rb[:, 0]) / 2, rb[:, 2].max()])
-J = dict(edge=edge, cage=cage, pelvis=pelvis, waist=waist, neck=neck, head=head, shoulder=shoulder, elbow=elbow, wrist=wrist, hand=hand, hip=hip, knee=knee, ankle=ankle, toe=toe, sc=sc, ac=ac)
+# Where a bar runs through the closed hand: the middle of the four curled fingers.
+grip = GRIP
+J = dict(grip=grip, edge=edge, cage=cage, pelvis=pelvis, waist=waist, neck=neck, head=head, shoulder=shoulder, elbow=elbow, wrist=wrist, hand=hand, hip=hip, knee=knee, ankle=ankle, toe=toe, sc=sc, ac=ac)
 for a, b in (('shoulder', 'elbow'), ('elbow', 'wrist'), ('wrist', 'hand'), ('hip', 'knee'), ('knee', 'ankle'), ('pelvis', 'neck')): print(f'{a}-{b}: {np.linalg.norm(J[a] - J[b]):.3f} m')
 print({k: np.round(v, 3).tolist() for k, v in J.items()})
 
@@ -180,6 +190,12 @@ def open_front(m):
     r = load('eco:Right rectus abdominis').vertices; c = m.triangles_center
     over = (cKDTree(r[:, 1:]).query(c[:, 1:])[0] < 0.004) & (c[:, 0] > r[:, 0].min() - 0.02)
     m = m.copy(); m.update_faces(~over); m.remove_unreferenced_vertices(); return whole(m)
+def before_ribs(m):
+    """The rectus ends on the front of the rib cartilages; the source has its upper end about 5 mm inside them."""
+    c = trimesh.util.concatenate([load(f'right {o} costal cartilage') for o in ordinals[4:7]] + [load(f'right {o} rib') for o in ordinals[4:9]]).vertices
+    v = m.vertices.copy(); d, k = cKDTree(c[:, 1:]).query(v[:, 1:], k=16); front = np.where(d < 0.007, c[k, 0], -9).max(1)
+    push = np.clip(front + np.where(m.vertex_normals[:, 0] > 0, 0.005, 0.001) - v[:, 0], 0, 0.02)
+    v[:, 0] += smooth(m, push[:, None], 25)[:, 0]; return trimesh.Trimesh(v, m.faces, process=False)
 def slim(m, count):
     if len(m.faces) <= count: return m
     v, f_ = fast_simplification.simplify(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.int32), target_count=count, agg=4)
@@ -219,10 +235,21 @@ for n, g in (('latissimus to humerus', gap(_l, 'humerus', lambda v: v[:, 1] > sh
              ('rectus to ribs', gap(_r, 'ribs', lambda v: v[:, 1] > v[:, 1].max() - 0.05)), ('rectus to pubis', gap(_r, 'pelvis', lambda v: v[:, 1] < v[:, 1].min() + 0.03))):
     print(f'{n}: {g:.1f} mm'); assert g < 10, n
 
-parts, P, N, W, I, X, F = [], [], [], [], [], [], []; base = start = 0
-def put(m, w, x, **info):
+# ---- fibres of the deltoid ----
+# Each point lies on a fibre from the shoulder girdle to the humerus. When the arm moves, the fibre stays a straight line
+# between its two ends and the point keeps its distance from it. Without this the muscle sags off the joint.
+DELTOID = {'front deltoid': 'collarbone', 'side deltoid': 'shoulder blade', 'rear deltoid': 'shoulder blade'}
+_ends = [load(f'{k} part of right deltoid').vertices for k in ('clavicular', 'acromial', 'spinal')]; low_end = np.concatenate([low(p, 0.012) for p in _ends]).mean(0)
+def fibres(m, bone):
+    """Share of the way to the humerus, the fibre from end to end, and the point's offset from it."""
+    p = m.vertices; top = p[near[bone].query(p)[0] < 0.009]; u = p - low_end; t = top - low_end; un = u / np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-6); tn = t / np.linalg.norm(t, axis=1, keepdims=True)
+    a = np.exp((un @ tn.T - 1) * 400); a /= np.maximum(a.sum(1, keepdims=True), 1e-300); origin = smooth(m, a @ top, 6); f = low_end - origin; s = np.clip(((p - origin) * f).sum(1) / (f * f).sum(1), 0, 1)
+    return s, f, p - origin - s[:, None] * f
+parts, P, N, W, I, X, F, FIB = [], [], [], [], [], [], [], []; base = start = 0
+def put(m, w, x, fib=None, **info):
     global base, start
     w = np.maximum(w, 0); k = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, k, 1); v = v / v.sum(1, keepdims=True); b = np.floor(v * 255).astype(int); b[:, 0] += 255 - b.sum(1)
+    FIB.append(fib if fib is not None else np.zeros((len(m.vertices), 6)))
     P.append(m.vertices); N.append(m.vertex_normals); W.append(b); I.append(k); X.append(x); F.append(m.faces + base)
     parts.append(dict(info, start=int(start), count=int(m.faces.size), first=int(base), verts=len(m.vertices))); base += len(m.vertices); start += m.faces.size
 for i, src, n, where in BONES:
@@ -233,13 +260,17 @@ for i, group, src, n, on in MUSCLES:
     raw = [whole(load(s)) for s in have]
     if on is A: raw = [to_knuckles(m) for m in raw]
     if i == 'external oblique': raw = [open_front(m) for m in raw]
+    if i == 'rectus abdominis': raw = [before_ribs(m) for m in raw]
     total = sum(len(m.faces) for m in raw); ms = [slim(m, max(120, int(n * len(m.faces) / total))) for m in raw]
-    put(trimesh.util.concatenate(ms), np.concatenate([muscle_weights(m, on) for m in ms]), tendon(ms), id=i, group=group, kind='muscle', side='right')
+    ends = np.concatenate([pale(s[4:], m.vertices) for s, m in zip(have, ms)]) if have[0].startswith('eco:') else tendon(ms); w = np.concatenate([muscle_weights(m, on) for m in ms]); fib = None
+    if i in DELTOID:
+        s, f, d = fibres(ms[0], DELTOID[i]); fib = np.c_[f, d]; w = np.zeros_like(w); w[:, S['humerus']] = s; w[:, S['clavicle' if i == 'front deltoid' else 'scapula']] = 1 - s
+    put(trimesh.util.concatenate(ms), w, ends, fib, id=i, **({'fibres': True} if fib is not None else {}), group=group, kind='muscle', side='right')
 print('missing:', missing); print('vertices', base, 'triangles', start // 3)
-P, N, W, I, X, F = map(np.concatenate, (P, N, W, I, X, F)); lo, hi = P.min(0), P.max(0)
+P, N, W, I, X, F, FIB = map(np.concatenate, (P, N, W, I, X, F, FIB)); has = np.concatenate([np.full(q['verts'], 'fibres' in q) for q in parts]); lo, hi = P.min(0), P.max(0)
 os.makedirs(OUT, exist_ok=True)
 with open(f'{OUT}/body.bin', 'wb') as o:
     o.write(F.astype('<u4').tobytes()); o.write(np.round((P - lo) / (hi - lo) * 65535).astype('<u2').tobytes()); o.write(b'\0' * (-(len(P) * 6) % 4))
-    o.write(np.c_[np.round(np.clip(N, -1, 1) * 127), np.round(X * 127)].astype('i1').tobytes()); o.write(W.astype('u1').tobytes()); o.write(I.astype('u1').tobytes())
+    o.write(np.c_[np.round(np.clip(N, -1, 1) * 127), np.round(X * 127)].astype('i1').tobytes()); o.write(W.astype('u1').tobytes()); o.write(I.astype('u1').tobytes()); o.write(np.round(FIB[has] * 1e5).astype('<i2').tobytes())
 json.dump(dict(vertices=len(P), indices=int(F.size), lo=lo.tolist(), hi=hi.tolist(), segments=SEG, joints={k: np.round(v, 5).tolist() for k, v in J.items()}, parts=parts), open(f'{OUT}/body.json', 'w'))
 print('MB', os.path.getsize(f'{OUT}/body.bin') / 1e6)

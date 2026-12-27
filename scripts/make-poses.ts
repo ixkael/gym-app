@@ -345,7 +345,7 @@ for (const [name, grip, half] of [['cable-pushdown', 'bar', 0.17], ['rope-pushdo
     for (const s of S) armAlong(j, s, upper, fore)
     return j
   }
-  const open = pose(level(92, 9), level(78, 5)), closed = pose(level(2, 9), level(-12, 5))
+  const open = pose(level(92, 9), level(78, 5)), closed = pose(level(-4, 9), level(-19, 5))
   const pivot = (s: 'L' | 'R') => [open[`shoulder${s}`][0], 1.52, open[`shoulder${s}`][2]].map(v => Math.round(v * 1000) / 1000)
   save('pec-deck', {
     views: ['front'], look_down: 16, level_arms: true, anchor: ['pelvis'],

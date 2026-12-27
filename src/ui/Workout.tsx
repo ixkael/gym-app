@@ -126,7 +126,7 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
       {item.rir && <button className="toggle" aria-pressed={ph.draft.harder} onClick={() => set({ ...ph, draft: { ...ph.draft, harder: !ph.draft.harder } })}>{ph.draft.harder ? '✓ ' : ''}Harder than planned</button>}
       {step.rest && <p className="muted">Rest is already running: {mmss(secondsSince(ph.doneAt, now))}</p>}
     </div> : <>
-      <Picture data={data} ex={sub ? undefined : ex} item={item} side={step.side} now={running} />
+      <Picture data={data} ex={sub ? undefined : ex} item={item} side={step.side} now={running} covered={sheet} />
       <div className="facts">
         {running && hold ? <HoldBar hold={item.hold!} elapsed={elapsed} lead={lead} />
           : running && left !== null ? <p className={`clock ${left === 0 ? 'ring' : ''}`} role="timer">{mmss(left)}</p>
@@ -160,9 +160,9 @@ function Head({ w, item, name, openMenu, openSheet }: { w: Workout; item: Planne
 }
 
 /** The moving picture, or a text until its pose file exists. */
-function Picture({ data, ex, item, side, now }: { data: GymData; ex?: Exercise; item: PlannedItem; side: 'left' | 'right' | null; now: boolean }) {
+function Picture({ data, ex, item, side, now, covered }: { data: GymData; ex?: Exercise; item: PlannedItem; side: 'left' | 'right' | null; now: boolean; covered: boolean }) {
   const movement = exerciseMovement(data, ex, item.stage)
-  if (movement) return <SmallPicture m={movement} side={side} />
+  if (movement) return <SmallPicture m={movement} side={side} covered={covered} />
   const m = item.stage ? ex?.stages?.[item.stage]?.motion : ex?.motion
   return <figure className={`picture ${now ? 'small' : ''}`}><figcaption><b>Picture to come</b>{m?.poses[0]}</figcaption></figure>
 }
