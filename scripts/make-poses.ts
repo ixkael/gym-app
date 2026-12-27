@@ -265,7 +265,7 @@ const column = (x: number, z: number, height: number) => ({ kind: 'beam', from: 
   far.shoulderR = add(far.neck, [o[0] * Math.cos(a) + o[2] * Math.sin(a), o[1], o[2] * Math.cos(a) - o[0] * Math.sin(a)])
   armAlong(far, 'R', [1, -0.05, 0.02], [1, 0.02, -0.03])
   save('cable-punch', {
-    views: ['side'], drawn_side: 'right', square_chest: true, guided: ['handR'], anchor: ANKLES,
+    views: ['side'], drawn_side: 'right', square_chest: true, one_side: { serratus: 'R' }, guided: ['handR'], anchor: ANKLES,
     props: [{ kind: 'floor', from: -1.05, to: 0.75 }, column(-0.95, 0.28, 1.75), { kind: 'cable', from: [-0.9, 1.27, 0.28], to: 'R', grip: 'handle' }],
     poses: [
       { move: 2, hold: 0.4, contacts: FEET, joints: start },

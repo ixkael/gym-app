@@ -1,8 +1,10 @@
 // Shows a movement: the small picture on the exercise screen, the large view, and the list of all of them.
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Exercise, GymData } from '../data/schema.ts'
-import { camera, draw, frame, type Marks, type Shape, type Tone } from '../motion/draw.ts'
+import { camera, draw, frame, hasCuff, type Marks, type Shape, type Tone } from '../motion/draw.ts'
 import { drawHand, handFrame } from '../motion/hand.ts'
+import { mirrored } from '../motion/mirror.ts'
+import type { Peel, Scene } from '../motion/scene.ts'
 import type { HandFile, PoseFile, View } from '../motion/schema.ts'
 import { duration, figureAt, momentAt, timeOf } from '../motion/skeleton.ts'
 import standing from '../motion/standing.json'
@@ -35,11 +37,11 @@ export function allMovements(data: GymData): Movement[] {
   ].filter(m => m !== null)
 }
 
-const FILL: Record<Tone, string> = { near: '#d8d5cb', head: '#d8d5cb', far: '#878d8d', main: '#e4572e', helping: '', pad: '#8a6844', steel: '#6f787e', plate: '#414950', floor: '#2f353a', wall: '#3a4147', strap: '#8d979d', ring: '#f0b23c' }
+const FILL: Record<Tone, string> = { near: '#d8d5cb', head: '#d8d5cb', far: '#878d8d', main: '#e4572e', helping: '#3f9dff', pad: '#8a6844', steel: '#6f787e', plate: '#414950', floor: '#2f353a', wall: '#3a4147', strap: '#8d979d', ring: '#f0b23c' }
 const EDGE = '#16181a', OUTLINED: Tone[] = ['near', 'far', 'head', 'plate']
 const DIAMOND = 'l3.6 3.6l-3.6 3.6l-3.6 -3.6z'
 
-const Hatch = ({ id }: { id: string }) => <defs><pattern id={id} width="2.8" height="2.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.25" height="2.8" fill={FILL.main} /></pattern></defs>
+const Hatch = ({ id }: { id: string }) => <defs><pattern id={id} width="2.8" height="2.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="2.8" fill={FILL.helping} /></pattern></defs>
 function Shapes({ shapes, hatch }: { shapes: Shape[]; hatch: string }) {
   return <>{shapes.map((s, i) => s.line
     ? <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={s.d} stroke={EDGE} strokeWidth={s.line * 100 + 1.4} /><path d={s.d} stroke={FILL[s.tone]} strokeWidth={s.line * 100} /></g>
@@ -95,17 +97,41 @@ function usePlayhead(playing: boolean, speed: number, length: number): [number, 
   return [t, set]
 }
 
+let made: Scene | null = null
+/** The 3D body once it has loaded; null before that, and for good where this phone cannot show it. */
+function useScene(wanted: boolean): Scene | null {
+  const [scene, set] = useState(made)
+  useEffect(() => {
+    if (!wanted || made) return void set(made)
+    let on = true
+    import('../motion/scene.ts').then(m => m.theScene()).then(s => { made = s; if (on) set(s) }).catch(e => console.warn('The 3D body is not available; the drawing stays.', e))
+    return () => { on = false }
+  }, [wanted])
+  return wanted ? scene : null
+}
+/** The 3D body at time `t`. There is one in the app, so only one of these may be on the screen. */
+function Anatomy({ scene, m, side, t, pair = false, zoomed = true, behind = false, peel = 'working', names = false }: { scene: Scene; m: Movement; side?: Side | null; t: number; pair?: boolean; zoomed?: boolean; behind?: boolean; peel?: Peel; names?: boolean }) {
+  const host = useRef<HTMLDivElement>(null), drawn = drawnSide(m), other = !!side && !!drawn && side !== drawn
+  const file = useMemo(() => other ? mirrored(m.file as PoseFile) : m.file as PoseFile, [m.file, other]), marks = JSON.stringify(m.marks), first = useRef(true)
+  useLayoutEffect(() => { scene.attach(host.current!, pair); return () => scene.detach() }, [scene, pair])
+  useLayoutEffect(() => { scene.show(file, JSON.parse(marks), other) }, [scene, pair, file, marks, other])
+  useLayoutEffect(() => { scene.set({ peel, names }) }, [scene, peel, names])
+  useLayoutEffect(() => { if (first.current) first.current = false; else scene.view(zoomed ? 'close' : 'whole', behind) }, [scene, zoomed, behind])
+  useLayoutEffect(() => { scene.at(t) }, [scene, t])
+  return <div className="solid" ref={host} role="img" aria-label={`${m.detail ?? m.name}, 3D body, ${pair ? 'close-up and whole' : zoomed ? 'close-up' : 'whole'}${drawn ? `, ${side ?? drawn} side` : ''}`} />
+}
+
 /** The picture on the exercise screen. Tapping it opens the large view. */
 export function SmallPicture({ m, side }: { m: Movement; side?: Side | null }) {
   const views: View[] = m.file.views, inset = 'hand' in m.file || !m.file.inset ? null : m.file
   const still = useReducedMotion(), [open, setOpen] = useState(false)
-  const [t] = usePlayhead(!still && !open, 1, duration(m.file))
+  const [t] = usePlayhead(!still && !open, 1, duration(m.file)), scene = useScene(!still && !('hand' in m.file))
   const stills = m.file.poses.map((_, i) => timeOf(m.file, i))
   return <>
     <button className="picture moving" onClick={() => setOpen(true)} aria-label={`Enlarge the picture of ${m.name}`}>
-      {still ? stills.map((s, i) => <Figure key={i} m={m} t={s} view={views[0]} side={side} />)
+      {scene ? !open && <Anatomy scene={scene} m={m} side={side} t={t} pair /> : still ? stills.map((s, i) => <Figure key={i} m={m} t={s} view={views[0]} side={side} />)
         : views.map(v => <Figure key={v} m={m} t={t} view={v} side={side} />)}
-      {!still && inset && <FromAbove file={inset} t={t} />}
+      {!still && !scene && inset && <FromAbove file={inset} t={t} />}
       <span className="enlarge" aria-hidden="true">⤢</span>
     </button>
     {open && <Viewer m={m} side={side} close={() => setOpen(false)} />}
@@ -131,12 +157,21 @@ function Legend({ marks }: { marks: Marks }) {
   </ul>
 }
 
+const Out = ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to} target="_blank" rel="noreferrer">{children}</a>
+function About() {
+  return <details className="about"><summary>About this 3D body</summary>
+    <p>Drag to turn it, pinch to zoom. The bones and muscles come from a detailed anatomical model of a man. How they move is estimated: each muscle is stretched between its bones and does not bulge, and the shoulder blade follows the arm by a simple rule. Tendons are pale where a muscle narrows, so their length is approximate. The sheet of tendon that covers the front belly muscle is left out, so that the muscle can be seen.</p>
+    <p>Anatomy: <Out to="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</Out>, © The Database Center for Life Science, CC BY 4.0. Latissimus and belly muscles from <Out to="https://www.z-anatomy.com/">Z-Anatomy</Out> by Gauthier Kervyn, CC BY-SA 4.0, through <Out to="https://github.com/Charleeh/ecorche">Écorché</Out>, CC BY-SA 4.0. Simplified, mirrored, coloured and animated here; the anatomy file is shared under <Out to="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Out>.</p>
+  </details>
+}
+
 /** The large view: pause, half speed, a second view, and one key position at a time. */
 export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | null; close: () => void }) {
   const views: View[] = m.file.views, inset = 'hand' in m.file || !m.file.inset ? null : m.file
   const still = useReducedMotion(), [playing, setPlaying] = useState(!still), [half, setHalf] = useState(false), [view, setView] = useState(views[0])
   const [side, setSide] = useState<Side | undefined>(drawnSide(m) && (asked ?? 'left')), other = side === 'left' ? 'right' : 'left'
-  const [t, seek] = usePlayhead(playing, half ? 0.5 : 1, duration(m.file))
+  const [t, seek] = usePlayhead(playing, half ? 0.5 : 1, duration(m.file)), scene = useScene(!('hand' in m.file))
+  const [zoomed, setZoomed] = useState(true), [behind, setBehind] = useState(false), [peel, setPeel] = useState<Peel>('working'), [names, setNames] = useState(true)
   useEffect(() => { if (still) setPlaying(false) }, [still])
   const now = momentAt(m.file, t), n = m.file.poses.length
   // Returning to the first position carries the last text: "press back up", "return to straight".
@@ -148,20 +183,30 @@ export function Viewer({ m, side: asked, close }: { m: Movement; side?: Side | n
   return <div className="sheet viewer" role="dialog" aria-label={`Movement: ${m.name}`}>
     <div className="sheet-body">
       <header><h1>{m.name}</h1>{m.detail && <p className="muted">{m.detail}</p>}</header>
-      <div className="stage"><Figure m={m} t={t} view={view} side={side} />{inset && <FromAbove file={inset} t={t} />}</div>
+      <div className="stage">
+        {scene ? <Anatomy scene={scene} m={m} side={side} t={t} zoomed={zoomed} behind={behind} peel={peel} names={names && zoomed} /> : <Figure m={m} t={t} view={view} side={side} />}
+        {inset && !(scene && zoomed) && <FromAbove file={inset} t={t} />}
+        {scene && <button className="zoom" onClick={() => setZoomed(!zoomed)}>{zoomed ? 'Zoom out' : 'Zoom in'}</button>}
+      </div>
       {m.texts.length > 0 && <p className="saying">{text}</p>}
       <div className="controls">
         <button onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
         <button aria-pressed={half} onClick={() => setHalf(!half)}>Half speed</button>
-        {views.length > 1 && <button onClick={() => setView(views[(views.indexOf(view) + 1) % views.length])}>See from the {views[(views.indexOf(view) + 1) % views.length]}</button>}
+        {scene && <button aria-pressed={behind} onClick={() => setBehind(!behind)}>Turn around</button>}
+        {!scene && views.length > 1 && <button onClick={() => setView(views[(views.indexOf(view) + 1) % views.length])}>See from the {views[(views.indexOf(view) + 1) % views.length]}</button>}
         {side && <button onClick={() => setSide(other)}>Show the {other} side</button>}
       </div>
       <div className="controls">
         <button aria-label="Previous position" onClick={() => step(-1)}>◀ Position</button>
         <button aria-label="Next position" onClick={() => step(1)}>Position ▶</button>
       </div>
+      {scene && <div className="controls" role="group" aria-label="Muscles shown">
+        {m.marks.main.length > 0 && ([['working', 'Working muscles'], ['all', 'All muscles'], ['cuff', 'Rotator cuff']] as const).map(([k, label]) => (k !== 'cuff' || hasCuff(m.marks)) && <button key={k} aria-pressed={peel === k} onClick={() => setPeel(k)}>{label}</button>)}
+        {m.marks.main.length > 0 && zoomed && <button aria-pressed={names} onClick={() => setNames(!names)}>Names</button>}
+      </div>}
       <Legend marks={m.marks} />
       {m.marks.main.length > 0 && <BodyMap marks={m.marks} />}
+      {scene && <About />}
     </div>
     <button className="big" onClick={close}>Close</button>
   </div>

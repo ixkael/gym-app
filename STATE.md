@@ -15,7 +15,9 @@
 - 2026-12-27: prototype finished: private page https://claude.ai/artifact/57mfraWrkyAMgq6tcB5Uhp (slug 21568bcb-4209-4631-a731-29ea090a7d6b), code on the LOCAL, unpushed branch `anatomy-prototype`, `explore/anatomy/` (README there: sources, how to rebuild, limits). 80,000 triangles, 2.3 MB of anatomy; about 30 pictures per second in Safari's engine and Chrome on the laptop; all buttons and turning tested. Joints coincide with the pose files. Not in the app. Not checked: the private page itself as served, a real iPhone.
 - Gap that matters: the source has no latissimus and no rectus abdominis. The latissimus is a main muscle on Thursday (pull-ups, pulldown). Z-Anatomy has them, under CC BY-SA 4.0 (adapted meshes must be shared alike).
 - 2026-12-27: owner found the helping muscles too pale and asked for a zoom option. The 3D page now has them in blue (violet and green as buttons) and one Zoom in / Zoom out button on the picture. Tested in Safari's engine and Chrome. The app's own drawings are unchanged (red stripes, no zoom).
-- NEXT: owner compares the 3D page with the drawings on the phone and chooses the style; no more pictures are drawn before that.
+- 2026-12-27: Decided by Boris: 3D anatomy as the style; close-up on the working muscles first; missing muscles from Z-Anatomy, share-alike; adding weight to ring dips still open.
+- 2026-12-27: missing muscles added (local branch `anatomy-in-app`). Source: Écorché, which carries Z-Anatomy's muscles in the BodyParts3D frame; shared bones agree within 0.2 mm. Ends lie within 1.1 mm of their bones (limit 1 cm). Build: `scripts/anatomy/`.
+- 2026-12-27: 3D body in the app for 13 of 14 pictures (`src/motion/rig.ts`, `scene.ts`, `mirror.ts`, `src/ui/Motion.tsx`); the finger band stays a drawing. 228 unit tests pass. Found and fixed: the "Position" button got stuck on some positions, in the published drawings too (rounding in `momentAt`).
 
 ## Decided by default (change in the file named)
 - Owner agreed: lateral raise both arms, L-sit in Core, GitHub Pages. Stages 2/2/2 (handstand, ring support, muscle-up) come from the current programme.

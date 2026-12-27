@@ -72,8 +72,9 @@ export function momentAt(f: Timed, t: number): Moment {
     if (left < f.poses[i].hold) return { from: i, to: i, share: 0, wrapped: false }
     left -= f.poses[i].hold
     const to = (i + 1) % n, move = f.poses[to].move
-    if (left < move) return { from: i, to, share: (1 - Math.cos(Math.PI * left / move)) / 2, wrapped: to === 0 }
-    left -= move
+    // The small allowance keeps rounding from stopping just short of a key pose.
+    if (left < move - 1e-6) return { from: i, to, share: (1 - Math.cos(Math.PI * left / move)) / 2, wrapped: to === 0 }
+    left = Math.max(0, left - move)
   }
   return { from: 0, to: 0, share: 0, wrapped: false }
 }

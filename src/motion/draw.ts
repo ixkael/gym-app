@@ -7,6 +7,8 @@ export type Tone = 'near' | 'far' | 'head' | 'main' | 'helping' | 'pad' | 'steel
 export interface Shape { tone: Tone; d: string; line?: number; depth: number; name?: string }
 export interface Drawing { shapes: Shape[]; tendons: { at: P2; name: string }[]; box: [number, number, number, number] }
 export interface Marks { main: string[]; helping: string[]; tendons: string[] }
+/** Whether the rotator cuff, under the shoulder muscles, is worth a look of its own. */
+export const hasCuff = (m: Marks) => m.tendons.includes('rotator-cuff-tendons') || [...m.main, ...m.helping].includes('rotator-cuff')
 
 /** Looking along `look`, with `right` and `up` on the screen. */
 export interface Camera { right: V; up: V; look: V }
@@ -19,7 +21,7 @@ export function camera(yaw: number, pitch: number): Camera {
 }
 export const CAMERAS: Record<View, Camera> = { side: camera(14, 7), front: camera(90, 7), back: camera(-48, 16), 'hand-close-up': camera(90, 0) }
 /** Some movements go towards the viewer, so they are seen from higher up. */
-const cameraOf = (f: PoseFile, view: View) => f.look_down && view === 'front' ? camera(90, f.look_down) : CAMERAS[view]
+export const cameraOf = (f: PoseFile, view: View) => f.look_down && view === 'front' ? camera(90, f.look_down) : CAMERAS[view]
 export const flat = (c: Camera, p: V): P2 => [dot(p, c.right), -dot(p, c.up)]
 export const depthOf = (c: Camera, p: V) => dot(p, c.look)
 
@@ -135,7 +137,7 @@ export const MUSCLES: Record<string, Patch[]> = {
   calves: [['shin', [0.06, 0.62], [110, 250]]],
   tibialis: [['shin', [0.1, 0.7], [-10, 60]]],
 }
-const TENDONS: Record<string, (j: Joints, s: 'L' | 'R') => V> = {
+export const TENDONS: Record<string, (j: Joints, s: 'L' | 'R') => V> = {
   patellar: (j, s) => j[`knee${s}`], achilles: (j, s) => j[`ankle${s}`], wrist: (j, s) => j[`wrist${s}`],
   'hamstring-tendons': (j, s) => lerp(j[`hip${s}`], j[`knee${s}`], 0.12), 'adductor-tendons': (j, s) => lerp(j[`hip${s}`], j.pelvis, 0.5),
   'biceps-tendon': (j, s) => lerp(j[`shoulder${s}`], j[`elbow${s}`], 0.14), 'triceps-tendon': (j, s) => j[`elbow${s}`],

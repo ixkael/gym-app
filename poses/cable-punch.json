@@ -4,6 +4,9 @@
  ],
  "drawn_side": "right",
  "square_chest": true,
+ "one_side": {
+  "serratus": "R"
+ },
  "guided": [
   "handR"
  ],

@@ -19,7 +19,7 @@ test('works with the server gone, and an update waits for the session to end', a
   let server = await serve(dir); const url = `http://localhost:${server.port}/`
   await setup(page, url); await expect(page.getByText('Works without signal')).toBeVisible({ timeout: 15000 })
   await server.stop()
-  await page.reload(); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page); await play(page, 2)
+  await page.reload(); await checkIn(page); await btn(page, /^Core/).click(); await beginTraining(page); await expect(page.locator('.moving .solid canvas')).toBeVisible({ timeout: 25_000 }); await play(page, 2)
   await page.reload(); await expect(page.getByRole('timer')).toBeVisible()
 
   // A new release appears in the middle of the session.

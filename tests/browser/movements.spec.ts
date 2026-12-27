@@ -1,14 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
 import { beginTraining, btn, checkIn, fits, setup } from './help'
-const shape = (p: Page) => p.locator('.stage .figure').innerHTML()
+/** Reading the anatomy for the first time takes a moment on a busy computer. */
+const FIRST = { timeout: 25_000 }
+/** What is on the stage: the drawing as text, or the 3D body as a picture. */
+const shape = async (p: Page) => await p.locator('.stage .solid').count() ? (await p.locator('.stage').screenshot()).toString('base64') : p.locator('.stage .figure').innerHTML()
+const open = async (p: Page, name: RegExp) => { await setup(p); await btn(p, 'Look at the movements').click(); await p.getByRole('button', { name }).click() }
+/** Switches the 3D body off, as on a phone without WebGL. */
+const without3D = (p: Page) => p.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...r: unknown[]) { return /webgl/.test(k) ? null : (f as Function).call(this, k, ...r) } as typeof f })
 const names = ['Handstand practice', '45° side bend', 'Ring dip', 'Warm-up', 'Rings-turned-out support', 'L-sit hold', 'One-arm cable punch', 'Cuff lateral raise', 'Finger-extensor band', 'Pec deck', 'Cable pushdown', 'Rope pushdown', 'Rear-delt cuff flye', 'Dead bug']
 
-test('all of them can be opened, paused, slowed and stepped through', async ({ page }) => {
+// In two halves, so that they can run side by side.
+for (const half of [0, 1]) test(`all of them can be opened, paused, slowed and stepped through (${half + 1} of 2)`, async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await setup(page); await btn(page, 'Look at the movements').click()
-  for (const n of names) {
+  for (const n of names.filter((_, i) => i % 2 === half)) {
     await page.getByRole('button', { name: new RegExp(n) }).click()
-    await expect(page.locator('.stage .figure')).toBeVisible()
+    await expect(page.locator(n === 'Finger-extensor band' ? '.stage .figure' : '.stage .solid canvas')).toBeVisible(FIRST)
     const a = await shape(page); await page.clock.runFor(1500); expect(await shape(page)).not.toBe(a)
     await btn(page, 'Pause').click(); const b = await shape(page); await page.clock.runFor(1000); expect(await shape(page)).toBe(b)
     await btn(page, 'Next position').click(); expect(await shape(page)).not.toBe(b)
@@ -18,13 +25,34 @@ test('all of them can be opened, paused, slowed and stepped through', async ({ p
   }
   expect(errors).toEqual([])
 })
-test('ring dip: second view, rings from above, muscles named', async ({ page }) => {
-  await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).click()
+test('3D: zoom, turning, muscles shown, names, credits', async ({ page }) => {
+  await open(page, /Ring dip/); const stage = page.locator('.stage'); await expect(stage.locator('.solid canvas')).toBeVisible(FIRST); await btn(page, 'Pause').click()
+  await expect(stage.getByText('pectoralis major')).toBeVisible(); const close = await shape(page)
+  await btn(page, 'Zoom out').click(); await page.clock.runFor(1500); const whole = await shape(page); expect(whole).not.toBe(close)
+  await expect(page.getByText('Rings from above')).toBeVisible(); await expect(stage.getByText('pectoralis major')).toHaveCount(0)
+  await btn(page, 'Turn around').click(); await page.clock.runFor(1500); expect(await shape(page)).not.toBe(whole)
+  await btn(page, 'Zoom in').click(); await btn(page, 'Turn around').click(); await page.clock.runFor(1500)
+  await btn(page, 'All muscles').click(); const all = await shape(page); await btn(page, 'Rotator cuff').click(); expect(await shape(page)).not.toBe(all); await expect(stage.getByText('infraspinatus')).toBeVisible()
+  await btn(page, 'Names').click(); await expect(stage.getByText('infraspinatus')).toHaveCount(0)
+  const before = await shape(page), b = (await stage.boundingBox())!; await page.mouse.move(b.x + 150, b.y + 150); await page.mouse.down(); await page.mouse.move(b.x + 230, b.y + 160, { steps: 4 }); await page.mouse.up(); expect(await shape(page)).not.toBe(before)
+  await page.getByText('About this 3D body').click(); await expect(page.getByText(/Gauthier Kervyn/)).toBeVisible()
+})
+test('3D: stepping reaches every position in turn', async ({ page }) => {
+  await open(page, /Dead bug/); await expect(page.locator('.stage .solid canvas')).toBeVisible(FIRST); await btn(page, 'Pause').click(); await btn(page, 'Next position').click()
+  const seen = new Set<string>(); for (let i = 0; i < 4; i++) { seen.add(await shape(page)); await btn(page, 'Next position').click() }
+  expect(seen.size).toBeGreaterThanOrEqual(3)
+})
+test('without 3D the drawing stays: second view, rings from above, muscles named', async ({ page }) => {
+  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /Ring dip/ }).click()
   await expect(page.getByText('Rings from above')).toBeVisible(); await expect(page.getByText('Main: chest')).toBeVisible(); await expect(page.getByText(/Tendons loaded:/)).toBeVisible()
   await btn(page, 'See from the front').click(); await expect(page.getByRole('img', { name: 'Ring dip, from the front' })).toBeVisible()
 })
-test('one-sided movements are mirrored for the other side', async ({ page }) => {
-  await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /45° side bend/ }).click()
+test('3D: the other side is the mirror image', async ({ page }) => {
+  await open(page, /45° side bend/); await btn(page, 'Pause').click(); await expect(page.getByRole('img', { name: /3D body.*left side$/ })).toBeVisible(FIRST); const left = await shape(page)
+  await btn(page, 'Show the right side').click(); await expect(page.getByRole('img', { name: /3D body.*right side$/ })).toBeVisible(); expect(await shape(page)).not.toBe(left)
+})
+test('without 3D one-sided movements are mirrored for the other side', async ({ page }) => {
+  await without3D(page); await setup(page); await btn(page, 'Look at the movements').click(); await page.getByRole('button', { name: /45° side bend/ }).click()
   await btn(page, 'Pause').click()
   await expect(page.getByRole('img', { name: /left side$/ })).toBeVisible(); await expect(page.locator('.stage .figure > g')).not.toHaveAttribute('transform', /scale/)
   await btn(page, 'Show the right side').click()
@@ -34,8 +62,8 @@ test('one-sided movements are mirrored for the other side', async ({ page }) => 
 })
 test('in a session: warm-up picture, exercise picture, and the set screen still fits', async ({ page }) => {
   await setup(page); await checkIn(page); await btn(page, /^Core/).click()
-  await page.getByRole('button', { name: /^Show how: On hands and knees/ }).click(); await expect(page.locator('.stage .figure')).toBeVisible(); await btn(page, 'Close').click()
-  await beginTraining(page); await fits(page)
+  await page.getByRole('button', { name: /^Show how: On hands and knees/ }).click(); await expect(page.locator('.stage .solid canvas')).toBeVisible(FIRST); await btn(page, 'Close').click()
+  await beginTraining(page); await expect(page.locator('.moving .solid canvas')).toBeVisible(FIRST); await fits(page)
   expect((await page.locator('.moving').boundingBox())!.height).toBeGreaterThan(150)
   await page.getByRole('button', { name: /^Enlarge/ }).click(); await expect(page.getByText('Stage 2: Back to wall').last()).toBeVisible(); await btn(page, 'Close').click()
   await expect(btn(page, 'Start practice')).toBeVisible()
