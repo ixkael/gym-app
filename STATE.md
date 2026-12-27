@@ -27,3 +27,22 @@
 - When extra sets push a session past 70 minutes, the last bonus exercise outside the focus is dropped and the warm-up screen says so (Floor Legs in Block A).
 - To settle: the Ring Push card says "no dip belt" but also "add weight" to ring dips. The app logs added weight and leaves the method to the owner.
 - Coaching text for the 32 added exercises (setup, cues, mistakes, tendons, movement) was written for the app and needs the owner's review.
+
+## Work planned: four test animations (decision point in `BUILD_BRIEF.md`, step 2)
+- Movements: `ring-dip` (side, front, ring inset; replaces the ring push-up, which left the programme), `side-bend-45` (front), `handstand-practice.2` (side), `warmup-palm-rock` (side; a warm-up step has no `views` field yet).
+- Now: `Picture` in `src/ui/Workout.tsx` is the placeholder; the warm-up list has no picture slot; `poses/` is empty; missing pose files are only warnings in `src/data/validate.ts`.
+- Rules: brief, "Showing movement". Blend bone directions, not joint positions; fixed hands and feet by inverse kinematics; pause, half speed, still poses with reduced motion; muscles and tendons never told apart by colour alone.
+- Tests: bone lengths constant to 1% and contacts within 1 cm over a whole loop (thresholds chosen here, not in the brief); each test shown to fail on a broken pose first; the exercise screen still fits 393 x 852.
+- Then stop: the owner judges the style by eye. If it is not clear enough, compare a 3D figure or video before making more.
+
+## Next session prompt
+/resume
+do:     make four test animations and publish them for me to judge
+why:    decide whether this drawing style is clear enough to learn from
+level:  B
+run:    normal
+- main exercise to draw ......... a   <- a ring dip | b ring push-up (old programme)
+- handstand stage to draw ....... a   <- a stage 2 | b stage 1
+- publish the test animations ... a   <- a yes, to try on phone | b laptop only
+- adding weight to ring dips .... c   <- a belt | b vest | c decide later
+notes:
