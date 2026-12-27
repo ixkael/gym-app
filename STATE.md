@@ -74,31 +74,34 @@
 
 ## Where this fits
 - Goal (`BUILD_BRIEF.md`; no GOALS.md, so my reading, not agreed): a phone app that guides one person through their gym week: what to do, how to do it well, how long to rest, what they lifted last time.
-- Wednesday, Thursday and the wrist-light session are complete: every exercise moves on the 3D body. Without a picture: Friday 8, Monday 5 (one shared with Friday), Saturday 6, Sunday 3, most warm-up steps, and the other stages of the skills.
-- Biggest open risk: battery and heat over a full hour on the phone; the owner found the 3D body smooth, but a whole session has not been recorded.
+- Monday, Wednesday, Thursday, Friday and the wrist-light session are complete and published: every exercise moves on the 3D body. Without a picture: Saturday 6, Sunday 3, most warm-up steps, and the other stages of the skills.
+- Biggest open risk: battery and heat over a full hour on the phone; a whole session has not been recorded.
 
 ## Work planned (plan not written yet)
-1. **Friday's eight movements**: `split-squat`, `back-extension-45`, `cable-chop`, `standing-calf-raise`, `tibialis-raise`, `hip-thrust`, `adductor-machine`, `cable-knee-drive`. Angles in `scripts/make-poses.ts`. New equipment: low step, barbell or machine pad on the hips, thigh pads, ankle cuff. Heels and toes must be able to turn about the ball of the foot; the foot is one stiff piece now. Pass: bone length 1%, fixed hands and feet 1 cm, jumps 5 cm and turns 20 degrees per 1/60 s, knee and hip angles within human range (new check).
-2. **Fresh reviews** of stills and of the code; serious faults fixed. Then publish.
-- Likely fault: the calf raise (foot in one piece), and hip and thigh muscles in a deep fold, not tried so far.
+1. **Saturday's six**: `weighted-dip`, `seated-shoulder-press`, `incline-press`, `overhead-triceps-extension`, `cable-crunch`, `cable-external-rotation`. Angles in `scripts/make-poses.ts`; texts and tempos from `exercises.yaml`. New: dip bars, a bench with a tilting back, a trunk that curls. Pass: the existing checks (bones 1%, fixed joints 1 cm, 5 cm and 20 degrees per 1/60 s, leg range), plus shoulder and elbow range, handles within 2 cm of the grip.
+2. **Sunday's three**: `ring-row`, `incline-zottman-curl`, `cable-y-raise`. Same checks.
+3. **Kneecap in deep bends**, seen in the leg press: closer to the thigh bone (`feet.py`, `rig.ts`). Pass: a fresh reader calls it gone.
+4. **Two fresh reviews** (stills, code), corrections, publish.
+- Likely fault: the shoulder with the arms overhead under load, and the belly muscles in the crunch.
 
 ## Before you pick a level
 | Way to run it | Covers | Stops for you | Subagents | Time and cost | Main risk |
 |---|---|---|---|---|---|
-| Step by step (A, normal) | split squat and calf raise | 1: after them | none | no paid compute | slow |
-| Standard (B, normal) | Friday's eight, review, publish | none expected, then the end | 2 reviewers | no paid compute | a movement looks wrong although tests pass |
-| **Long run (C, long)** | the same, then Monday's four others | only if the hip or foot cannot be made right | about 4 reviewers | about 1.5 times the standard run (guess) | a hip fault copied into many pictures; the reviews would catch it |
-- Recommendation: long run; the leg movements share the same machinery, and Thursday's long run needed no stop.
-- I would decide on my own: type of machine, viewing angles, timings; all reversible.
-- Not forecast: the forearm fault in the published pictures; the shoulder snapping in the pull-up; the bar and the throat.
+| Step by step (A, normal) | the dip and the shoulder press | 1: after them | none | no paid compute | slow |
+| Standard (B, normal) | Saturday's six, review, publish | none expected, then the end | 2 | no paid compute | a movement looks wrong although tests pass |
+| **Long run (C, long)** | steps 1-4 | only if the shoulder cannot be made right overhead | 2-4 reviewers | about the same as the leg days | a shoulder fault copied into several pictures; the reviews would catch it |
+- Recommendation: long run; the last two needed no stop, and it completes the week.
+- I would decide on my own: bench angles, viewing angles, timings; all reversible.
+- Not forecast: the Achilles tendon and the kneecap needed parts of their own; the tendon marks were beside the tendons, also in the older pictures.
 
 ## Next session prompt
 /resume
-do:     draw Friday's eight and Monday's leg movements on the 3D body, review, publish
-why:    show how to do every exercise of both leg days
+do:     draw Saturday's six and Sunday's three on the 3D body, fix the kneecap, review, publish
+why:    every exercise of the week then shows how it is done
 level:  C        <- A checkpoint | B gated | C autonomous
 run:    long     <- normal | long
-- Thursday's pictures ........... a   <- a fine | b corrections in notes | c not looked
-- your hip thrust ............... a   <- a machine | b barbell and bench
+- the leg-day pictures .......... c   <- a fine | b corrections in notes | c not looked
+- your incline press ............ a   <- a dumbbells | b machine | c barbell
 - adding weight to ring dips .... c   <- a belt | b vest | c decide later
 notes:
+Files: STATE.md (record and this prompt); scripts/make-poses.ts (body angles, section "Monday and Friday")
