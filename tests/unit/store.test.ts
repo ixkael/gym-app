@@ -4,7 +4,7 @@ import { loadFromDisk } from '../../src/data/load-node.ts'
 import { buildPlan } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
 import * as db from '../../src/store/db.ts'
-import { advance, averageReading, blockWeek, current, doNext, history, lastTime, leaveOutExtra, logSet, place, prefill, remaining, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
+import { addSet, advance, averageReading, blockWeek, current, doNext, history, lastTime, leaveOutExtra, logSet, moveTo, place, prefill, remaining, removeSet, secondsLeft, skipExercise, undoLast } from '../../src/store/workout.ts'
 import type { LoggedSet, Settings, Workout } from '../../src/store/types.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -111,4 +111,34 @@ it('other entries are backed up and restored; older backups still work', async (
   const { activities: _, ...old } = b
   await db.restore(db.readBackup(JSON.stringify(old))); expect(await db.allActivities()).toEqual([])
   expect(history(data, [{ ...workout('w'), state: 'done' }], [a]).map(p => p.pattern)).toEqual(['push', 'pull'])
+})
+
+/** Three rounds of the side bend, both sides, and two ring dips. */
+const finished = (id: string) => {
+  let w = at(workout(id), '3'); const sets: LoggedSet[] = []
+  for (let n = 0; n < 9; n++) { const r = logSet(w, draft(current(w)!.item.slot === '4' ? 10 : null, 8 + n), 1000 * (n + 1), `${id}${n}`, null); sets.push(r.set); w = r.workout }
+  return { w: { ...w, state: 'done', finishedAt: 20_000, standards: { x: { date: w.date, stage: 1, met: true } } } as Workout, sets }
+}
+it('removing a set takes both sides and moves the later ones up', () => {
+  const { sets } = finished('a'), left = removeSet(sets, 'side-bend-45', 1), bend = left.filter(s => s.exerciseId === 'side-bend-45')
+  expect(bend.map(s => [s.set, s.side])).toEqual([[1, 'left'], [1, 'right'], [2, 'left'], [2, 'right']]); expect(bend.map(s => s.id)).toEqual(['a5', 'a6', 'a7', 'a8'])
+  expect(left.filter(s => s.exerciseId === 'ring-dip')).toEqual(sets.filter(s => s.exerciseId === 'ring-dip'))
+})
+it('an added set starts from the last one; an exercise not done starts from its target', () => {
+  const { w, sets } = finished('a'), item = (slot: string) => w.plan.items.find(i => i.slot === slot)!
+  const more = addSet(w, sets, item('4')).filter(s => s.exerciseId === 'side-bend-45').slice(-2)
+  expect(more.map(s => [s.set, s.side, s.weight, s.reps])).toEqual([[4, 'left', 10, 15], [4, 'right', 10, 16]])
+  expect(addSet(w, sets, item('5b')).at(-1)).toMatchObject({ set: 1, side: null, weight: 0, reps: 12, seconds: null, workoutId: 'a' })
+  expect(addSet(w, [], item('2')).at(-1)).toMatchObject({ weight: null, reps: null, seconds: 20, stage: 2 })
+})
+it('a workout moved to an earlier day is no longer "last time"', () => {
+  const a = finished('a'), b = finished('b'), later = b.sets.map(s => ({ ...s, at: s.at + 5000_000 })), m = moveTo(b.w, later, '2027-01-06')
+  expect(lastTime([...a.sets, ...later], 'ring-dip', 'z')[0].workoutId).toBe('b')
+  expect(lastTime([...a.sets, ...m.sets].sort((x, y) => x.at - y.at), 'ring-dip', 'z')[0].workoutId).toBe('a')
+  expect(m.workout).toMatchObject({ date: '2027-01-06', standards: { x: { date: '2027-01-06' } } }); expect(m.sets.every(s => s.date === '2027-01-06')).toBe(true)
+})
+it('saving a corrected workout replaces its sets and no others', async () => {
+  const a = finished('a'), b = finished('b'); for (const x of [a, b]) { await db.saveWorkout(x.w); for (const s of x.sets) await db.saveWorkout(x.w, { add: s }) }
+  await db.replaceWorkout(a.w, removeSet(a.sets, 'ring-dip', 1)); const all = await db.allSets()
+  expect(all.filter(s => s.workoutId === 'a')).toHaveLength(8); expect(all.filter(s => s.workoutId === 'b')).toHaveLength(9)
 })

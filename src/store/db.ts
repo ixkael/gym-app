@@ -36,6 +36,14 @@ export async function saveWorkout(w: Workout, change: { add?: LoggedSet; remove?
   tx.objectStore('workouts').put(w)
   await tx.done
 }
+/** Saves a corrected workout: its sets become exactly these, all or nothing. */
+export async function replaceWorkout(w: Workout, sets: LoggedSet[]) {
+  const tx = (await db()).transaction(['workouts', 'sets'], 'readwrite')
+  for (const s of await tx.objectStore('sets').getAll()) if (s.workoutId === w.id) tx.objectStore('sets').delete(s.id)
+  for (const s of sets) tx.objectStore('sets').put(s)
+  tx.objectStore('workouts').put(w)
+  await tx.done
+}
 export async function discardWorkout(id: string) {
   const tx = (await db()).transaction(['workouts', 'sets'], 'readwrite')
   for (const s of await tx.objectStore('sets').getAll()) if (s.workoutId === id) tx.objectStore('sets').delete(s.id)

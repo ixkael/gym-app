@@ -1,5 +1,5 @@
 // How a workout moves forward. Pure functions: each returns the next state.
-import { weekOfBlock } from '../rules/plan.ts'
+import { daysBetween, weekOfBlock, type PlannedItem } from '../rules/plan.ts'
 import { restOf, type Step } from '../rules/steps.ts'
 import type { GymData } from '../data/schema.ts'
 import type { Past } from '../rules/plan.ts'
@@ -22,7 +22,7 @@ export function prefill(w: Workout, sets: LoggedSet[]): Draft {
   const before = lastTime(sets, item.exerciseId, w.id)
   const same = before.find(s => s.set === step.set && s.side === step.side) ?? before.filter(s => s.side === step.side).at(-1)
   return {
-    weight: ['plate', 'stack', 'belt', 'dumbbell'].includes(item.load) ? today.at(-1)?.weight ?? same?.weight ?? 0 : null,
+    weight: weighted(item) ? today.at(-1)?.weight ?? same?.weight ?? 0 : null,
     reps: item.reps ? same?.reps ?? item.reps[0] : null, seconds: null, harder: false,
   }
 }
@@ -37,13 +37,17 @@ export function advance(w: Workout, restStart: number | null): Workout {
   if (step >= w.steps.length) return { ...w, step, phase: { name: 'summary' } }
   return { ...w, step, phase: rest && restStart !== null ? { name: 'resting', startedAt: restStart, rest, extra: 0 } : { name: 'ready' } }
 }
+/** What a logged set keeps of its exercise, so that later programme edits never change it. */
+const about = (w: Workout, item: PlannedItem) => ({
+  workoutId: w.id, date: w.date, exerciseId: item.exerciseId, exerciseName: item.name,
+  target: { sets: item.sets, reps: item.reps, hold: item.hold, practiceSeconds: item.practiceSeconds, rir: item.rir },
+  stage: item.stage, programmeVersion: w.plan.programmeVersion,
+})
+const weighted = (item: PlannedItem) => ['plate', 'stack', 'belt', 'dumbbell'].includes(item.load)
 export function logSet(w: Workout, draft: Draft, doneAt: number, id: string, substitute: string | null): { workout: Workout; set: LoggedSet } {
   const { step, item } = current(w)!
   const set: LoggedSet = {
-    id, workoutId: w.id, date: w.date, at: doneAt, exerciseId: item.exerciseId, exerciseName: item.name,
-    target: { sets: item.sets, reps: item.reps, hold: item.hold, practiceSeconds: item.practiceSeconds, rir: item.rir },
-    set: step.set, side: step.side, ...draft, weight: substitute ? null : draft.weight, substitute,
-    stage: item.stage, programmeVersion: w.plan.programmeVersion,
+    ...about(w, item), id, at: doneAt, set: step.set, side: step.side, ...draft, weight: substitute ? null : draft.weight, substitute,
   }
   return { workout: advance(w, doneAt), set }
 }
@@ -117,3 +121,26 @@ export const history = (data: GymData, workouts: Workout[], activities: Activity
   ...workouts.filter(w => w.state === 'done').map(w => ({ date: w.date, name: w.plan.sessionName, pattern: data.programme.sessions[w.plan.sessionId]?.pattern ?? null })),
   ...activities.map(a => ({ date: a.date, name: a.title, pattern: a.pattern })),
 ]
+
+// ---------- Correcting a finished workout ----------
+/** One more set of an exercise, starting from the values of its last one. Both sides where it has two. */
+export function addSet(w: Workout, sets: LoggedSet[], item: PlannedItem): LoggedSet[] {
+  const mine = sets.filter(s => s.exerciseId === item.exerciseId), from = mine.at(-1) ?? sets.at(-1), n = Math.max(0, ...mine.map(s => s.set)) + 1
+  const extra = (item.perSide ? ['left', 'right'] as const : [null]).map((side, i): LoggedSet => {
+    const last = mine.filter(s => s.side === side).at(-1) ?? mine.at(-1)
+    return { ...about(w, item), id: crypto.randomUUID(), at: (from?.at ?? w.startedAt) + 1 + i, set: n, side, harder: false, substitute: last?.substitute ?? null,
+      weight: last ? last.weight : weighted(item) ? 0 : null, reps: last ? last.reps : item.reps?.[0] ?? null,
+      seconds: last ? last.seconds : item.reps ? null : item.hold?.[0] ?? item.practiceSeconds }
+  })
+  return [...sets, ...extra].sort((a, b) => a.at - b.at)
+}
+/** Takes a set out, both sides of it; the later ones move up. */
+export const removeSet = (sets: LoggedSet[], exerciseId: string, set: number): LoggedSet[] =>
+  sets.flatMap(s => s.exerciseId !== exerciseId || s.set < set ? [s] : s.set === set ? [] : [{ ...s, set: s.set - 1 }])
+/** Puts a workout on another day. Its times move too, because "last time" goes by them. */
+export function moveTo(w: Workout, sets: LoggedSet[], date: string): { workout: Workout; sets: LoggedSet[] } {
+  const by = daysBetween(w.date, date) * 86400000
+  if (!by) return { workout: w, sets }
+  return { workout: { ...w, date, startedAt: w.startedAt + by, finishedAt: w.finishedAt && w.finishedAt + by, standards: Object.fromEntries(Object.entries(w.standards).map(([k, a]) => [k, { ...a, date }])) },
+    sets: sets.map(s => ({ ...s, date, at: s.at + by })) }
+}

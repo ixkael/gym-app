@@ -68,3 +68,4 @@ textarea{font:inherit;color:inherit;border-radius:12px;border:1.5px solid var(--
 .zoom{position:absolute;right:10px;bottom:10px;min-height:48px;padding:6px 16px;background:var(--ink);color:#16181a;border-color:var(--ink);z-index:1}
 .whythis dl{display:grid;gap:10px;margin-top:10px}.whythis dt{font-weight:700;color:var(--rest)}
 .about{color:var(--soft);font-size:17px}.about summary{min-height:44px;padding:10px 0;cursor:pointer}.about p{margin-bottom:10px}.about a{color:var(--rest)}
+section>.big{width:100%;margin-top:14px}.past{border-top:1.5px solid var(--line);padding-top:6px}.past summary>span{display:grid;gap:2px;color:var(--ink)}.past summary .muted{font-weight:400}.past section{display:grid;gap:10px;margin:10px 0 18px}.past .bar{display:flex;align-items:center;justify-content:space-between}.pastset{display:grid;gap:10px}.past>button{width:100%}

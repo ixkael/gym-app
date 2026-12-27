@@ -4,6 +4,7 @@ import * as db from '../store/db.ts'
 import * as phone from '../phone.ts'
 import type { Activity, LoggedSet, Settings, Workout } from '../store/types.ts'
 import { ActivityScreen } from './Activity.tsx'
+import { entries, HistoryScreen, PastWorkout, type Entry } from './History.tsx'
 import { Home } from './Home.tsx'
 import { CheckInScreen } from './CheckIn.tsx'
 import { MovementsScreen } from './Motion.tsx'
@@ -21,7 +22,9 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [sets, setSets] = useState<LoggedSet[]>([])
-  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity' | 'movements'>('home')
+  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity' | 'movements' | 'history' | 'past'>('home')
+  // Where an opened entry goes back to, and which gym session is open.
+  const [back, setBack] = useState<'home' | 'history'>('home'), [past, setPast] = useState('')
   const [activities, setActivities] = useState<Activity[]>([])
   const [editing, setEditing] = useState<Activity | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,12 +63,19 @@ export function App() {
   if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} workouts={workouts} activities={activities}
     save={storeSettings} done={() => setView('home')} reload={reload} /></>
   if (view === 'movements') return <>{banner}<MovementsScreen data={data} close={() => setView('home')} /></>
-  if (view === 'activity') return <>{banner}<ActivityScreen existing={editing} close={() => setView('home')}
+  const list = entries(workouts, sets, activities)
+  const openEntry = (from: 'home' | 'history') => (e: Entry) => { setBack(from); if (e.workout) { setPast(e.id); setView('past') } else { setEditing(e.activity); setView('activity') } }
+  if (view === 'history') return <>{banner}<HistoryScreen list={list} open={openEntry('history')} close={() => setView('home')} /></>
+  const opened = workouts.find(w => w.id === past)
+  if (view === 'past' && opened) return <>{banner}<PastWorkout data={data} workout={opened} sets={sets} settings={settings} close={() => setView(back)}
+    save={(w, own) => { setWorkouts(all => [...all.filter(x => x.id !== w.id), w].sort((a, b) => a.startedAt - b.startedAt)); setSets(all => [...all.filter(s => s.workoutId !== w.id), ...own].sort((a, b) => a.at - b.at)); void save(() => db.replaceWorkout(w, own)) }}
+    remove={() => { setWorkouts(all => all.filter(x => x.id !== past)); setSets(all => all.filter(s => s.workoutId !== past)); void save(() => db.discardWorkout(past)) }} /></>
+  if (view === 'activity') return <>{banner}<ActivityScreen existing={editing} close={() => setView(back)}
     save={a => { void phone.askPersistence(); setActivities(all => [...all.filter(x => x.id !== a.id), a]); void save(() => db.saveActivity(a)) }}
     remove={id => { setActivities(all => all.filter(x => x.id !== id)); void save(() => db.deleteActivity(id)) }} /></>
   if (view === 'check') return <>{banner}<CheckInScreen data={data} settings={settings} workouts={workouts} activities={activities} sessionId={chosen}
     cancel={() => setView('home')}
     start={w => { void phone.askPersistence(); setView('home'); void update(w) }} /></>
-  return <>{banner}<Home data={data} settings={settings} workouts={workouts} sets={sets} activities={activities} openActivity={a => { setEditing(a); setView('activity') }} save={s => void storeSettings(s)}
+  return <>{banner}<Home data={data} settings={settings} workouts={workouts} activities={activities} list={list} openEntry={openEntry('home')} openHistory={() => setView('history')} logOther={() => { setBack('home'); setEditing(null); setView('activity') }} save={s => void storeSettings(s)}
     start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} openMovements={() => setView('movements')} /></>
 }
