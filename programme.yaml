@@ -1,5 +1,6 @@
-# The whole week, from Hybrid_Gym_Programme_v2.pdf and its data export
-# (both 27 December 2026). Page numbers refer to the PDF.
+# The whole week. Versions 2.0 and 2.1 came from Hybrid_Gym_Programme_v2.pdf and its data
+# export (both 27 December 2026); page numbers refer to that PDF. From version 2.2 (29 December
+# 2026) this file is the master, and `npm run make-pdf` writes the PDF from it.
 # "ASSUMPTION" marks anything the programme does not settle.
 #
 # Units: rest and holds in seconds, practice in minutes.
@@ -7,7 +8,7 @@
 # A pair is done a, then b, then rest, so the first half has rest: 0.
 
 schema_version: 1
-programme_version: "2.1"          # 2.0 was the earlier Wednesday-only version
+programme_version: "2.2"          # 2.0 was the earlier Wednesday-only version; 2.2: see about > changes
 
 # ---------- Defaults for the person's own settings ----------
 # The app copies these on first launch. After that, Settings in the app wins.
@@ -39,26 +40,35 @@ sessions:
     kind: heavy
     pattern: legs
     summary: Fixed track, no grip, done in 40 minutes.
-    minutes: {core: 26, full: 34}
+    minutes: {core: 26, full: 37}
     limits: No gripping, no wrist loading and no oblique work. You need all three for Cyr tonight.
+    why:
+      - "Cyr wheel comes in the evening, so nothing here tires the grip, the wrists or the sides of the trunk."
+      - "Machines keep the path fixed, so the legs can work hard while balance stays fresh."
+      - "The slow leg extension also trains the tendon below the kneecap."
     warmup: leg-day-short
     items:
       - {slot: "1", exercise: leg-press-45, role: main, tier: core, sets: 3, reps: [8, 10], rest: 150, rir: [1, 2]}
       - {slot: "2a", exercise: seated-leg-curl, role: pair, pair: "2", tier: core, sets: 4, reps: [10, 12], rest: 0, rir: [1, 1]}
       - {slot: "2b", exercise: leg-extension, role: pair, pair: "2", tier: core, sets: 4, reps: [12, 15], rest: 75, rir: [1, 1]}
-      - {slot: "3a", exercise: seated-calf-raise, role: pair, pair: "3", tier: bonus, sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
-      - {slot: "3b", exercise: tibialis-raise, role: pair, pair: "3", tier: bonus, sets: 3, reps: [15, 20], rest: 60, rir: [1, 1]}
+      - {slot: "3a", exercise: seated-calf-raise, role: pair, pair: "3", tier: bonus, sets: 4, reps: [12, 15], rest: 0, rir: [0, 1]}
+      - {slot: "3b", exercise: tibialis-raise, role: pair, pair: "3", tier: bonus, sets: 4, reps: [15, 20], rest: 60, rir: [1, 1]}
 
   ring-push:
     name: Ring Push
     day: wednesday
     kind: armor
     pattern: push
-    summary: Handstands first, then rings, then cables.
-    minutes: {core: 42, full: 55}
+    summary: Handstands first, then rings, then cables and light dumbbells.
+    minutes: {core: 42, full: 58}
     limits: >-
       No dip belt and no heavy dumbbell pressing. Wrists sore from Cyr? Do the
       handstands on parallettes. Still sore? Use the wrist-light session.
+    why:
+      - "Skills come first, because balance and ring control need a fresh body."
+      - "The push work uses rings, cables and light dumbbells with higher reps. The heavy push day is Saturday."
+      - "The side bend stays on Wednesday, so that the sides of the trunk have 48 hours before Friday's oblique work."
+      - "The finger band balances all the gripping of the week."
     warmup: push-day
     items:
       - {slot: "1", exercise: handstand-practice, role: skill, tier: core, practice_minutes: 10, rest: null, rir: null}
@@ -67,8 +77,8 @@ sessions:
       - {slot: "2+", exercise: l-sit-hold, role: skill, tier: core, sets: 1, hold: [15, 15], rest: null, rir: null}
       - {slot: "3", exercise: ring-dip, role: main, tier: core, sets: 3, reps: [6, 10], rest: 150, rir: [1, 2]}
       - {slot: "4", exercise: side-bend-45, role: obliques, tier: core, sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
-      - {slot: "5a", exercise: cable-punch, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], per_side: true, rest: 0, rir: [1, 1]}
-      - {slot: "5b", exercise: cuff-lateral-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "5a", exercise: cable-punch, role: pair, pair: "5", tier: bonus, sets: 4, reps: [12, 15], per_side: true, rest: 0, rir: [1, 1]}
+      - {slot: "5b", exercise: db-lateral-raise, role: pair, pair: "5", tier: bonus, sets: 4, reps: [12, 15], rest: 60, rir: [0, 1]}
       - {slot: "6", exercise: finger-extensor-band, role: armor, tier: bonus, sets: 2, reps: [20, 20], rest: 45, rir: [1, 1]}
 
   bar-pull:
@@ -79,6 +89,10 @@ sessions:
     summary: Muscle-up practice while fresh, then heavy pull-ups and strapped rows.
     minutes: {core: 42, full: 62}
     limits: Keep 48 h away from silks and bouldering. Rings for the transitions only.
+    why:
+      - "Heavy pull-ups come early, while you are fresh. Straps on the rows save the grip, which silks and Cyr need."
+      - "The hammer curl builds the muscle beside the biceps, which helps to protect the elbows."
+      - "It sits 72 hours before Sunday's pulling."
     warmup: pull-day
     items:
       - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 120, rir: null}
@@ -97,6 +111,9 @@ sessions:
     summary: For weeks when silks or bouldering replaces Sunday's Ring Pull.
     minutes: {core: 48, full: 65}
     limits: Keep 48 h away from silks and bouldering. Rings for the transitions only.
+    why:
+      - "Silks replaces Sunday's Ring Pull, so the face pull moves here. The muscle-up practice stays first."
+      - "Extra pull-up and row sets protect the back's weekly total. Climbing the silks adds more that is not counted."
     warmup: pull-day
     items:
       - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 120, rir: null}
@@ -114,13 +131,17 @@ sessions:
     summary: Handstands, then one leg at a time, then hips and rotation.
     minutes: {core: 43, full: 67}
     limits: No bare-handed heavy gripping (you pulled yesterday) and no hard slacklining straight after.
+    why:
+      - "One leg at a time and free standing, so balance and hips work too. Monday's version uses machines."
+      - "It sits three days before Cyr, so the legs are fresh again on Monday."
+      - "The Pallof press trains the trunk not to turn. Turning itself you practise in the wheel."
     warmup: leg-day
     items:
       - {slot: "1", exercise: handstand-practice, role: skill, tier: core, practice_minutes: 7, rest: null, rir: null,
          cue: "On parallettes, before anything else.", skip_if: yoga-last-night}
       - {slot: "2", exercise: split-squat, role: main, tier: core, sets: 3, reps: [8, 12], per_side: true, rest: 90, rir: [1, 2]}
       - {slot: "3", exercise: back-extension-45, role: builder, tier: core, sets: 3, reps: [10, 15], rest: 105, rir: [1, 2]}
-      - {slot: "4", exercise: cable-chop, role: obliques, tier: core, sets: 3, reps: [10, 15], per_side: true, rest: 60, rir: [1, 1]}
+      - {slot: "4", exercise: pallof-press, role: obliques, tier: core, sets: 3, reps: [10, 12], per_side: true, rest: 60, rir: [1, 1]}
       - {slot: "5a", exercise: standing-calf-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [12, 15], rest: 0, rir: [0, 1]}
       - {slot: "5b", exercise: tibialis-raise, role: pair, pair: "5", tier: bonus, sets: 3, reps: [15, 20], rest: 45, rir: [1, 1], cue: Slow lower.}
       - {slot: "6", exercise: hip-thrust, role: builder, tier: bonus, sets: 3, reps: [10, 12], rest: 105, rir: [1, 2]}
@@ -132,18 +153,24 @@ sessions:
     day: saturday
     kind: heavy
     pattern: push
-    summary: Heavy dips, then press overhead and on the incline.
-    minutes: {core: 40, full: 51}
+    summary: Heavy dips, presses overhead and on the incline, then a fly.
+    minutes: {core: 43, full: 61}
     limits: No rings and no handstands. No barbell overhead press.
+    why:
+      - "The heavy push day: dips with a belt and dumbbells, no rings. The two push days complete each other."
+      - "The pec deck is the only chest exercise here that does not need the triceps. It comes after the presses, so that they stay strong."
+      - "The last raise is seated, because tired people swing."
+      - "The abs exercise saves the grip, because silks usually comes tomorrow. This is the first gym day to drop when you are tired."
     warmup: push-day
     items:
       - {slot: "1", exercise: weighted-dip, role: main, tier: core, sets: 3, reps: [6, 8], rest: 180, rir: [1, 2]}
       - {slot: "2", exercise: seated-shoulder-press, role: builder, tier: core, sets: 3, reps: [8, 10], rest: 120, rir: [1, 2]}
       - {slot: "3", exercise: incline-press, role: builder, tier: core, sets: 3, reps: [8, 10], rest: 120, rir: [1, 2]}
-      - {slot: "4a", exercise: overhead-triceps-extension, role: pair, pair: "4", tier: core, sets: 3, reps: [10, 15], rest: 0, rir: [0, 1]}
-      - {slot: "4b", exercise: cuff-lateral-raise, role: pair, pair: "4", tier: core, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
-      - {slot: "5", exercise: cable-crunch, role: core, tier: bonus, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
-      - {slot: "6", exercise: cable-external-rotation, role: armor, tier: bonus, sets: 2, reps: [12, 15], per_side: true, rest: 45, rir: [2, 2]}
+      - {slot: "4", exercise: pec-deck, role: isolation, tier: bonus, sets: 3, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "5a", exercise: overhead-triceps-extension, role: pair, pair: "5", tier: core, sets: 4, reps: [10, 15], rest: 0, rir: [0, 1]}
+      - {slot: "5b", exercise: seated-db-lateral-raise, role: pair, pair: "5", tier: core, sets: 4, reps: [12, 15], rest: 60, rir: [0, 1]}
+      - {slot: "6", exercise: reverse-crunch, role: core, tier: bonus, sets: 4, reps: [10, 15], rest: 60, rir: [0, 1]}
+      - {slot: "7", exercise: cable-external-rotation, role: armor, tier: bonus, sets: 2, reps: [12, 15], per_side: true, rest: 45, rir: [2, 2]}
 
   ring-pull:
     name: Ring Pull
@@ -153,6 +180,10 @@ sessions:
     summary: Crisp transitions, then posture.
     minutes: {core: 34, full: 44}
     limits: Skip in silks weeks. Keep 48 h away from bouldering. No oblique work, because Cyr is tomorrow.
+    why:
+      - "Muscle-up transitions first, while fresh. Then rows and face pulls for the upper back and the shoulders."
+      - "Silks replaces this workout. Both load the finger flexors, the inner elbow and the biceps tendon, and doing both within two days raises the risk of overuse."
+      - "No oblique work, because Cyr is the next day."
     warmup: pull-day
     items:
       - {slot: "1", exercise: muscle-up-transition, role: skill, tier: core, sets: 4, reps: [1, 2], rest: 150, rir: null}
@@ -168,10 +199,14 @@ sessions:
     pattern: push
     summary: Gentle on the wrists. Replaces Ring Push or Iron Push when needed.
     minutes: {core: 40, full: 40}
+    why:
+      - "It keeps push training going when the wrists need rest: nothing here presses on a bent wrist."
+      - "It uses 2 to 3 reps in reserve throughout, because the aim is to recover while keeping the habit."
     warmup: push-day                # ASSUMPTION: loads_wrists steps are "skip if sore"
     items:                          # rest 60-90 s and 2-3 RIR throughout, p4
       - {slot: "1", exercise: pec-deck, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
-      - {slot: "2", exercise: cuff-lateral-raise, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
+      - {slot: "2", exercise: db-lateral-raise, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3],
+         cue: "Wrists straight. If gripping hurts, use a lateral raise machine."}
       - {slot: "3", exercise: rope-pushdown, tier: core, sets: 3, reps: [12, 15], rest: [60, 90], rir: [2, 3]}
       - {slot: "4", exercise: rear-delt-cable-flye, tier: core, sets: 2, reps: [15, 20], rest: [60, 90], rir: [2, 3]}
       - {slot: "5", exercise: dead-bug, tier: core, sets: 2, reps: [8, 8], per_side: true, rest: [60, 90], rir: [2, 3]}
@@ -241,6 +276,126 @@ explanations:
     yellow: A lighter day is suggested.
     red: Rest is suggested.
 
+# ---------- The programme explained ----------
+# Shown under "The programme explained" and printed in the PDF. Mostly from the PDF of 27 December
+# 2026, shortened, without clock times; brought up to date for version 2.2. Edit freely.
+about:
+  # What the weekly count is compared with. Sets count 1 for the main muscles and 1/2 for helping ones.
+  targets:
+    - {name: Large muscles, from: 8, to: 12, muscles: [chest, lats, upper-mid-back, quads, hamstrings, glutes]}
+    - {name: Smaller muscles, from: 6, to: 12, muscles: [side-delts, rear-delts, triceps, biceps-brachialis, obliques, calves, tibialis]}
+    - {name: Support muscles, from: 2, to: null, muscles: [front-delts, forearms-grip, rotator-cuff, serratus, front-abs, adductors, hip-flexors]}
+  sections:
+    - id: idea
+      title: The idea
+      items:
+        - {text: "Six different gym sessions a week, built around Cyr wheel on Mondays and aerial silks on most Sundays."}
+        - {name: The aim, text: "Build muscle everywhere, practise several skills, and keep the tendons that your activities depend on strong. No muscle is pushed to its maximum, so there is room for everything else."}
+        - {name: Heavy days, text: "Machines, bar, belt and dumbbells. Lower reps, longer rests."}
+        - {name: Armor days, text: "Rings, cables and single-leg work. Skills, higher reps, and the smaller muscles and tendons that protect your joints."}
+        - {name: Why six days in a row works, text: "The load moves around. Push, pull and legs each come back only after 72 hours. Obliques are the exception, at 48 hours, with a different movement each time."}
+        - {name: Fixed limits, text: "No standing barbell load on the spine. No separate arm day. No grinding on rings or in a false grip. Gym sessions stay under 70 minutes. Tuesday stays free."}
+    - id: week
+      title: The week, and what can move
+      items:
+        - {name: "Monday: Machine Legs, then Cyr", text: "Cannot move, because Cyr is fixed."}
+        - {name: "Tuesday: rest", text: "Cannot move. It is the only full rest day. Juggling or an easy slackline is fine."}
+        - {name: "Wednesday: Ring Push, then VO2 intervals", text: "Can swap with Saturday. The side bend stays on Wednesday."}
+        - {name: "Thursday: Bar Pull", text: "Can swap with Sunday, but only in weeks without silks. The best evening for yoga."}
+        - {name: "Friday: Floor Legs", text: "Cannot move. It sits three days before Cyr."}
+        - {name: "Saturday: Iron Push", text: "Can swap with Wednesday. The first gym day to drop when you are tired."}
+        - {name: "Sunday: silks or Ring Pull", text: "Decide by Thursday, because Bar Pull changes."}
+    - id: sets
+      title: How many sets, and why
+      table: weekly-sets
+      items:
+        - {name: Why 8 to 12 sets and not more?, text: "More weekly sets tend to build more muscle, but each one adds less [2]. This range leaves recovery for skills and activities. The blocks push one area at a time."}
+        - {name: Why count half sets?, text: "Counting a helping muscle as half a set fitted the research data better than counting it fully or not at all [2]."}
+        - {name: Why a fourth set only in some places?, text: "They went to small muscles, on the days with time to spare: calves and shins, side delts, serratus and abs. The triceps get one too, because the two halves of a pair share their sets. A fourth set everywhere would take Thursday to about 75 minutes and Friday to about 83."}
+        - {name: Why is the upper back above its range?, text: "Only in weeks without silks, and largely through half sets from raises, curls and pulls. Silks weeks bring it back to 12."}
+        - {name: Skills and activities, text: "They are not counted, so the real total is higher. Climbing the silks adds work for the lats, for example."}
+        - {name: Core only?, text: "Calves, serratus, rear delts, abs and hips lose the most. Do not do Core only for more than two weeks in a row."}
+    - id: blocks
+      title: The seven-week blocks
+      table: blocks
+      items:
+        - {text: "Three rotating blocks keep the variety without overloading any one week. The weekly plan stays as written, apart from one skill focus and one muscle focus. Start with Block A."}
+        - {name: Block A skills, text: "Muscle-up transitions, handstands and ring support. Nothing is turned down."}
+        - {name: Block B skills, text: "Tuck front lever takes the place of the transitions on Sunday and in silks weeks. Other Thursdays keep 2 easy single transitions. Handstands continue."}
+        - {name: Block C skills, text: "Pistol squats to a box take the place of split squats. Ring support drops to 1 set, and handstands are on Wednesday only."}
+        - {name: Week 1, text: "3 reps in reserve on everything. Find your weights."}
+        - {name: Weeks 2 to 6, text: "The listed reps in reserve. Add reps first, then weight. The block's focus gets one extra set, and from week 4 a second one if you recover well."}
+        - {name: Week 7, text: "The easy week: half the sets, 3 to 4 reps in reserve, no VO2 intervals. Cyr and silks stay, kept easy."}
+        - {name: Tuck front lever and skin-the-cat, text: "Paused, because both load the front of the elbow and shoulder, which silks and pull-ups already load. The front lever returns in Block B. Skin-the-cat can return, with feet assisted, after one full Block B without pain."}
+        - {name: If a session gets too long, text: "When the extra sets take it past 70 minutes, a bonus exercise outside the focus is dropped."}
+    - id: progress
+      title: Adding weight, and when to hold back
+      items:
+        - {name: Adding weight, text: "Stay at the same weight until every set reaches the top of the rep range with the listed reps in reserve. Then add the smallest step you can."}
+        - {name: Checking your estimate, text: "People misjudge how close they are to failure by about one rep on average, and by more in long sets [4]. Every 4 to 6 weeks, take the last set of one machine exercise to the point where form breaks. Never do this on rings or in a false grip."}
+        - {name: Pain, text: "Sharp pain, pain at one exact spot, or stiffness that is worse the next morning: change that exercise to a cuff or machine version, or cut its load, for one week. Still there after two weeks? See a physiotherapist."}
+        - {name: Missed a session?, text: "Skip it and carry on with the week. Do not move it into Tuesday or stack it onto another day."}
+        - {name: Too much in one week?, text: "Remove work in this order: bonus exercises, VO2 intervals, Iron Push, then Machine Legs."}
+        - {name: Only 20 minutes?, text: "Do 2 or 3 sets of the main exercise, then one oblique or armor exercise, and leave."}
+    - id: status
+      title: Green, Yellow and Red days
+      items:
+        - {text: "Compare last night's average sleeping heart rate with your average over the last 14 normal nights. Do not use a reading taken while awake."}
+        - {name: Green, text: "Up to 3 bpm above your average. Train as planned."}
+        - {name: Yellow, text: "4 to 6 bpm above, or soreness of 5 out of 10 or more in the muscles you are about to train. Core only, with 3 reps in reserve. Wednesday becomes the wrist-light session."}
+        - {name: Red, text: "7 bpm or more above, or over 70 bpm, or two Yellow nights in a row. Soreness alone does not count towards this. No gym."}
+        - {name: Handstands and ring skills, text: "Green: as planned. Yellow and Red: none."}
+        - {name: "Cyr, silks, climbing", text: "Yellow: go, but only familiar moves, and leave when your grip fades. Red: skip, including Monday's Cyr."}
+        - {name: VO2 intervals, text: "Only on Green days."}
+        - {name: "Easy cycling, juggling", text: "Fine on Yellow, under 120 bpm. On Red, walk or rest."}
+    - id: activities
+      title: Fitting in your activities
+      items:
+        - {text: "Activities count as training. When you add one, it takes the place of the gym work that loads the same tissue."}
+        - {name: Does it load the grip and elbows?, text: "Silks, climbing, pole, trapeze. It counts as a pull session. Keep 48 hours between it and any other pull session."}
+        - {name: Does it load bent wrists or pressing?, text: "Vinyasa, handstand class, acro. It counts as a push session. Keep 24 hours between it and Ring Push, Iron Push or handstands."}
+        - {name: Does it load the legs hard?, text: "Running, hiking, jumping. It counts as a leg session. Keep 36 hours between it and Machine Legs or Floor Legs."}
+        - {name: Eight hard sessions a week at most, text: "Count gym, Cyr, silks, climbing and VO2. The standard week is already at 8, so one in means one out."}
+        - {name: Cyr wheel, text: "Sore wrists on Wednesday? Do the handstands on parallettes, or the wrist-light session."}
+        - {name: Aerial silks, text: "Replaces Ring Pull, and Thursday uses the silks-week version. Silks and then Cyr the next day is the one accepted grip clash, so keep Monday morning grip-free."}
+        - {name: Extra silks midweek, text: "Skip whichever pull session is within 48 hours. Never two pull sessions and two silks sessions in one week."}
+        - {name: Bouldering, text: "Without silks, on Sunday instead of Ring Pull. In a silks week, only on Thursday instead of Bar Pull, with 3 sets each of strapped rows and face pulls the same day. When you boulder on Sunday, Thursday uses the silks-week version."}
+        - {name: Yoga, text: "Best on Thursday evening, then skip Friday's handstands. On a Wednesday or Saturday, do the wrist-light session instead of the push session."}
+        - {name: Slackline, text: "Tuesday (easy), Thursday or Sunday morning, 10 to 20 minutes. Not straight after Floor Legs, when tired ankles roll more easily."}
+    - id: fuel
+      title: VO2 intervals, food and caffeine
+      items:
+        - {name: VO2 intervals, text: "On a bike, about 35 minutes. 10 min easy. Then 2 rounds of 10 × (30 s hard, 15 s easy), with 3 min easy between rounds. 5 min easy to finish. Hard means 8 to 9 out of 10: you can say only a word or two. Build to 13 repeats per round, then to 3 rounds."}
+        - {name: Protein, text: "About 1.6 to 2.0 g per kg of body weight a day, over 3 to 5 meals. Beyond about 1.6 g/kg, extra protein added no further muscle on average in a review of 49 studies [5]."}
+        - {name: Energy, text: "Eat at maintenance or slightly above. If weight and lifts are both flat for 3 weeks, add 150 to 200 kcal a day."}
+        - {name: Before an early session, text: "20 to 30 g of fast carbs and 15 to 20 g of whey, 15 to 20 minutes before."}
+        - {name: After VO2, text: "A full meal with carbs, protein and salt."}
+        - {name: Caffeine, text: "None after 10:30, and no extra on Yellow days."}
+    - id: why
+      title: More reasons behind the plan
+      items:
+        - {name: Why 72 hours between similar sessions?, text: "In one study, muscle and tendon protein building peaked about 24 hours after exercise and was falling, but still raised, at 72 hours [1]. The gap is a cautious choice, not a biological limit."}
+        - {name: Why does silks replace Ring Pull?, text: "Both load the finger flexors, inner elbow and biceps tendon. Doing both within two days raises the risk of overuse there."}
+        - {name: Why pairs?, text: "Pairing exercises saves time, and studies so far show similar muscle growth [3]. Heavy main lifts stay unpaired."}
+        - {name: Why no arm day?, text: "Biceps and triceps reach their range without one, and your elbows already work hard."}
+        - {name: Why does each session have its own equipment?, text: "It stops them blurring into the same favourite lifts."}
+        - {name: How sure is this?, text: "The 24, 36 and 48-hour gaps, the heart rate limits and the cap of 8 sessions are practical rules of thumb, not research findings. This plan is general training guidance, not medical advice."}
+    - id: changes
+      title: What changed in version 2.2, and why
+      items:
+        - {name: Dumbbell lateral raises instead of the cuff version, text: "You prefer dumbbells, and they train the side delts about as well. Standing on Wednesday, seated on Saturday."}
+        - {name: Pec deck on Saturday, text: "Neither push day had a fly. It works the chest without the triceps."}
+        - {name: Reverse crunch instead of the kneeling cable crunch, text: "The same muscle, and it still saves the grip for silks."}
+        - {name: Pallof press instead of the cable chop, text: "It trains resisting a turn instead of turning. That gives up some strength in turning, which Cyr still trains."}
+        - {name: Fourth sets on seven exercises, text: "Calf and tibialis raises on Monday, punch and lateral raise on Wednesday, triceps, lateral raise and abs on Saturday."}
+        - {name: "Not added: pelican curls", text: "They work the biceps in a deep stretch, but load the biceps tendon and the front of the shoulder hard, which pull-ups and silks already load. Look at them again after a Block B without pain. Ring curls with the feet on the floor are the gentler first step."}
+  sources:
+    - {name: "[1] Miller et al. 2005", url: "https://pubmed.ncbi.nlm.nih.gov/16002437"}
+    - {name: "[2] Pelland et al., preprint, SportRxiv 460", url: null}
+    - {name: "[3] Zhang et al. 2025, PMC12011898", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12011898"}
+    - {name: "[4] Halperin et al. 2022", url: "https://pubmed.ncbi.nlm.nih.gov/34542869"}
+    - {name: "[5] Morton et al. 2018", url: "https://pubmed.ncbi.nlm.nih.gov/28698222"}
+
 # ---------- Rules ----------
 rules:
 
@@ -277,14 +432,15 @@ rules:
       focus:
         - {exercise: side-bend-45}
         - {exercise: chest-supported-row}
-        - {exercise: cable-chop}
+        - {exercise: pallof-press}
     B:
       name: Lever and shoulders
       start_requires: >-
         Muscle-up stage 2 or higher, and 4 weeks without elbow or
         front-of-shoulder pain. If not, do Block C first.
       focus:
-        - {exercise: cuff-lateral-raise}
+        - {exercise: db-lateral-raise}
+        - {exercise: seated-db-lateral-raise}
         - {exercise: rear-delt-cable-flye}
         - {exercise: face-pull, sessions: [bar-pull-silks]}
         - {exercise: cross-body-hammer-curl}

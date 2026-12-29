@@ -12,7 +12,8 @@ A phone web app that guides one person through their own gym programme: what to 
 | `programme.yaml` | Wednesday's session, its wrist-light replacement, the warm-up and the rules |
 | `Hybrid_Gym_Programme_v2.pdf` | The original programme, for reference |
 
-The YAML files are the master copy. The app never reads the PDF. If the two disagree, ask the owner.
+The YAML files are the master copy. The app never reads the PDF. If the two disagree, ask the owner. Since version 2.2 the PDF is printed from the YAML (`npm run make-pdf`).
+
 
 ## The user
 

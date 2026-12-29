@@ -7,6 +7,7 @@
     "dev": "vite",
     "check-data": "tsx scripts/check-data.ts",
     "make-poses": "tsx scripts/make-poses.ts",
+    "make-pdf": "tsx scripts/make-pdf.ts",
     "build": "npm run check-data && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run tests/unit",

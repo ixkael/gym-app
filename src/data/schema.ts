@@ -76,6 +76,8 @@ const sessionSchema = z.strictObject({
   name: text, day: day.nullable(), kind: text, pattern: z.enum(['push', 'pull', 'legs']), summary: text,
   minutes: z.strictObject({ core: z.number(), full: z.number() }),
   limits: text.optional(), warmup: text,
+  /** Why this workout is built this way, shown before it starts. */
+  why: z.array(text).min(1),
   items: z.array(itemSchema).min(1),
 })
 const block = z.strictObject({
@@ -114,6 +116,13 @@ export const programmeFile = z.strictObject({
     soreness: z.array(z.strictObject({ from: z.number().int().min(0).max(10), text })).min(1)
       .refine(l => l[0].from === 0 && l.every((x, i) => !i || x.from > l[i - 1].from), 'start at 0 and go up'),
     soreness_note: text, rir: text, status: z.strictObject({ green: text, yellow: text, red: text }),
+  }),
+  /** The reasoning behind the programme: read in the app and printed in the PDF. */
+  about: z.strictObject({
+    targets: z.array(z.strictObject({ name: text, from: z.number(), to: z.number().nullable(), muscles: z.array(text).min(1) })),
+    sections: z.array(z.strictObject({ id, title: text, /** Worked out from the programme itself. */ table: z.enum(['weekly-sets', 'blocks']).optional(),
+      items: z.array(z.strictObject({ name: text.optional(), text })).min(1) })).min(1),
+    sources: z.array(z.strictObject({ name: text, url: z.url().nullable() })),
   }),
   rules: z.strictObject({
     daily_status: z.strictObject({

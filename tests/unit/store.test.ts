@@ -24,7 +24,7 @@ it('logs every set of a full session, then reaches the summary', () => {
     if (current(w)!.step.kind === 'easy') { w = advance(w, null); continue }
     const r = logSet(w, draft(10, 12), 1000 + w.step, 's' + w.step, null); sets.push(r.set); w = r.workout
   }
-  expect(w.phase.name).toBe('summary'); expect(sets).toHaveLength(1 + 3 + 1 + 3 + 8 + 9 + 2)
+  expect(w.phase.name).toBe('summary'); expect(sets).toHaveLength(1 + 3 + 1 + 3 + 8 + 12 + 2)
   expect(sets[1]).toMatchObject({ exerciseName: 'Rings-turned-out support hold', stage: 2, programmeVersion: data.programme.programme_version, target: { hold: [20, 30] } })
 })
 it('rest runs from the moment the set ended, whatever the phone did since', () => {
@@ -37,8 +37,8 @@ it('prefills from last time, then from today', () => {
   expect(prefill(w, [old])).toMatchObject({ weight: 20, reps: 14 })
   const now = { ...old, id: 'n', workoutId: 'new', weight: 22.5, at: 9 }
   expect(prefill(w, [old, now]).weight).toBe(22.5)
-  expect(lastTime([old, now], 'cuff-lateral-raise', 'new')).toEqual([old])
-  expect(lastTime([{ ...old, substitute: 'Other' }], 'cuff-lateral-raise', 'new')).toEqual([])
+  expect(lastTime([old, now], 'db-lateral-raise', 'new')).toEqual([old])
+  expect(lastTime([{ ...old, substitute: 'Other' }], 'db-lateral-raise', 'new')).toEqual([])
 })
 it('undo returns to the same set with its values', () => {
   const start = at(workout('a'), '4'), r = logSet(start, draft(10, 12), 5, 'x', null), u = undoLast(r.workout, [r.set])!
@@ -46,7 +46,7 @@ it('undo returns to the same set with its values', () => {
 })
 it('skipping half a pair keeps the other half', () => {
   const w = skipExercise(at(workout('a'), '5a'))
-  expect(w.steps.slice(w.step).map(s => w.plan.items[s.item].slot)).toEqual(['5b', '5b', '5b', '6', '6'])
+  expect(w.steps.slice(w.step).map(s => w.plan.items[s.item].slot)).toEqual(['5b', '5b', '5b', '5b', '6', '6'])
 })
 const slots = (w: Workout) => w.steps.slice(w.step).filter(s => s.kind === 'set').map(s => w.plan.items[s.item].slot)
 it('another exercise can come first; nothing is lost and rests stay right', () => {
@@ -72,10 +72,10 @@ it('leaving out the extra set drops both sides and nothing else', () => {
 })
 it('leaving out one half of a pair leaves out the other, and the end of the session is the end', () => {
   const plan = buildPlan(data, { sessionId: 'ring-push', block: 'B', week: 3, status: 'green', length: 'full', stages: settings.stages, day: 'wednesday', secondExtraSet: false, yogaLastNight: false })
-  const w = { ...workout('b'), plan, steps: buildSteps(plan, data.programme.warmups['push-day']) }, left = leaveOutExtra(reach(w, '5a', 4))
-  expect(left.plan.items.filter(i => i.pair).map(i => [i.sets, i.extra])).toEqual([[3, 0], [3, 0]]); expect(slots(left).every(s => s === '6')).toBe(true)
+  const w = { ...workout('b'), plan, steps: buildSteps(plan, data.programme.warmups['push-day']) }, left = leaveOutExtra(reach(w, '5a', 5))
+  expect(left.plan.items.filter(i => i.pair).map(i => [i.sets, i.extra])).toEqual([[4, 0], [4, 0]]); expect(slots(left).every(s => s === '6')).toBe(true)
   // The first half is done, the second left out: the rest of the pair still runs, from the end of that set.
-  const half = leaveOutExtra(reach(w, '5b', 4), 99); expect(half.phase).toMatchObject({ name: 'resting', startedAt: 99 }); expect(half.plan.items.filter(i => i.pair).map(i => i.sets)).toEqual([4, 3])
+  const half = leaveOutExtra(reach(w, '5b', 5), 99); expect(half.phase).toMatchObject({ name: 'resting', startedAt: 99 }); expect(half.plan.items.filter(i => i.pair).map(i => i.sets)).toEqual([5, 4])
   // The extra set is the very last one: leaving it out ends the session.
   const end = (x: Workout) => { const last = x.steps.findLastIndex(s => x.plan.items[s.item].slot === '4'); return { ...x, steps: x.steps.slice(0, last + 1) } }
   const done = leaveOutExtra(reach(end(workout('c')), '4', 4)); expect(done.phase.name).toBe('summary'); expect(done.steps.at(-1)!.rest).toBeNull()

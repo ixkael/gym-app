@@ -1132,6 +1132,52 @@ const BELLS = [{ kind: 'dumbbell', to: 'L' }, { kind: 'dumbbell', to: 'R' }]
   })
 }
 
+// ---------- Dumbbell lateral raise, standing and seated ----------
+{
+  const HIP: V = [0, 0.52, 0], BACK = 8, low: [V, V] = [[0.06, -1, 0.16], [0.14, -1, 0.1]], high: [V, V] = [level(68, 3), level(60, 3)]
+  const raise = (base: () => Joints, [upper, fore]: [V, V]) => { const j = base(); for (const s of S) armAlong(j, s, upper, fore); return j }
+  const upright = () => stand({ hip: [0, 0.925, 0], lean: 1, feet: { L: [0, 0.13], R: [0, 0.13] } }), sitting = () => seated(HIP, BACK, 0, 0.42, 0.2)
+  const palms = pair(facing(high[1], [0, -1, 0]))
+  // Up 1 s, top 1 s, down 2 s, as in the version with cuffs.
+  const poses = (base: () => Joints, contacts: string[]) => [{ move: 2, hold: 0, contacts, palms: INWARD, joints: raise(base, low) }, { move: 1, hold: 1, contacts, palms, joints: raise(base, high) }]
+  save('db-lateral-raise', { views: ['front'], look_down: 18, anchor: ANKLES, props: [{ kind: 'floor', from: -0.4, to: 0.6 }, ...BELLS], poses: poses(upright, FEET) })
+  save('seated-db-lateral-raise', { views: ['front'], look_down: 18, anchor: ['pelvis'], props: [{ kind: 'floor', from: -0.65, to: 0.75 }, ...bench(HIP, BACK), ...BELLS], poses: poses(sitting, ['pelvis', ...FEET]) })
+}
+
+// ---------- Reverse crunch, head up on a bench at 25 degrees ----------
+{
+  const SLOPE = 65, up = dir(-SLOPE), out = dir(90 - SLOPE), WAIST: V = [-0.2, 0.67, 0]
+  /** The chest stays on the bench; `curl` turns the pelvis towards the ribs. The hands hold the bench behind the head. */
+  const pose = (curl: number, thigh: number, shin: number) => {
+    const j = body([0, 0, 0], { lumbar: dir(-SLOPE - curl), thorax: up, head: dir(-SLOPE + 6), shrug: 4, thigh: s => add(dir(thigh), [0, 0, side(s) * 0.04]), shin: () => dir(shin), foot: () => dir(shin - 50) })
+    move(j, sub(WAIST, j.waist))
+    for (const s of S) arm(j, s, add(add(j.neck, mul(up, 0.4)), add(mul(out, -0.08), [0, 0, side(s) * 0.17])), add(up, mul(out, -0.25)), add(mul(out, 1), add(mul(up, 0.5), [0, 0, side(s) * 0.35])))
+    return j
+  }
+  const contacts = ['handL', 'handR', 'neck', 'waist'], mid = add(add(WAIST, mul(up, 0.28)), mul(out, -0.15)), low = add(mid, mul(up, -0.45)), top = add(mid, mul(up, 0.4)), under = (p: V): V => r3(add(p, mul(out, -0.05)))
+  save('reverse-crunch', {
+    views: ['side'], anchor: ['waist'],
+    props: [{ kind: 'floor', from: -1.35, to: 0.75 }, { kind: 'cushion', at: r3(mid), size: [0.07, 1.16, 0.28], tilt: -SLOPE },
+      ...[low, top].map(p => ({ kind: 'beam', from: [under(p)[0], 0.02, 0], to: under(p), width: 0.06 })), { kind: 'beam', from: [under(low)[0], 0.03, 0], to: [under(top)[0], 0.03, 0], width: 0.06 }],
+    poses: [{ move: 2.5, hold: 0.3, contacts, palms: INWARD, joints: pose(0, 28, 122) }, { move: 1.3, hold: 0.6, contacts, palms: INWARD, joints: pose(42, -38, 62) }],
+  })
+}
+
+// ---------- Pallof press: the cable on the right, the chest stays straight ahead ----------
+{
+  const Y = 1.27, pose = (reach: number) => {
+    const j = stand({ hip: [0, 0.915, 0], lean: 2, feet: { L: [0, 0.17], R: [0, 0.17] } })
+    for (const s of S) arm(j, s, [reach, Y + (s === 'R' ? 0.045 : -0.045), side(s) * 0.032], [1, 0, -side(s) * 0.12], [-0.3, -1, side(s) * 0.7])
+    return j
+  }
+  save('pallof-press', {
+    views: ['front'], look_down: 20, drawn_side: 'right', one_side: { obliques: 'R' }, guided: ['handL', 'handR'], anchor: ANKLES,
+    props: [{ kind: 'floor', from: -0.5, to: 0.8 }, column(0.4, 1.0, 1.7), { kind: 'cable', from: [0.4, Y, 0.93], to: 'R', grip: 'handle', shared: true }],
+    // Out 1.5 s, hold 2 s, back 2 s: the tempo in exercises.yaml.
+    poses: [{ move: 2, hold: 0.4, contacts: FEET, palms: INWARD, joints: pose(0.28) }, { move: 1.5, hold: 2, contacts: FEET, palms: INWARD, joints: pose(0.605) }],
+  })
+}
+
 // ---------- Movements of later blocks, and the first stage of the muscle-up ----------
 // ---------- Tuck front lever on the rings ----------
 {

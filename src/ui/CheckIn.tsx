@@ -94,6 +94,7 @@ export function CheckInScreen({ data, settings, workouts, activities, sessionId,
         {replacement && <button className="quiet" onClick={() => go(replacement, 'full')}>{wl!.name} instead</button>}
       </>}
       {session.limits && <p className="muted">{session.limits}</p>}
+      <details className="chapter"><summary>Why {session.name} is built this way</summary><ul>{session.why.map(w => <li key={w}>{w}</li>)}</ul></details>
     </main>
   }
   return <main className="page">

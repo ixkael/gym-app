@@ -3,6 +3,7 @@ import data from 'virtual:gym-data'
 import * as db from '../store/db.ts'
 import * as phone from '../phone.ts'
 import type { Activity, LoggedSet, Settings, Workout } from '../store/types.ts'
+import { AboutScreen } from './About.tsx'
 import { ActivityScreen } from './Activity.tsx'
 import { entries, HistoryScreen, PastWorkout, type Entry } from './History.tsx'
 import { Home } from './Home.tsx'
@@ -22,7 +23,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [sets, setSets] = useState<LoggedSet[]>([])
-  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity' | 'movements' | 'history' | 'past'>('home')
+  const [view, setView] = useState<'home' | 'check' | 'settings' | 'activity' | 'movements' | 'about' | 'history' | 'past'>('home')
   // Where an opened entry goes back to, and which gym session is open.
   const [back, setBack] = useState<'home' | 'history'>('home'), [past, setPast] = useState('')
   const [activities, setActivities] = useState<Activity[]>([])
@@ -63,6 +64,7 @@ export function App() {
   if (!settings || view === 'settings') return <>{banner}<SettingsScreen data={data} first={!settings} settings={settings ?? defaults} workouts={workouts} activities={activities}
     save={storeSettings} done={() => setView('home')} reload={reload} /></>
   if (view === 'movements') return <>{banner}<MovementsScreen data={data} close={() => setView('home')} /></>
+  if (view === 'about') return <>{banner}<AboutScreen data={data} close={() => setView('home')} /></>
   const list = entries(workouts, sets, activities)
   const openEntry = (from: 'home' | 'history') => (e: Entry) => { setBack(from); if (e.workout) { setPast(e.id); setView('past') } else { setEditing(e.activity); setView('activity') } }
   if (view === 'history') return <>{banner}<HistoryScreen list={list} open={openEntry('history')} close={() => setView('home')} /></>
@@ -77,5 +79,5 @@ export function App() {
     cancel={() => setView('home')}
     start={w => { void phone.askPersistence(); setView('home'); void update(w) }} /></>
   return <>{banner}<Home data={data} settings={settings} workouts={workouts} activities={activities} list={list} openEntry={openEntry('home')} openHistory={() => setView('history')} logOther={() => { setBack('home'); setEditing(null); setView('activity') }} save={s => void storeSettings(s)}
-    start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} openMovements={() => setView('movements')} /></>
+    start={id => { setChosen(id); setView('check') }} openSettings={() => setView('settings')} openMovements={() => setView('movements')} openAbout={() => setView('about')} /></>
 }

@@ -215,7 +215,7 @@ describe('the new movements do what their texts say', () => {
   it('leg extension: 3 s down; leg curl: 1 s squeeze', () => { expect(data.poses['leg-extension'].poses[0].move).toBe(3); expect(data.poses['seated-leg-curl'].poses[1].hold).toBe(1) })
   /** Where the upper arm points, seen from the chest, in degrees: how far behind the chest and how far across it. */
   const armOut = (j: Joints, s: 'L' | 'R') => { const c = chestFrame(j), d = sub(j[`elbow${s}`], j[`shoulder${s}`]), l = len(d), deg = 180 / Math.PI; return { behind: -Math.asin(dot(d, c.forward) / l) * deg, across: -Math.asin(dot(d, c.right) / l * (s === 'R' ? 1 : -1)) * deg, up: dot(d, c.up) / l } }
-  const newest = ['weighted-dip', 'seated-shoulder-press', 'incline-press', 'overhead-triceps-extension', 'cable-crunch', 'cable-external-rotation', 'ring-row', 'incline-zottman-curl', 'cable-y-raise']
+  const newest = ['db-lateral-raise', 'seated-db-lateral-raise', 'pallof-press', 'weighted-dip', 'seated-shoulder-press', 'incline-press', 'overhead-triceps-extension', 'cable-crunch', 'cable-external-rotation', 'ring-row', 'incline-zottman-curl', 'cable-y-raise']
   /** Furthest any arm joint goes beyond what a real one can do, in degrees. An arm raised to the side goes back less far than one at the side. */
   const armBeyond = (all: Joints[]) => Math.max(...all.flatMap(j => (['L', 'R'] as const).map(s => { const a = armOut(j, s); return Math.max(34 - elbow(j, s), a.behind - (a.up > -0.5 ? 40 : 65), a.behind - (a.up > 0.3 ? 25 : 90), a.across - 40) })))
   it.each(newest)('%s: shoulders and elbows stay within human range', id => expect(armBeyond(over(id))).toBeLessThan(0))
@@ -237,6 +237,19 @@ describe('the new movements do what their texts say', () => {
   it('crunch: the hips and thighs stay still, the ribs come to the pelvis, the hands stay by the head', () => {
     const all = over('cable-crunch'), [a, b] = [0, 1].map(i => key('cable-crunch', i)); for (const k of ['pelvis', 'kneeR'] as const) for (const i of [0, 1]) expect(spreadOf(all.map(j => j[k][i]))).toBeLessThan(0.002)
     expect(angle(a.pelvis, a.waist, a.neck) - angle(b.pelvis, b.waist, b.neck)).toBeGreaterThan(30); for (const j of all) expect(len(sub(j.handR, j.head))).toBeLessThan(0.2)
+  })
+  it.each(['db-lateral-raise', 'seated-db-lateral-raise'])('%s: from the sides to shoulder height, slightly in front, the trunk still', id => {
+    const [a, b] = [0, 1].map(i => key(id, i)); expect(a.handR[1]).toBeLessThan(a.shoulderR[1] - 0.55); expect(Math.abs(b.wristR[1] - b.shoulderR[1])).toBeLessThan(0.1); expect(b.wristR[0] - b.shoulderR[0]).toBeGreaterThan(0.1)
+    expect(spreadOf(over(id).map(j => j.neck[0]))).toBeLessThan(0.001); expect(data.poses[id].props.filter(p => p.kind === 'dumbbell')).toHaveLength(2)
+  })
+  it('reverse crunch: the chest and hands stay, the pelvis curls off the bench, the knees keep their bend', () => {
+    const all = over('reverse-crunch'), [a, b] = [0, 1].map(i => key('reverse-crunch', i)); for (const k of ['neck', 'waist', 'handR'] as const) for (const i of [0, 1]) expect(spreadOf(all.map(j => j[k][i])), k).toBeLessThan(0.002)
+    expect(angle(a.pelvis, a.waist, a.neck) - angle(b.pelvis, b.waist, b.neck)).toBeGreaterThan(30); expect(spreadOf(all.map(j => angle(j.hipR, j.kneeR, j.ankleR)))).toBeLessThan(12)
+    expect(b.pelvis[1]).toBeGreaterThan(a.pelvis[1] + 0.08); for (const j of all) expect(elbow(j)).toBeGreaterThan(34)
+  })
+  it('Pallof press: only the arms move, straight out and level, in front of the breastbone, 2 s hold', () => {
+    const all = over('pallof-press'), f = data.poses['pallof-press']; for (const k of ['neck', 'shoulderR', 'hipR'] as const) for (const i of [0, 1, 2]) expect(spreadOf(all.map(j => j[k][i]))).toBeLessThan(0.001)
+    expect(spreadOf(all.map(j => j.handR[0]))).toBeGreaterThan(0.2); for (const i of [1, 2]) expect(spreadOf(all.map(j => j.handR[i]))).toBeLessThan(0.01); expect(elbow(key('pallof-press', 1))).toBeGreaterThan(140); expect(f.poses[1].hold).toBe(2)
   })
   it('external rotation: only the forearm turns, level, about 100 degrees', () => {
     const all = over('cable-external-rotation'); for (const i of [0, 1, 2]) expect(spreadOf(all.map(j => j.elbowR[i]))).toBeLessThan(0.001); expect(spreadOf(all.map(j => j.handR[1]))).toBeLessThan(0.01)
@@ -264,7 +277,7 @@ describe('the new movements do what their texts say', () => {
     for (const j of over('cable-y-raise')) expect(Math.min(elbow(j, 'L'), elbow(j, 'R'))).toBeGreaterThan(140); expect(b.shoulderR[1] - b.neck[1]).toBeLessThan(0.03)
   })
   it('the listed tempos are kept', () => {
-    const keys: Record<string, string[]> = { 'cuff-lateral-raise': ['down', 'bottom', 'up', 'top'], 'cable-pushdown': ['up', 'top', 'down', 'bottom'], 'pec-deck': ['open', 'stretch', 'close', 'squeeze'], 'rear-delt-cable-flye': ['close', '', 'open', 'hold'] }
+    const keys: Record<string, string[]> = { 'cuff-lateral-raise': ['down', 'bottom', 'up', 'top'], 'db-lateral-raise': ['down', 'bottom', 'up', 'top'], 'seated-db-lateral-raise': ['down', 'bottom', 'up', 'top'], 'pallof-press': ['back', 'chest', 'press', 'hold'], 'cable-pushdown': ['up', 'top', 'down', 'bottom'], 'pec-deck': ['open', 'stretch', 'close', 'squeeze'], 'rear-delt-cable-flye': ['close', '', 'open', 'hold'] }
     for (const [id, k] of Object.entries(keys)) { const T = data.exercises[id].motion!.tempo_seconds!, [a, b] = data.poses[id].poses; expect([a.move, a.hold, b.move, b.hold], id).toEqual(k.map(x => x ? T[x] : 0)) }
   })
 })

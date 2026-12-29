@@ -7,8 +7,8 @@ import type { Activity, Settings, Workout } from '../store/types.ts'
 import { EntryList, type Entry } from './History.tsx'
 import { Choice, Main, niceDate, today } from './parts.tsx'
 
-export function Home({ data, settings, workouts, activities, list, start, openSettings, openMovements, openEntry, openHistory, logOther, save }: {
-  openMovements: () => void
+export function Home({ data, settings, workouts, activities, list, start, openSettings, openMovements, openAbout, openEntry, openHistory, logOther, save }: {
+  openMovements: () => void; openAbout: () => void
   data: GymData; settings: Settings; workouts: Workout[]; activities: Activity[]; list: Entry[]; openEntry: (e: Entry) => void; openHistory: () => void; logOther: () => void; start: (id: string) => void; openSettings: () => void; save: (s: Settings) => void
 }) {
   const [update, setUpdate] = useState(false)
@@ -57,6 +57,7 @@ export function Home({ data, settings, workouts, activities, list, start, openSe
 
     <button className="big" onClick={logOther}>Log something else</button>
     <button className="big" onClick={openMovements}>Look at the movements</button>
+    <button className="big" onClick={openAbout}>The programme explained</button>
 
     {list.length > 0 && <section><h2 className="small">Recent sessions</h2><EntryList list={list.slice(0, 4)} open={openEntry} />
       <button className="big" onClick={openHistory}>History: look, correct, delete</button></section>}

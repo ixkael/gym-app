@@ -9,11 +9,11 @@ test('Core, Green', async ({ page }) => {
 test('Full, Green, then finish', async ({ page }) => {
   await setup(page, './', true); await checkIn(page); await btn(page, /^Full/).click(); await beginTraining(page)
   const o = await play(page)
-  const round = ['One-arm cable punch', 'One-arm cable punch', 'Cuff lateral raise']
-  expect(o.slice(-11)).toEqual([...round, ...round, ...round, 'Finger-extensor band', 'Finger-extensor band'])
+  const round = ['One-arm cable punch', 'One-arm cable punch', 'Dumbbell lateral raise']
+  expect(o.slice(-14)).toEqual([...round, ...round, ...round, ...round, 'Finger-extensor band', 'Finger-extensor band'])
   await page.getByRole('group', { name: /Handstand practice, stage 2/ }).getByRole('button', { name: 'Yes' }).click()
   await btn(page, 'Finish').click()
-  await expect(page.getByText('25 sets logged')).toBeVisible()
+  await expect(page.getByText('28 sets logged')).toBeVisible()
 })
 test('Yellow gives wrist-light at 3 in reserve', async ({ page }) => {
   await setup(page, './', true); await checkIn(page, { up: 4 })
@@ -21,7 +21,7 @@ test('Yellow gives wrist-light at 3 in reserve', async ({ page }) => {
   await btn(page, 'Wrist-light session').click(); await beginTraining(page)
   await btn(page, 'Easy set done').click(); await btn(page, 'Easy set done').click()
   await expect(page.getByText('Stop with 3 reps in reserve')).toBeVisible()
-  expect(count(await play(page))).toEqual({ 'Pec deck': 3, 'Cuff lateral raise': 3, 'Rope pushdown': 3, 'Rear-delt cuff flye': 2, 'Dead bug': 4 })
+  expect(count(await play(page))).toEqual({ 'Pec deck': 3, 'Dumbbell lateral raise': 3, 'Rope pushdown': 3, 'Rear-delt cuff flye': 2, 'Dead bug': 4 })
 })
 test('sore wrists offer wrist-light; the override is recorded', async ({ page }) => {
   await setup(page, './', true); await checkIn(page, { wrists: true })

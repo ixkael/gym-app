@@ -10,6 +10,7 @@ A phone web app for the whole training week, with a free choice of workout. See 
 | Test the screens at iPhone size | `npm run build && npm run test:browser` |
 | Rebuild the moving pictures after changing body angles | `npm run make-poses` |
 | Make the files to publish (`dist/`) | `npm run build` |
+| Print the programme as a PDF (needs Google Chrome) | `npm run make-pdf` |
 
 **To change the programme or coaching text**, edit `programme.yaml` or `exercises.yaml`, then build. No code changes are needed.
 A mistake stops the build and says where it is. Sessions already logged keep their own copy of the targets.

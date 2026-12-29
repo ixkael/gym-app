@@ -5,6 +5,7 @@ import { validate } from '../../src/data/validate.ts'
 import { dailyStatus } from '../../src/rules/status.ts'
 import { addDays, buildPlan, easierRir, mondayOf, plannedFor, tooClose, fitToLimit, suggestSession, weekOfBlock, type PlanInput } from '../../src/rules/plan.ts'
 import { buildSteps } from '../../src/rules/steps.ts'
+import { weeklySets } from '../../src/rules/coverage.ts'
 import { canAskStandard, extraAdvice, isExtra, progression, stageSuggestion } from '../../src/rules/progress.ts'
 
 const { data } = loadFromDisk(process.cwd())
@@ -17,7 +18,7 @@ const swap = (s: string, a: string, b: string) => { expect(s).toContain(a); retu
 
 describe('session plan', () => {
   it('Wednesday, A, week 3, Full', () => {
-    expect(sets()).toEqual({ '1': 1, '2': 3, '2+': 1, '3': 3, '4': 4, '5a': 3, '5b': 3, '6': 2 })
+    expect(sets()).toEqual({ '1': 1, '2': 3, '2+': 1, '3': 3, '4': 4, '5a': 4, '5b': 4, '6': 2 })
     expect(plan().items.find(i => i.slot === '3')).toMatchObject({ exerciseId: 'ring-dip', rir: [1, 2], reps: [6, 10], rest: [150, 150] })
   })
   it('Core ends after the side bend', () => expect(plan({ length: 'core' }).items.at(-1)!.exerciseId).toBe('side-bend-45'))
@@ -35,7 +36,7 @@ describe('session plan', () => {
     for (const i of plan({ week: 7 }).items) if (i.rir) expect(i.rir).toEqual([3, 4])
   })
   it('Block B: both halves of the lateral raise pair, front lever, easy transitions', () => {
-    expect(sets({ block: 'B' })).toMatchObject({ '5a': 4, '5b': 4, '4': 3 })
+    expect(sets({ block: 'B' })).toMatchObject({ '5a': 5, '5b': 5, '4': 3 })
     expect(plan({ block: 'B', sessionId: 'ring-pull' }).items[0]).toMatchObject({ exerciseId: 'tuck-front-lever', sets: 5, hold: [8, 10], reps: null, stage: null, rest: [150, 150] })
     expect(plan({ block: 'B', sessionId: 'bar-pull-silks' }).items[0].exerciseId).toBe('tuck-front-lever')
     expect(plan({ block: 'B', sessionId: 'bar-pull' }).items[0]).toMatchObject({ exerciseId: 'muscle-up-transition', sets: 2, reps: [1, 1] })
@@ -46,7 +47,7 @@ describe('session plan', () => {
     expect(sets({ block: 'C' })['2']).toBe(1)
     const p = plan({ block: 'C', sessionId: 'floor-legs', week: 1 }).items
     expect(p[0]).toMatchObject({ exerciseId: 'pistol-squat-box', reps: [5, 5], sets: 3, perSide: true })
-    expect(sets({ block: 'C', sessionId: 'machine-legs' })).toMatchObject({ '1': 3, '2a': 5, '2b': 5, '3a': 3 })
+    expect(sets({ block: 'C', sessionId: 'machine-legs' })).toMatchObject({ '1': 3, '2a': 5, '2b': 5, '3a': 4 })
   })
   it('Friday leaves out handstands after yoga', () => {
     expect(plan({ sessionId: 'floor-legs', week: 1 }).items[0]).toMatchObject({ exerciseId: 'handstand-practice', practiceSeconds: 420, cue: 'On parallettes, before anything else.' })
@@ -55,7 +56,7 @@ describe('session plan', () => {
   it.each(['A', 'B', 'C'] as const)('%s, week 3, Yellow Wednesday', block => {
     expect(suggestSession(data, 'ring-push', 'yellow', { wristsStillSore: false, yoga: false }).sessionId).toBe('wrist-light')
     const p = plan({ block, status: 'yellow', sessionId: 'wrist-light' })
-    expect(p.items.map(i => i.exerciseId)).toEqual(['pec-deck', 'cuff-lateral-raise', 'rope-pushdown', 'rear-delt-cable-flye', 'dead-bug'])
+    expect(p.items.map(i => i.exerciseId)).toEqual(['pec-deck', 'db-lateral-raise', 'rope-pushdown', 'rear-delt-cable-flye', 'dead-bug'])
     expect(p.items.every(i => i.rir![0] === 3 && i.rir![1] === 3)).toBe(true); expect(p.items[1].sets).toBe(3)
   })
   it('Yellow on other days: same session, Core, no skills, 3 RIR', () => {
@@ -89,7 +90,7 @@ describe('session plan', () => {
     expect(p.dropped).toEqual(['Adductor machine', 'Cable knee drive']); expect(p.items.map(i => i.slot)).not.toContain('7a')
     expect(plan().dropped).toEqual([])
     const items = plan({ block: 'B' }).items, orig = data.programme.sessions['ring-push'].items
-    expect(fitToLimit(items, orig, 69, 70, ['cuff-lateral-raise']).map(i => i.slot)).toEqual(['1', '2', '2+', '3', '4', '5a', '5b'])
+    expect(fitToLimit(items, orig, 69, 70, ['db-lateral-raise']).map(i => i.slot)).toEqual(['1', '2', '2+', '3', '4', '5a', '5b'])
   })
   it('every session builds in every block, week and status', () => {
     for (const sessionId of Object.keys(data.programme.sessions)) for (const block of ['A', 'B', 'C'] as const) for (let week = 1; week <= 7; week++)
@@ -116,6 +117,29 @@ describe('the week', () => {
   })
 })
 
+describe('the programme explained', () => {
+  const { about, sessions, rules } = data.programme
+  it('counts a week: chest from both dips, the incline press and the pec deck', () => {
+    expect(weeklySets(data, false).chest).toBe(3 + 3 + 3 + 3)
+    // Raises 4 + 4, and half of the 3 sets of shoulder press and, without silks, of the 2 of the Y-raise.
+    expect(weeklySets(data, false)['side-delts']).toBe(8 + 1.5 + 1); expect(weeklySets(data, true)['side-delts']).toBe(8 + 1.5)
+  })
+  it('every muscle reaches the bottom of its range, with and without silks', () => {
+    for (const silks of [false, true]) { const n = weeklySets(data, silks); for (const t of about.targets) for (const m of t.muscles) expect(n[m] ?? 0, `${m}, silks ${silks}`).toBeGreaterThanOrEqual(t.from) }
+  })
+  it('the usual week fits the limits: 70 minutes, and 40 on Monday', () => {
+    for (const s of Object.values(sessions)) expect(s.minutes.full).toBeLessThanOrEqual(rules.max_session_minutes); expect(sessions['machine-legs'].minutes.full).toBeLessThanOrEqual(40)
+  })
+  it('Saturday: a fly after the presses, dumbbells for the raise, no kneeling crunch', () => {
+    expect(plan({ sessionId: 'iron-push', day: 'saturday' }).items.map(i => [i.exerciseId, i.sets])).toEqual([['weighted-dip', 3], ['seated-shoulder-press', 3], ['incline-press', 3], ['pec-deck', 3],
+      ['overhead-triceps-extension', 4], ['seated-db-lateral-raise', 4], ['reverse-crunch', 4], ['cable-external-rotation', 2]])
+    expect(sets({ sessionId: 'iron-push', block: 'B' })).toMatchObject({ '5a': 5, '5b': 5 })
+  })
+  it('exercises taken out are in no session, but stay in the library for the log', () => {
+    for (const id of ['cuff-lateral-raise', 'cable-crunch', 'cable-chop']) { expect(data.exercises[id]).toBeTruthy(); expect(Object.values(sessions).some(s => s.items.some(i => i.exercise === id))).toBe(false) }
+  })
+})
+
 describe('daily status', () => {
   const r = data.programme.rules.daily_status
   const st = (baseline: number, lastNight: number, soreness = 0, nightBefore: number | null = null) =>
@@ -133,7 +157,7 @@ describe('daily status', () => {
 describe('steps', () => {
   const steps = buildSteps(plan(), data.programme.warmups['push-day'])
   const show = (slot: string) => steps.filter(s => plan().items[s.item].slot.startsWith(slot)).map(s => `${s.kind === 'easy' ? 'e' : ''}${plan().items[s.item].slot}${s.side?.[0] ?? ''}${s.set}${s.rest ? 'R' : ''}`)
-  it('pairs go a, b, rest', () => expect(show('5')).toEqual(['5al1', '5ar1', '5b1R', '5al2', '5ar2', '5b2R', '5al3', '5ar3', '5b3R']))
+  it('pairs go a, b, rest', () => expect(show('5')).toEqual(['5al1', '5ar1', '5b1R', '5al2', '5ar2', '5b2R', '5al3', '5ar3', '5b3R', '5al4', '5ar4', '5b4R']))
   it('sides go left, right, rest', () => expect(show('4').slice(0, 4)).toEqual(['4l1', '4r1R', '4l2', '4r2R']))
   it('two easy sets before the main exercise', () => expect(show('3')).toEqual(['e31', 'e32', '31R', '32R', '33R']))
   it('no rest at the very end', () => expect(steps.at(-1)!.rest).toBeNull())
@@ -144,11 +168,11 @@ describe('progress', () => {
   const o = { deload: false, loads: data.programme.rules.progression.applies_to_load, step: 2.5 }
   const r = (...reps: number[]) => reps.map(n => ({ weight: 20, reps: n, seconds: null, harder: false }))
   it('adds weight only at the top of every set', () => {
-    expect(progression(pd, r(15, 15, 15), o)!.text).toContain('Add 2.5 kg')
-    expect(progression(pd, r(15, 15, 14), o)!.top).toBe(false)
-    expect(progression(pd, r(15, 15), o)!.top).toBe(false)
-    expect(progression(pd, r(15, 15, 15).map(x => ({ ...x, harder: true })), o)!.text).not.toContain('Add')
-    expect(progression(pd, r(15, 15, 15), { ...o, deload: true })!.text).not.toContain('Add')
+    expect(progression(pd, r(15, 15, 15, 15), o)!.text).toContain('Add 2.5 kg')
+    expect(progression(pd, r(15, 15, 15, 14), o)!.top).toBe(false)
+    expect(progression(pd, r(15, 15, 15), o)!.top).toBe(false)
+    expect(progression(pd, r(15, 15, 15, 15).map(x => ({ ...x, harder: true })), o)!.text).not.toContain('Add')
+    expect(progression(pd, r(15, 15, 15, 15), { ...o, deload: true })!.text).not.toContain('Add')
   })
   it('extra sets are the last ones, and only those on top of the usual number', () => {
     const extra = (o: Partial<PlanInput>) => Object.fromEntries(plan(o).items.filter(i => i.extra).map(i => [i.slot, i.extra]))
@@ -189,7 +213,7 @@ describe('progress', () => {
 describe('data checks fail readably', () => {
   const bad = (e: string, p: string, m: RegExp) => expect(() => validate(e, p)).toThrow(m)
   it('misspelled ID', () => bad(E, swap(P, 'exercise: ring-dip', 'exercise: ring-dipp'), /ring-push > 3: unknown exercise ID "ring-dipp"/))
-  it('incomplete pair', () => bad(E, swap(P, 'exercise: cuff-lateral-raise, role: pair, pair: "5"', 'exercise: cuff-lateral-raise, role: pair'), /pair "5" is incomplete/))
+  it('incomplete pair', () => bad(E, swap(P, 'exercise: db-lateral-raise, role: pair, pair: "5"', 'exercise: db-lateral-raise, role: pair'), /pair "5" is incomplete/))
   it('out of range', () => bad(E, swap(P, 'sets: 3, reps: [6, 10]', 'sets: 30, reps: [6, 10]'), /3 ring-dip" > sets/))
   it('reversed range', () => bad(E, swap(P, 'reps: [6, 10]', 'reps: [10, 6]'), /must not be larger/))
   it('no tips', () => bad(swap(E, 'tips:', 'hints:'), P, /tips/))

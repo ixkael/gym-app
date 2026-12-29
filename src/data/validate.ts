@@ -113,6 +113,8 @@ export function validate(exercisesText: string, programmeText: string, poseTexts
       }
     }
   }
+  for (const t of pr.about.targets) for (const m of t.muscles) if (!e.data.vocabulary.muscles.includes(m)) problems.push(`${PR} > about > targets: muscle "${m}" is not in the vocabulary`)
+  if (new Set(pr.about.sections.map(s => s.id)).size !== pr.about.sections.length) problems.push(`${PR} > about: two sections share an ID`)
   const all = `${PR} > rules`
   for (const s of [...pr.rules.blocks.not_in_sessions, pr.rules.wrist_light.session, ...pr.rules.wrist_light.replaces,
     ...Object.entries(pr.rules.daily_status.effects.yellow.replace_session).flat()]) sessionKnown(s, all)

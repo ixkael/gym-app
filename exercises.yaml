@@ -364,7 +364,7 @@ exercises:
         - name: Side plank
           why: It trains holding still, not bending and returning. It is the replacement when the bench is taken, with hip dips.
         - name: Russian twists
-          why: They turn the trunk, with little load on the sides. Friday's cable chop trains turning better.
+          why: They turn the trunk, with little load on the sides. Friday's Pallof press trains resisting a turn better.
     muscles:
       primary: [obliques]
       secondary: [glutes]
@@ -461,7 +461,7 @@ exercises:
       - see: Torso leans or swings
         fix: Stand still and start each rep from a stop.
     choice:
-      here: Dips and presses do little for the side of the shoulder, so it needs its own exercise. The cuff keeps grip and wrists out of it.
+      here: Kept in the library. The cuff keeps grip and wrists out of it. The week now uses dumbbells instead.
       others:
         - name: Dumbbell lateral raise
           why: It trains the same muscle about as well. But it is light at the bottom, and it uses the grip. A good second choice.
@@ -541,20 +541,20 @@ exercises:
     tips:
       form: Keep the back and shoulder blades against the pad, and stop opening before the shoulders tip forward.
       feel: Across the chest. Front of the shoulder instead? Raise the seat a little and open less far.
-      full_set: Pause with the hands together on every rep. Finish with good reps left, back still on the pad.
-      why: Works the chest with straight, unloaded wrists on days when they need a rest.
+      full_set: Pause with the hands together on every rep. Stop before your back or shoulders leave the pad.
+      why: Works the chest with straight, unloaded wrists, and without needing the triceps.
     mistakes:
       - see: Shoulders roll forward
         fix: Keep the chest up and stop a little earlier.
     choice:
-      here: "For the wrist-light session: sore wrists, yoga the same day, or a Yellow Wednesday. The chest works while the hands carry almost nothing."
+      here: "On Saturday it adds chest work after the presses, when the triceps are tired. In the wrist-light session it trains the chest while the hands carry almost nothing."
       others:
         - name: Bench or dumbbell press
-          why: They build more pressing strength, but the weight rests on the wrists, and this session avoids that.
+          why: They build more pressing strength, but the weight rests on the wrists and the triceps. Saturday already has the incline press.
         - name: Cable fly
           why: Very similar. It needs more balance and grip. A good second choice if the machine is taken.
         - name: Ring dip or push-up
-          why: Both load the wrists or need steady support. They return when the wrists feel normal.
+          why: Both load the wrists and need steady support. You do ring dips on Wednesday, when the wrists feel normal.
     muscles:
       primary: [chest]
       secondary: [front-delts]
@@ -676,8 +676,8 @@ exercises:
       others:
         - name: Plank or hollow plank
           why: A similar effect, but a high plank rests on the wrists, and there is less movement to control.
-        - name: Cable crunch
-          why: Heavier and better for building the abs. It has its place on Saturday. Today's aim is light and controlled.
+        - name: Reverse crunch on a bench
+          why: Harder and better for building the abs. It has its place on Saturday. Today's aim is light and controlled.
         - name: Hollow hold
           why: Close to the handstand shape, but harder to do well. A good step up once this feels easy.
     muscles:
@@ -1601,12 +1601,12 @@ exercises:
       - see: Lower back twists
         fix: Let the hips turn a little.
     choice:
-      here: Wednesday bends the trunk sideways. This one turns it, which you need for the wheel and for turning in the air.
+      here: Kept in the library. It turns the trunk, which is close to what the wheel asks for. Friday now has the Pallof press instead.
       others:
         - name: Russian twist
           why: The weight pulls downwards, not round, so it hardly resists the turn. The cable pulls sideways all the way.
         - name: Pallof press
-          why: It trains not turning. That is useful, but the wheel and silks need you to turn with control.
+          why: It trains not turning, and it has this one's place on Friday, because you prefer it. The wheel still trains turning.
         - name: Medicine ball throw
           why: Good for speed, but harder to measure, and it needs space and a wall.
     muscles:
@@ -2004,7 +2004,7 @@ exercises:
       - see: Hips sit back
         fix: Keep the thighs upright.
     choice:
-      here: It bends the trunk against a weight you can increase, so the abs can grow stronger like any other muscle.
+      here: Kept in the library. It bends the trunk against a weight you can increase. Saturday now has the reverse crunch instead.
       others:
         - name: Sit-ups
           why: The hip flexors do much of the work, and they are hard to load in small steps.
@@ -2298,4 +2298,190 @@ exercises:
         - Standing on one leg, free leg forward.
         - Sitting lightly on the box, free leg off the floor.
         - Stand back up.
+    substitute: null
+
+  # ---------- Version 2.2: replacements chosen by the owner ----------
+
+  - id: db-lateral-raise
+    name: Dumbbell lateral raise
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells]
+    programme_cue: Raise slightly in front of the body, to shoulder height. Lower for 2 s.
+    setup:
+      - Stand tall with a light dumbbell in each hand, palms facing in.
+    cues:
+      - Lift out wide, slightly in front of the body.
+      - Stop at about shoulder height.
+      - Lower for about 2 seconds.
+    tips:
+      form: Lead with the elbows, softly bent. Hold the dumbbells only as tightly as you need.
+      feel: The outside of the shoulder. Neck tight? Go lighter and think of reaching for the side walls.
+      full_set: Smooth, with no swing. Stop before you have to shrug or lean to reach the top.
+      why: Side delts for broader shoulders. Dips and presses do little for them.
+    mistakes:
+      - see: Shoulder shrugs towards the ear
+        fix: Reach out, not up, and use lighter dumbbells.
+      - see: Torso leans or swings
+        fix: Stand still and start each rep from a stop.
+    choice:
+      here: Dips and presses do little for the side of the shoulder, so it needs its own exercise. Dumbbells are quick to set up.
+      others:
+        - name: Cuff lateral raise on a cable
+          why: It pulls evenly from the bottom to the top and spares the grip. It trains the muscle about as well, and you prefer dumbbells.
+        - name: Upright row
+          why: It also reaches the side delts, but lifts the elbows with the arms turned in, which bothers some shoulders.
+        - name: More shoulder press
+          why: Pressing mainly works the front of the shoulder, which already gets plenty from dips and handstands.
+    muscles:
+      primary: [side-delts]
+      secondary: [front-delts, upper-mid-back]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {down: 2, bottom: 0, up: 1, top: 1}
+      poses:
+        - Arms by the sides, palms facing in.
+        - Arms raised to shoulder height, slightly in front of the body.
+        - Return slowly.
+    substitute: null
+
+  - id: seated-db-lateral-raise
+    name: Seated dumbbell lateral raise
+    measure: reps
+    load: dumbbell
+    gear: [dumbbells, bench]
+    programme_cue: Back against the bench, no swing. Lower for 2 s.
+    setup:
+      - Set the bench almost upright. Sit with your back against it and your feet flat.
+      - Let the dumbbells hang beside the hips, palms facing in.
+    cues:
+      - Lift out wide, slightly in front of the body.
+      - Stop at about shoulder height.
+      - Lower for about 2 seconds.
+    tips:
+      form: Keep your back on the bench and the elbows softly bent. The bench stops you from swinging.
+      feel: The outside of the shoulder. Neck tight? Go lighter and reach for the side walls.
+      full_set: Expect to use less weight than standing. Stop before your back leaves the bench.
+      why: Side delts for broader shoulders, with nothing else helping after the presses.
+    mistakes:
+      - see: Back comes off the bench
+        fix: Use lighter dumbbells.
+      - see: Shoulder shrugs towards the ear
+        fix: Reach out, not up.
+    choice:
+      here: The second lateral raise of the week. Sitting takes away the swing, which creeps in when you are tired after dips and presses.
+      others:
+        - name: Standing dumbbell lateral raise
+          why: You do it on Wednesday. It allows a little more weight, but also more swing.
+        - name: Lateral raise machine
+          why: Very steady and easy to load. A good second choice if your gym has one.
+        - name: More shoulder press
+          why: Pressing mainly works the front of the shoulder, and you have just done it.
+    muscles:
+      primary: [side-delts]
+      secondary: [front-delts, upper-mid-back]
+    tendons: [rotator-cuff-tendons]
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {down: 2, bottom: 0, up: 1, top: 1}
+      poses:
+        - Arms hanging beside the hips, palms facing in.
+        - Arms raised to shoulder height, slightly in front of the body.
+        - Return slowly.
+    substitute: null
+
+  - id: reverse-crunch
+    name: Reverse crunch on an incline bench
+    measure: reps
+    load: none
+    gear: [bench]
+    programme_cue: Curl the pelvis towards the ribs. Lower slowly.
+    how_to: Lie with your head at the high end and hold the bench behind it. Curl the hips off the bench, then lower them slowly.
+    setup:
+      - Set the bench to a low incline. A flat bench is easier.
+      - Lie with your head at the high end and hold the bench behind your head.
+      - Bend the knees and lift the thighs.
+    cues:
+      - Curl the hips up off the bench, one part of the back at a time.
+      - Lower slowly until the hips touch the bench.
+    tips:
+      form: Keep the knees bent the same all the way. The pelvis turns towards the ribs, and the legs only come along.
+      feel: Front of the stomach. Front of the hips? Start with the thighs higher and curl the pelvis more.
+      full_set: Breathe out as you curl up. Stop while you can still lift the hips without a swing.
+      why: Stronger abs for the hollow shape in rings, handstands and levers.
+    mistakes:
+      - see: Legs swing to start the rep
+        fix: Pause with the hips on the bench before each rep.
+      - see: Lower back arches at the bottom
+        fix: Keep the thighs higher and lower less far.
+    choice:
+      here: It bends the trunk from the hips up. Hold the bench lightly to save your grip. A steeper bench is harder; flatten it if the grip works hard.
+      others:
+        - name: Kneeling cable crunch
+          why: Easier to load in small steps, and it trains the same muscle. You do not like it, so this takes its place.
+        - name: Ab wheel
+          why: Very good for the same goal, but it also loads the shoulders after the presses. A good second choice.
+        - name: Hanging leg raise
+          why: Good for the same goal, but the grip works, and silks usually comes tomorrow.
+    muscles:
+      primary: [front-abs]
+      secondary: [hip-flexors]
+    tendons: []
+    motion:
+      loop: true
+      views: [side]
+      poses:
+        - Hips on the bench, knees bent, thighs raised.
+        - Hips curled off the bench, knees towards the chest.
+        - Lower slowly.
+    substitute: null
+
+  - id: pallof-press
+    name: Pallof press
+    measure: reps-per-side
+    load: stack
+    gear: [cable]
+    programme_cue: Press straight out, hold 2 s, and do not let the cable turn you.
+    how_to: Cable at chest height, side-on. Press the handle straight out from your chest, hold it, and bring it back slowly.
+    setup:
+      - Cable at chest height. Stand side-on, one step away, feet a little wider than the hips.
+      - Hold the handle with both hands in front of the chest.
+    cues:
+      - Press straight out in front of the breastbone.
+      - Hold for two seconds with the arms long.
+      - Bring it back slowly. The chest keeps facing forwards.
+    tips:
+      form: Hips and chest face straight ahead the whole time. Only the arms move.
+      feel: Sides of the waist and deep in the stomach. Mostly the shoulders? Go lighter and stand taller.
+      full_set: The hold is the work. Stop before the cable starts to turn your chest.
+      why: Keeps the trunk firm when something tries to turn you, as in the wheel and in the air.
+    mistakes:
+      - see: Chest or hips turn towards the stack
+        fix: Use less weight.
+      - see: Hands drift towards the stack
+        fix: Keep them in front of the breastbone.
+    choice:
+      here: Wednesday bends the trunk sideways. This one resists being turned. Turning itself you practise in the wheel.
+      others:
+        - name: Cable chop
+          why: It trains turning through a range, which is closer to the wheel. You do not like it, so this takes its place.
+        - name: Russian twist
+          why: The weight pulls downwards, not round, so it hardly resists the turn. The cable pulls sideways all the way.
+        - name: Side plank
+          why: No equipment, but it works against bending sideways, which Wednesday's side bend already trains.
+    muscles:
+      primary: [obliques]
+      secondary: [front-abs]
+    tendons: []
+    motion:
+      loop: true
+      views: [front]
+      tempo_seconds: {back: 2, chest: 0.4, press: 1.5, hold: 2}
+      poses:
+        - Side-on to the cable, hands in front of the chest.
+        - Arms long, chest still facing forwards.
+        - Return slowly.
     substitute: null
