@@ -52,7 +52,7 @@ function Warmup({ data, workout: w, update, openMenu }: Props & { openMenu: () =
   const wu = data.programme.warmups[data.programme.sessions[w.plan.sessionId]?.warmup ?? Object.keys(data.programme.warmups)[0]]
   const set = (part: Partial<typeof phase>) => void update({ ...w, phase: { ...phase, ...part } })
   const t = phase.timer, left = t ? secondsLeft(t.startedAt, wu.steps[t.step].seconds!, now) : null
-  useSignal(left === 0, () => phone.beep('loud'))
+  useSignal(left === 0, () => phone.signal('loud'))
   const tick = (n: number) => phase.done.includes(n) ? phase.done.filter(x => x !== n) : [...phase.done, n]
   const sore = w.check.wristsSore
   const [shown, setShown] = useState<Movement | null>(null)
@@ -111,10 +111,10 @@ function ExerciseScreen({ data, workout: w, sets, settings, update, openMenu }: 
   const lead = ph.name === 'running' ? Math.ceil((ph.startedAt - now) / 1000) : 0
   const left = practice && ph.name === 'running' ? secondsLeft(ph.startedAt, item.practiceSeconds!, now) : null
   const running = ph.name === 'running'
-  useSignal(running && hold && lead <= 0, () => phone.beep('soft'))
-  useSignal(running && hold && elapsed >= item.hold![0], () => phone.beep('soft'))
-  useSignal(running && hold && elapsed >= item.hold![1], () => phone.beep('loud'))
-  useSignal(left === 0, () => phone.beep('loud'))
+  useSignal(running && hold && lead <= 0, () => phone.signal('soft'))
+  useSignal(running && hold && elapsed >= item.hold![0], () => phone.signal('soft'))
+  useSignal(running && hold && elapsed >= item.hold![1], () => phone.signal('loud'))
+  useSignal(left === 0, () => phone.signal('loud'))
 
   const set = (phase: Workout['phase']) => void update({ ...w, phase })
   const finish = (draft: Draft, doneAt: number) => {
@@ -233,7 +233,7 @@ function Rest({ data, workout: w, sets, update, openMenu }: Props & { openMenu: 
   const { step, item } = current(w)!, undo = undoLast(w, sets)
   const total = ph.rest[1] + ph.extra, left = secondsLeft(ph.startedAt, total, now)
   const passed = secondsSince(ph.startedAt, now), early = ph.rest[0] < ph.rest[1] && passed >= ph.rest[0] && left > 0
-  useSignal(early, () => phone.beep('soft')); useSignal(left === 0, () => phone.beep('loud'))
+  useSignal(early, () => phone.signal('soft')); useSignal(left === 0, () => phone.signal('loud'))
   const last = sets.filter(s => s.workoutId === w.id).at(-1)
   const next = target(item), ex = data.exercises[item.exerciseId], sub = w.substitutes.includes(item.exerciseId) ? ex?.substitute : null
   const tips = tipsFor(ex, item, !!sub), flagged = step.kind === 'set' && step.side !== 'right' && isExtra(item, step.set)

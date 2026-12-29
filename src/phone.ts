@@ -1,16 +1,33 @@
 // Everything that depends on the phone: sound, screen lock, storage, files.
+import meow from './sounds/meow.m4a'
+import mewPurr from './sounds/mew-purr.m4a'
+
 let ctx: AudioContext | null = null
 /** Must be called from a tap: iOS keeps sound off until then. */
 export function unlockSound(onSilent: boolean) {
   try {
     const session = (navigator as any).audioSession
     if (session) session.type = onSilent ? 'playback' : 'ambient'
-    ctx ??= new AudioContext()
+    if (!ctx) { ctx = new AudioContext(); void loadMeows(ctx) }
     if (ctx.state !== 'running') void ctx.resume()
   } catch { /* no sound: the screen change still signals */ }
 }
-export function beep(kind: 'soft' | 'loud') {
+/** Real cat recordings; where they come from is in src/sounds/README.md. */
+const MEOWS = { loud: meow, soft: mewPurr }, ready: Partial<Record<keyof typeof MEOWS, AudioBuffer>> = {}
+async function loadMeows(c: AudioContext) {
+  await Promise.all((['loud', 'soft'] as const).map(async kind => { try { ready[kind] = await c.decodeAudioData(await (await fetch(MEOWS[kind])).arrayBuffer()) } catch { /* the beeps take over */ } }))
+}
+/** loud: time is up, two short meows. soft: a quieter sign on the way, one mew with a purr. */
+export function signal(kind: 'soft' | 'loud') {
   if (!ctx || ctx.state !== 'running') return
+  const sound = ready[kind]
+  if (!sound) return beep(kind)
+  for (const wait of kind === 'loud' ? [0, sound.duration + 0.12] : [0]) {
+    const cat = ctx.createBufferSource(); cat.buffer = sound; cat.connect(ctx.destination); cat.start(ctx.currentTime + wait)
+  }
+}
+/** Only while the recordings are not loaded, or cannot be. */
+function beep(kind: 'soft' | 'loud') {
   const notes = kind === 'soft' ? [660] : [880, 880, 1175]
   notes.forEach((f, n) => {
     const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + n * 0.22
